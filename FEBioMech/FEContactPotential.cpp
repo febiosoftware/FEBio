@@ -791,7 +791,7 @@ void FEContactPotential::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 	}
 
 	// loop over all elements of surf 1
-#pragma omp parallel for shared(R)
+//#pragma omp parallel for shared(R)
 	for (int i = 0; i < m_surf1.Elements(); ++i)
 	{
 		FESurfaceElement& eli = m_surf1.Element(i);
@@ -879,14 +879,14 @@ void FEContactPotential::ElementForce(FESurfaceElement& el1, FESurfaceElement& e
 	{
 		const double* H1 = el1.H(n);
 		FECPContactPoint& mp1 = static_cast<FECPContactPoint&>(*el1.GetMaterialPoint(n));
-		double Jw1 = mp1.m_Jt*w1[n];
+		double Jw1 = mp1.m_J0*w1[n];
 		vec3d r1 = mp1.m_rt;
 
 		for (int m = 0; m < el2.GaussPoints(); ++m)
 		{
 			const double* H2 = el2.H(m);
 			FECPContactPoint& mp2 = static_cast<FECPContactPoint&>(*el2.GetMaterialPoint(m));
-			double Jw2 = mp2.m_Jt*w2[m];
+			double Jw2 = mp2.m_J0*w2[m];
 
 			double Jw12 = Jw1 * Jw2;
 
@@ -904,8 +904,11 @@ void FEContactPotential::ElementForce(FESurfaceElement& el1, FESurfaceElement& e
 			if (df != 0.0)
 			{
 				vec3d F = e12 * df;
-				mp1.m_tc += F * Jw2;
-				mp2.m_tc -= F * Jw1;
+
+				// This is only used by output, but since the integral is over the reference surface,
+				// we need to scale to obtain the traction per unit area in the current configuration.
+				mp1.m_tc += F * (Jw2 * mp1.m_J0 / mp1.m_Jt);
+				mp2.m_tc -= F * (Jw1 * mp2.m_J0 / mp2.m_Jt);
 
 				for (int a = 0; a < na; ++a)
 				{
@@ -992,7 +995,7 @@ void FEContactPotential::ElementStiffness(FESurfaceElement& el1, FESurfaceElemen
 	{
 		const double* H1 = el1.H(n);
 		FECPContactPoint& mp1 = static_cast<FECPContactPoint&>(*el1.GetMaterialPoint(n));
-		double Jw1 = mp1.m_Jt*w1[n];
+		double Jw1 = mp1.m_J0*w1[n];
 
 		vec3d r1 = mp1.m_rt;
 
@@ -1000,7 +1003,7 @@ void FEContactPotential::ElementStiffness(FESurfaceElement& el1, FESurfaceElemen
 		{
 			const double* H2 = el2.H(m);
 			FECPContactPoint& mp2 = static_cast<FECPContactPoint&>(*el2.GetMaterialPoint(m));
-			double Jw2 = mp2.m_Jt*w2[m];
+			double Jw2 = mp2.m_J0*w2[m];
 
 			vec3d r2 = mp2.m_rt;
 
