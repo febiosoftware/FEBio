@@ -84,11 +84,13 @@ public:
 public:
 	const quatd& GetRotation() const { return m_qt; }
 	quatd GetPreviousRotation() const { return m_qp; }
-	void SetRotation(const quatd& q)
-	{
-		m_qt = q;
-		m_qt.GetEuler(m_euler.x, m_euler.y, m_euler.z);
-	}
+	//! Set the current orientation. This also updates the Euler angles, which are
+	//! unwrapped so they stay continuous with their previous values (i.e. they can
+	//! go past +/-180 degrees and pitch can go past +/-90 degrees).
+	void SetRotation(const quatd& q);
+
+	//! Euler angles (radians) of the current orientation, unwrapped over time
+	const vec3d& GetEulerAngles() const { return m_euler; }
 
 public:
 	int		m_nID;		//!< ID of rigid body

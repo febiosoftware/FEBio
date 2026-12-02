@@ -932,7 +932,7 @@ public:
 class FEPlotRigidRotation : public FEPlotDomainData
 {
 public:
-	FEPlotRigidRotation(FEModel* pfem) : FEPlotDomainData(pfem, PLT_VEC3F, FMT_REGION) {}
+	FEPlotRigidRotation(FEModel* pfem) : FEPlotDomainData(pfem, PLT_VEC3F, FMT_REGION) { SetUnits(UNIT_RADIAN); }
 	bool Save(FEDomain& dom, FEDataStream& a);
 };
 
@@ -995,7 +995,7 @@ public:
 class FEPlotRigidRotationVector : public FEPlotDomainData
 {
 public:
-	FEPlotRigidRotationVector(FEModel* pfem) : FEPlotDomainData(pfem, PLT_VEC3F, FMT_REGION) {}
+	FEPlotRigidRotationVector(FEModel* pfem) : FEPlotDomainData(pfem, PLT_VEC3F, FMT_REGION) { SetUnits(UNIT_RADIAN); }
 	bool Save(FEDomain& dom, FEDataStream& a);
 };
 

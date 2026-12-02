@@ -92,6 +92,41 @@ FERigidBody::~FERigidBody()
 }
 
 //-----------------------------------------------------------------------------
+// Shift angle a by a multiple of 2*pi so that it is as close as possible to ref.
+static double unwrap_angle(double a, double ref)
+{
+	const double twoPI = 2.0 * PI;
+	return a + twoPI * floor((ref - a) / twoPI + 0.5);
+}
+
+//-----------------------------------------------------------------------------
+void FERigidBody::SetRotation(const quatd& q)
+{
+	m_qt = q;
+
+	// principal Euler angles: X,Z in (-pi, pi], Y in [-pi/2, pi/2]
+	double X, Y, Z;
+	m_qt.GetEuler(X, Y, Z);
+
+	const vec3d& e0 = m_euler;	// previous Euler angles (reference for unwrapping)
+
+	// At gimbal lock (pitch = +/-90 deg) GetEuler returns Z = 0 and puts all of the
+	// rotation in X, since only X-Z (pitch = +90) or X+Z (pitch = -90) is defined.
+	// Keep the previous yaw instead, so that Z does not jump.
+	if (fabs(sin(Y)) > 1.0 - 1e-14)
+	{
+		Z = e0.z;
+		X += (Y > 0 ? Z : -Z);
+	}
+
+	// (X, Y, Z) and (X + pi, pi - Y, Z + pi) describe the same orientation.
+	// Unwrap both against the previous angles and keep the closer one.
+	vec3d e1(unwrap_angle(X, e0.x), unwrap_angle(Y, e0.y), unwrap_angle(Z, e0.z));
+	vec3d e2(unwrap_angle(X + PI, e0.x), unwrap_angle(PI - Y, e0.y), unwrap_angle(Z + PI, e0.z));
+	m_euler = ((e1 - e0).norm2() <= (e2 - e0).norm2() ? e1 : e2);
+}
+
+//-----------------------------------------------------------------------------
 //! Reset rigid body data (called from FEM::Reset)
 void FERigidBody::Reset()
 {
