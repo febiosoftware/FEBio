@@ -26,12 +26,16 @@ SOFTWARE.*/
 #pragma once
 #include <FECore/Preconditioner.h>
 #include <FECore/CompactSymmMatrix.h>
+#include <vector>
 
 // This class implements an interface to the RCI CG iterative solver from the MKL math library.
 class RCICGSolver : public IterativeLinearSolver
 {
+	struct Imp;
+
 public:
 	RCICGSolver(FEModel* fem);
+	~RCICGSolver();
 	bool PreProcess() override;
 	bool Factor() override;
 	bool BackSolve(double* x, double* b) override;
@@ -51,9 +55,15 @@ public:
 	void SetTolerance(double tol) { m_tol = tol; }
 	void SetPrintLevel(int n) override { m_print_level = n; }
 
+private:
+	bool matrix_vector_mult(double* x, double* r);
+
+private:
+	RCICGSolver(const RCICGSolver& s) = delete;
+	RCICGSolver& operator=(const RCICGSolver& s) = delete;
+
 protected:
-	SparseMatrix*		m_pA;
-	Preconditioner*		m_P;
+	Imp& m;
 
 	int		m_maxiter;		// max nr of iterations
 	double	m_tol;			// residual relative tolerance
