@@ -159,6 +159,18 @@ void quatd::GetEuler(double& X, double& Y, double& Z) const
 	t2 = t2 < -1.0 ? -1.0 : t2;
 	Y = asin(t2);
 
+	// gimbal lock (pitch = +/-90 deg): only X-Z (pitch = +90) or X+Z (pitch = -90)
+	// is defined. In both cases that angle equals 2*atan2(x, w), so set Z = 0 and
+	// put the whole rotation in X.
+	if (fabs(t2) > 1.0 - 1e-14)
+	{
+		X = 2.0 * atan2(x, w);
+		if (X > PI) X -= 2.0 * PI;
+		else if (X <= -PI) X += 2.0 * PI;
+		Z = 0.0;
+		return;
+	}
+
 	// yaw (z-axis rotation)
 	double t3 = +2.0 * (w * z + x * y);
 	double t4 = +1.0 - 2.0 * (y*y + z*z);
@@ -188,8 +200,8 @@ mat3d euler2rot(double l[3])
 // l[2] = phi   (z-rotation)
 void rot2euler(const mat3d& m, double l[3])
 {
-	const double e = 1e-12;
-	if (fabs(m(2,0) - 1.0) < e)
+	const double e = 1e-14;
+	if (fabs(fabs(m(2,0)) - 1.0) < e)
 	{
 		if (m(2,0) < 0.0)
 		{
