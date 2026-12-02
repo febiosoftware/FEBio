@@ -558,13 +558,13 @@ void FESlideLineConstraint::ContactNodalStiffness(int m, FELineElement& mel, mat
 {
 	const int MAXMN = FEElement::MAX_NODES;
 
-	vector<int> lm(3*(MAXMN+1));
-	vector<int> en(MAXMN + 1);
-
 	double H[MAXMN], Hr[MAXMN];
 
 	double N[3][3 * (MAXMN + 1)] = { 0 };
-	double AN[3][3 * (MAXMN + 1)] = { 0 };
+	double N1[3 * (MAXMN + 1)] = { 0 };
+	double T[3 * (MAXMN + 1)] = { 0 };
+	double D[3 * (MAXMN + 1)] = { 0 };
+	double G[3 * (MAXMN + 1)] = { 0 };
 
 	// get the mesh
 	FEMesh& mesh = GetFEModel()->GetMesh();
@@ -626,32 +626,69 @@ void FESlideLineConstraint::ContactNodalStiffness(int m, FELineElement& mel, mat
 		K += (nu*rt[k])*Grr[k];
 	}
 
-	// setup A matrix A = M + gK
-	double A = (tau * tau) - gap * K;
+	// G maps the nodal displacements to the normal relative displacement.
+	// Since gap is measured from the primary node towards the secondary line,
+	// dg = -G.du.
+	for (int k = 0; k < ndof; ++k)
+	{
+		G[k] = nu.x * N[0][k] + nu.y * N[1][k] + nu.z * N[2][k];
+		T[k] = tau.x * N[0][k] + tau.y * N[1][k] + tau.z * N[2][k];
+	}
+	for (int k = 0; k < nmeln; ++k)
+	{
+		N1[3 * (k + 1)    ] = -Hr[k] * nu.x;
+		N1[3 * (k + 1) + 1] = -Hr[k] * nu.y;
+		N1[3 * (k + 1) + 2] = -Hr[k] * nu.z;
+	}
 
-	mat3d TxT = (tau & tau);
+	// Linearization of the closest-point coordinate. The plus sign follows
+	// from q = x_secondary(r) - x_primary = gap*nu.
+	double A = (tau * tau) + gap * K;
+	// At a clamped endpoint the coordinate is fixed for perturbations that
+	// stay on that branch; only an interior projection can slide.
+	bool interior = (r > -1.0) && (r < 1.0);
+	if (interior && (A != 0.0))
+		for (int k = 0; k < ndof; ++k) D[k] = (T[k] + gap * N1[k]) / A;
 
-	mat3d B = mat3dd(1.0) - TxT/A;
-
-	mat3d M = B.transpose() * B;
-
-	for (int i=0; i<3; ++i)
-		for (int j = 0; j < ndof; ++j)
-		{
-			AN[i][j] = 0;
-			for (int k=0; k<3; ++k)
-				AN[i][j] += M[i][k] * N[k][j];
-		}
-
-	for (int k=0; k<ndof; ++k)
-		for (int l=0; l<ndof; ++l)
+	// At zero gap, use the limiting penalty tangent. The direction of a
+	// nonzero multiplier is undefined at zero gap.
+	if (gap == 0.0)
+	{
+		for (int k = 0; k < ndof; ++k)
+			for (int l = 0; l < ndof; ++l)
 			{
-				double sum = 0;
-				for (int i=0; i<3; ++i)
-					sum += N[i][k] * AN[i][l];
-
-				ke[k][l] = eps*sum;
+				double value = 0.0;
+				for (int i = 0; i < 3; ++i) value += N[i][k] * N[i][l];
+				if (interior && (A != 0.0)) value -= T[k] * T[l] / A;
+				ke[k][l] = eps * value;
 			}
+		return;
+	}
+
+	// The penalty contribution is eps*G otimes G. The remainder is the
+	// geometric stiffness due to the change in the normal and in H(r). It is
+	// required whenever the current normal traction tn is nonzero (including
+	// after an augmented-Lagrangian update).
+	for (int k = 0; k < ndof; ++k)
+		for (int l = 0; l < ndof; ++l)
+			ke[k][l] = eps * G[k] * G[l];
+
+	if (!interior || (A != 0.0))
+	{
+		for (int l = 0; l < ndof; ++l)
+		{
+			vec3d dq(-N[0][l], -N[1][l], -N[2][l]);
+			dq += tau * D[l];
+			vec3d dn = (dq - nu * (nu * dq)) / gap;
+
+			for (int k = 0; k < ndof; ++k)
+			{
+				double dG = N1[k] * D[l]
+					+ N[0][k] * dn.x + N[1][k] * dn.y + N[2][k] * dn.z;
+				ke[k][l] -= tn * dG;
+			}
+		}
+	}
 }
 
 bool FESlideLineConstraint::Augment(int naug, const FETimeInfo& tp)
