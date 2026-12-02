@@ -868,14 +868,12 @@ class FEPlotRigidBodyEuler : public FEPlotRigidBodyData
 {
 public:
 	FEPlotRigidBodyEuler(FEModel* fem, FERigidBody* prb) : FEPlotRigidBodyData(fem, prb, [](const FERigidBody& rb) {
-		quatd q = rb.GetRotation();
-		vec3d e;
-		q.GetEuler(e.x, e.y, e.z);
+		vec3d e = rb.GetEulerAngles();
 		e *= RAD2DEG;
 		return e;
 		}) 
 	{
-		SetUnits(UNIT_RADIAN);
+		SetUnits(UNIT_DEGREE);
 	}
 };
 

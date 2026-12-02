@@ -3602,12 +3602,8 @@ bool FEPlotRigidEuler::Save(FEDomain& dom, FEDataStream& a)
 	FEMechModel& fem = static_cast<FEMechModel&>(*GetFEModel());
 	FERigidBody& rb = *fem.GetRigidBody(prm->GetRigidBodyID());
 
-	// get the Euler angles
-	double E[3];
-	quat2euler(rb.GetRotation(), E);
-    
-	// store Euler
-	a << E[0] << E[1] << E[2];
+	// store the (unwrapped) Euler angles
+	a << rb.GetEulerAngles();
     
 	return true;
 }
