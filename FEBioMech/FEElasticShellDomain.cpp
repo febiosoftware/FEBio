@@ -414,7 +414,7 @@ void FEElasticShellDomain::ElementBodyForceStiffness(FEBodyForce& BF, FEShellEle
         detJ = detJ0(el, n)*gw[n]*m_alphaf;
         
         // get the stiffness
-        K = BF.stiffness(mp)*m_pMat->Density(mp)*detJ;
+        K = -BF.stiffness(mp)*m_pMat->Density(mp)*detJ;
         
         M = el.H(n);
         
