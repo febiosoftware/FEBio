@@ -886,6 +886,8 @@ void FEBioMech::InitModule()
 	REGISTER_FECORE_CLASS(FEPlotRigidDisplacement, "rigid position");
 	REGISTER_FECORE_CLASS(FEPlotRigidVelocity, "rigid velocity");
 	REGISTER_FECORE_CLASS(FEPlotRigidAcceleration, "rigid acceleration");
+	// NOTE: "rigid angular position" is a legacy alias of "rigid rotation vector" (same output).
+	//       It is kept so that existing models that request it still work.
 	REGISTER_FECORE_CLASS(FEPlotRigidRotation, "rigid angular position");
 	REGISTER_FECORE_CLASS(FEPlotRigidAngularVelocity, "rigid angular velocity");
 	REGISTER_FECORE_CLASS(FEPlotRigidAngularAcceleration, "rigid angular acceleration");
