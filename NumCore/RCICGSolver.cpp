@@ -30,6 +30,13 @@ SOFTWARE.*/
 #include "RCICGSolver.h"
 #include "IncompleteCholesky.h"
 
+struct RCICGSolver::Imp
+{
+	SparseMatrix* A = nullptr;
+	Preconditioner* P = nullptr;
+	std::vector<double> tmp; // temp storage 
+};
+
 //-----------------------------------------------------------------------------
 // We must undef PARDISO since it is defined as a function in mkl_solver.h
 #ifdef MKL_ISS
@@ -47,11 +54,10 @@ BEGIN_FECORE_CLASS(RCICGSolver, IterativeLinearSolver)
 	ADD_PARAMETER(m_tol, "tol");
 	ADD_PARAMETER(m_maxiter, "max_iter");
 	ADD_PARAMETER(m_fail_max_iters, "fail_max_iters");
-	ADD_PROPERTY(m_P, "pc_left")->SetFlags(FEProperty::Optional);
+	ADD_PROPERTY(m.P, "pc_left")->SetFlags(FEProperty::Optional);
 END_FECORE_CLASS();
 
-//-----------------------------------------------------------------------------
-RCICGSolver::RCICGSolver(FEModel* fem) : IterativeLinearSolver(fem), m_pA(0), m_P(0)
+RCICGSolver::RCICGSolver(FEModel* fem) : IterativeLinearSolver(fem), m(*new Imp())
 {
 	m_maxiter = 0;
 	m_tol = 1e-5;
@@ -59,66 +65,63 @@ RCICGSolver::RCICGSolver(FEModel* fem) : IterativeLinearSolver(fem), m_pA(0), m_
 	m_fail_max_iters = true;
 }
 
-//-----------------------------------------------------------------------------
+RCICGSolver::~RCICGSolver()
+{
+	delete &m;
+}
+
 SparseMatrix* RCICGSolver::CreateSparseMatrix(Matrix_Type ntype)
 {
 #ifdef MKL_ISS
-	if (ntype != REAL_SYMMETRIC) return 0;
-	m_pA = new CompactSymmMatrix(1);
-	if (m_P) m_P->SetSparseMatrix(m_pA);
-	return m_pA;
+	if (ntype != REAL_SYMMETRIC) return nullptr;
+	m.A = new CompactSymmMatrix(1);
+	if (m.P) m.P->SetSparseMatrix(m.A);
+	return m.A;
 #else
-	return 0;
+	return nullptr;
 #endif
 }
 
-//-----------------------------------------------------------------------------
 bool RCICGSolver::SetSparseMatrix(SparseMatrix* A)
 {
-	m_pA = A;
-	return (m_pA != 0);
+	m.A = A;
+	return (m.A != nullptr);
 }
 
-//-----------------------------------------------------------------------------
 void RCICGSolver::SetLeftPreconditioner(LinearSolver* P)
 {
-	m_P = dynamic_cast<Preconditioner*>(P);
+	m.P = dynamic_cast<Preconditioner*>(P);
 }
 
-//-----------------------------------------------------------------------------
 LinearSolver* RCICGSolver::GetLeftPreconditioner()
 {
-	return m_P;
+	return m.P;
 }
 
-//-----------------------------------------------------------------------------
 bool RCICGSolver::HasPreconditioner() const
 {
-	return (m_P != nullptr);
+	return (m.P != nullptr);
 }
 
-//-----------------------------------------------------------------------------
 bool RCICGSolver::PreProcess()
 {
 	return true;
 }
 
-//-----------------------------------------------------------------------------
 bool RCICGSolver::Factor()
 {
-	if (m_pA == 0) return false;
-	return (m_P ? m_P->Factor() : true);
+	if (m.A == nullptr) return false;
+	return (m.P ? m.P->Factor() : true);
 }
 
-//-----------------------------------------------------------------------------
 bool RCICGSolver::BackSolve(double* x, double* b)
 {
 #ifdef MKL_ISS
 	// make sure we have a matrix
-	if (m_pA == 0) return false;
+	if (m.A == nullptr) return false;
 
 	// get number of equations
-	MKL_INT n = m_pA->Rows();
+	MKL_INT n = m.A->Rows();
 
 	// zero solution vector
 	for (int i=0; i<n; ++i) x[i] = 0.0;
@@ -131,8 +134,8 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 	MKL_INT rci_request;
 	MKL_INT ipar[128];
 	double dpar[128];
-	vector<double> tmp(n*4);
-	double* ptmp = &tmp[0];
+	m.tmp.resize(n*4);
+	double* ptmp = &m.tmp[0];
 
 	// initialize parameters
 	dcg_init(&n, px, pb, &rci_request, ipar, dpar, ptmp);
@@ -142,7 +145,7 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 	if (m_maxiter > 0) ipar[4] = m_maxiter;	// max nr of iterations
 	ipar[8] = 1;			// do residual stopping test
 	ipar[9] = 0;			// do not request for the user defined stopping test
-	ipar[10] = (m_P ? 1 : 0);		// preconditioning
+	ipar[10] = (m.P ? 1 : 0);		// preconditioning
 	dpar[0] = m_tol;		// set the relative tolerance
 
 	// check the consistency of the newly set parameters
@@ -150,7 +153,8 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 	if (rci_request != 0) return false;
 
 	// loop until converged
-	bool bsuccess = false;
+	bool bsuccess = true;
+	bool bconverged = false;
 	bool bdone = false;
 	do
 	{
@@ -159,13 +163,16 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 
 		switch (rci_request)
 		{
+		case -1: // no convergence
+			bdone = true;
+			break;
 		case 0: // solution converged! 
-			bsuccess = true;
+			bconverged = true;
 			bdone = true;
 			break;
 		case 1: // compute vector A*tmp[0] and store in tmp[n]
 			{
-				bool bret = m_pA->mult_vector(ptmp, ptmp+n);
+				bool bret = matrix_vector_mult(ptmp, ptmp + n);
 				if (bret == false)
 				{
 					bsuccess = false;
@@ -181,8 +188,8 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 			break;
 		case 3:
 			{
-				assert(m_P);
-				m_P->mult_vector(ptmp + n*2, ptmp + n*3);
+				assert(m.P);
+				m.P->mult_vector(ptmp + n*2, ptmp + n*3);
 			}
 			break;
 		default:
@@ -207,13 +214,61 @@ bool RCICGSolver::BackSolve(double* x, double* b)
 	// release internal MKL buffers
 //	MKL_Free_Buffers();
 
-	return (m_fail_max_iters ? bsuccess : true);
+	return bsuccess && (m_fail_max_iters ? bconverged : true);
 #else
 	return false;
 #endif // MKL_ISS
 }
 
-//-----------------------------------------------------------------------------
 void RCICGSolver::Destroy()
 {
+}
+
+bool RCICGSolver::matrix_vector_mult(double* x, double* r)
+{
+#ifdef MKL_ISS
+	// Create an MKL handle for the matrix used by this solve.
+	CompactSymmMatrix* A = dynamic_cast<CompactSymmMatrix*>(m.A);
+	if (A)
+	{
+		sparse_matrix_t mklA = nullptr;
+
+		sparse_status_t status = mkl_sparse_d_create_csc(
+			&mklA,
+			A->Offset() == 1 ? SPARSE_INDEX_BASE_ONE : SPARSE_INDEX_BASE_ZERO,
+			A->Rows(),
+			A->Columns(),
+			A->Pointers(),
+			A->Pointers() + 1,
+			A->Indices(),
+			A->Values());
+
+		if (status != SPARSE_STATUS_SUCCESS) return false;
+
+		struct matrix_descr descr = {};
+		descr.type = SPARSE_MATRIX_TYPE_SYMMETRIC;
+		descr.mode = SPARSE_FILL_MODE_LOWER;
+		descr.diag = SPARSE_DIAG_NON_UNIT;
+
+		status = mkl_sparse_d_mv(
+			SPARSE_OPERATION_NON_TRANSPOSE,
+			1.0,
+			mklA,
+			descr,
+			x,
+			0.0,
+			r);
+
+		mkl_sparse_destroy(mklA);
+
+		return status == SPARSE_STATUS_SUCCESS;
+	}
+	else
+	{
+		return m.A->mult_vector(x, r);
+	}
+
+#else
+	return m.A->mult_vector(x, r);
+#endif // MKL_ISS
 }

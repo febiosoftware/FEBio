@@ -34,14 +34,14 @@ namespace ad {
 	{
 		FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
 		::mat3ds C = pt.RightCauchyGreen();
-		auto W = std::bind(&T::StrainEnergy_AD, p, mp, std::placeholders::_1);
+		auto W = std::bind(&T::StrainEnergy_AD, p, std::ref(mp), std::placeholders::_1);
 		return ad::Evaluate(W, C);
 	}
 
 	template <class T>
 	::mat3ds PK2Stress(T* p, FEMaterialPoint& mp, ::mat3ds& C)
 	{
-		auto W = std::bind(&T::StrainEnergy_AD, p, mp, std::placeholders::_1);
+		auto W = std::bind(&T::StrainEnergy_AD, p, std::ref(mp), std::placeholders::_1);
 		return ad::Derive(W, C) * 2.0;
 	}
 
@@ -56,7 +56,7 @@ namespace ad {
 	template <class T>
 	::tens4ds Tangent(T* p, FEMaterialPoint& mp, ::mat3ds& C)
 	{
-		auto S = std::bind(&T::PK2Stress_AD, p, mp, std::placeholders::_1);
+		auto S = std::bind(&T::PK2Stress_AD, p, std::ref(mp), std::placeholders::_1);
 		return Derive(S, C) * 2.0;
 	}
 
@@ -75,7 +75,7 @@ namespace ad2 {
 	{
 		FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
 		::mat3ds C = pt.RightCauchyGreen();
-		auto W = std::bind(&T::StrainEnergy_AD2, p, mp, std::placeholders::_1);
+		auto W = std::bind(&T::StrainEnergy_AD2, p, std::ref(mp), std::placeholders::_1);
 		return ad2::Derive(W, C) * 2.0;
 	}
 
@@ -84,7 +84,7 @@ namespace ad2 {
 	{
 		FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
 		::mat3ds C = pt.RightCauchyGreen();
-		auto W = std::bind(&T::StrainEnergy_AD2, p, mp, std::placeholders::_1);
+		auto W = std::bind(&T::StrainEnergy_AD2, p, std::ref(mp), std::placeholders::_1);
 		return ad2::Derive2(W, C) * 4.0;
 	}
 }
