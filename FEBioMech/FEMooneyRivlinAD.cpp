@@ -76,29 +76,24 @@ mat3ds FEMooneyRivlinAD::DevStress(FEMaterialPoint& mp)
 
 ad::mat3ds FEMooneyRivlinAD::PK2Stress_AD(FEMaterialPoint& mp, ad::mat3ds& C)
 {
-	FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
-
 	// get material parameters
 	double c1 = m_c1(mp);
 	double c2 = m_c2(mp);
 
 	// determinant of deformation gradient
-	double J = pt.m_J;
-	double Jm23 = pow(J, -1.0 / 3.0);
+	ad::number J = ad::sqrt(C.det());
+	ad::number Jm23 = ad::pow(J, -2.0 / 3.0);
 
-	ad::mat3ds C2 = C.sqr();
-	ad::mat3ds Ci = C.inverse();
-
-	// Invariants of B (= invariants of C)
-	// Note that these are the invariants of Btilde, not of B!
-	ad::number I1 = C.tr();
-	ad::number I2 = 0.5 * (I1 * I1 - C2.tr());
+	// Invariants of Cbar
+	ad::mat3ds Cbar = C * Jm23;
+	ad::number I1 = Cbar.tr();
 
 	// calculate T = dW/dC
 	ad::mat3ds I(1.0);
-	ad::mat3ds T = I*c1 + C*(0.5*c2);
+	ad::mat3ds T = I*(c1 + c2*I1) - Cbar*c2;
 
 	// calculte S = 2*DEV[T]
+	ad::mat3ds Ci = C.inverse();
 	ad::mat3ds S = (T - Ci * (T.dotdot(C) / 3.0))*(2.0*Jm23);
 
 	return S;
