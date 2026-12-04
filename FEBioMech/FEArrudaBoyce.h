@@ -53,4 +53,6 @@ public:
     
 	// declare the parameter list
 	DECLARE_FECORE_CLASS();
+
+	static const double a[5];
 };
