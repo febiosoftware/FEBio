@@ -645,7 +645,7 @@ bool FE3FieldElasticSolidDomain::Augment(int naug)
 
 			double hi = pmi->h(ed.eJ);
 			ed.Lk += k*pmi->h(ed.eJ);
-			ed.ep = ed.Lk*pmi->hp(ed.eJ) + k*log(ed.eJ)/ed.eJ;
+			ed.ep = ed.Lk*pmi->hp(ed.eJ) + pmi->UJ(ed.eJ);
 		}
 	}
 

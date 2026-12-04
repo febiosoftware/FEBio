@@ -595,7 +595,7 @@ bool FE3FieldElasticShellDomain::Augment(int naug)
             ELEM_DATA& ed = m_Data[n];
             
             ed.Lk += k*pmi->h(ed.eJ);
-            ed.ep = ed.Lk*pmi->hp(ed.eJ) + k*log(ed.eJ)/ed.eJ;
+            ed.ep = ed.Lk*pmi->hp(ed.eJ) + pmi->UJ(ed.eJ);
         }
     }
     
