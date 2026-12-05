@@ -56667,19 +56667,19 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <k>100</k>
+  <k>1000</k>
 \end_layout
 
 \begin_layout LyX-Code
-  <c1>0.75</c0>
+  <c1>0.57382</c1>
 \end_layout
 
 \begin_layout LyX-Code
-  <c1>-0.04</c1>
+  <c2>-0.074744</c2>
 \end_layout
 
 \begin_layout LyX-Code
-  <c2>0.08</c2>
+  <c3>0.011321</c3>
 \end_layout
 
 \begin_layout LyX-Code
