@@ -72,14 +72,15 @@ tens4ds FEGentMaterial::DevTangent(FEMaterialPoint& mp)
 
 	// calculate deviatoric left Cauchy-Green tensor: B = F*Ft
 	mat3ds B = pt.DevLeftCauchyGreen();
+	mat3ds Bdev = B.dev();
 
 	// Invariants of B (= invariants of C)
 	double I1 = B.tr();
 
-	// --- TODO: put strain energy derivatives here ---
-	// Wi = dW/dIi
-	double W1 = 0.5*m_G*m_Jm / (m_Jm - I1 + 3.0);
-	// ---
+	// strain energy derivatives here
+	double denom = m_Jm - I1 + 3.0;
+	double W1 = 0.5 * m_G * m_Jm / denom;
+	double W11 = 0.5 * m_G * m_Jm / (denom * denom);
 
 	// calculate dWdC:C
 	double WC = W1*I1;
@@ -96,7 +97,7 @@ tens4ds FEGentMaterial::DevTangent(FEMaterialPoint& mp)
 	tens4ds BxB = dyad1s(B);
 	tens4ds B4  = dyad4s(B);
 
-	tens4ds c = dyad1s(T, I)*(-2.0/3.0) + (I4 - IxI/3.0)*(4.0/3.0*Ji*WC);
+	tens4ds c = dyad1s(T, I)*(-2.0/3.0) + (I4 - IxI/3.0)*(4.0/3.0*Ji*WC) + dyad1s(Bdev) * (4.0 * Ji * W11);
 
 	return c;
 }
