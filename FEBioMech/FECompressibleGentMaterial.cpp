@@ -1,0 +1,90 @@
+/*This file is part of the FEBio source code and is licensed under the MIT license
+listed below.
+
+See Copyright-FEBio.txt for details.
+
+Copyright (c) 2021 University of Utah, The Trustees of Columbia University in
+the City of New York, and others.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.*/
+#include "FECompressibleGentMaterial.h"
+
+BEGIN_FECORE_CLASS(FECompressibleGentMaterial, FEElasticMaterial)
+	ADD_PARAMETER(m_G , FE_RANGE_GREATER(0.0), "G")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_K , FE_RANGE_GREATER(0.0), "K")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_Jm, FE_RANGE_GREATER(0.0), "Jm");
+END_FECORE_CLASS();
+
+FECompressibleGentMaterial::FECompressibleGentMaterial(FEModel* pfem) : FEElasticMaterial(pfem)
+{
+	m_G = 0.0;
+	m_K = 0.0;
+	m_Jm = 0.0;
+}
+
+mat3ds FECompressibleGentMaterial::Stress(FEMaterialPoint& mp)
+{
+	FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
+
+	double J = ep.m_J;
+	mat3ds b = ep.LeftCauchyGreen();
+	double I1 = b.tr();
+
+	double mu = m_G;
+	double k  = m_K;
+	double Jm = m_Jm;
+
+	double W1 = 0.5*mu*Jm / (Jm - I1 + 3.0);
+
+	double h = 0.5*(J*J - 1.0) - log(J);
+	double WJ = 2.0*k*(h*h*h)*(J - 1.0/J);
+
+	mat3dd I(1.0);
+	mat3ds s = b*(2.0*W1/J) + I*WJ;
+
+	return s;
+}
+
+tens4ds FECompressibleGentMaterial::Tangent(FEMaterialPoint& mp)
+{
+	FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
+
+	double J = ep.m_J;
+	mat3ds b = ep.LeftCauchyGreen();
+	double I1 = b.tr();
+
+	double mu = m_G;
+	double k  = m_K;
+	double Jm = m_Jm;
+
+	double W11 = 0.5*mu*Jm/((Jm-I1+3)*(Jm-I1+3));
+
+	double h = 0.5*(J*J - 1.0) - log(J);
+	double WJ = 2.0*k*(h*h*h)*(J - 1.0/J);
+	double WJJ = 6*k*h*h*(J-1.0/J)*(J-1.0/J) + 2*k*h*h*h*(1.0 + 1.0/(J*J));
+
+	mat3dd I(1.0);
+	tens4ds IxI = dyad1s(I);
+	tens4ds I4  = dyad4s(I);
+	tens4ds BxB = dyad1s(b);
+	
+	tens4ds c = BxB*(4.0*W11/J) + IxI*(WJ + J*WJJ) - I4*(2*WJ);
+
+	return c;
+}
