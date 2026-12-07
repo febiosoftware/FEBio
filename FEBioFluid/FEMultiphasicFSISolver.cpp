@@ -29,6 +29,7 @@
 #include "stdafx.h"
 #include "FEFluidFSISolver.h"
 #include "FEMultiphasicFSISolver.h"
+#include <FEBioMix/FEBlockSplitSolver.h>
 #include <algorithm>
 #include "FEFluidResidualVector.h"
 #include "FEBioMech/FEElasticDomain.h"
@@ -78,9 +79,16 @@ BEGIN_FECORE_CLASS(FEMultiphasicFSISolver, FENewtonSolver)
     ADD_PARAMETER(m_pred , "predictor"   );
     ADD_PARAMETER(m_solve_strategy, "solve_strategy")->setEnums("coupled\0sequential\0");
     ADD_PARAMETER(m_maxSeqPasses, "max_sequential_passes")->SetFlags(FEParamFlag::FE_PARAM_HIDDEN);
+    ADD_PARAMETER(m_blockSplit, "split_sequential_system");
+    ADD_PARAMETER(m_soluteReform, "solute_reform")->setEnums("step\0pass\0adaptive\0");
+    ADD_PARAMETER(m_maxSoluteLag, FE_RANGE_GREATER_OR_EQUAL(0), "solute_max_lag");
+    ADD_PARAMETER(m_soluteLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "solute_lag_iters");
+    ADD_PARAMETER(m_activeAsm, "active_block_assembly");
+    ADD_PARAMETER(m_soluteLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "solute_lag_dt_tol");
     ADD_PARAMETER(m_minJf, "min_volume_ratio");
     ADD_PARAMETER(m_order, "order"      );
     ADD_PARAMETER(m_forcePositive, "force_positive_concentrations");
+    ADD_PARAMETER(m_clipAfter, "positive_after_convergence");
     ADD_PARAMETER(m_chkStep, "check_tangent_step");
     ADD_PARAMETER(m_chkCount, "check_tangent_count");
     ADD_PARAMETER(m_chkEps, "check_tangent_eps");
@@ -130,6 +138,7 @@ m_dofU(pfem), m_dofV(pfem), m_dofSU(pfem), m_dofSV(pfem), m_dofSA(pfem),m_dofR(p
     m_order = 2;
     
     m_forcePositive = true;    // force all concentrations to remain positive
+    m_clipAfter = false;       // if true, concentrations are clipped only after convergence (not during the Newton iterations)
     m_chkStep = 0;
     m_chkCount = 1;
     m_chkEps = 1e-6;
@@ -141,6 +150,14 @@ m_dofU(pfem), m_dofV(pfem), m_dofSU(pfem), m_dofSV(pfem), m_dofSA(pfem),m_dofR(p
 
     m_solve_strategy = SOLVE_COUPLED;
     m_maxSeqPasses = 10;
+    m_blockSplit = true;
+    m_soluteReform = SOLUTE_REFORM_STEP;
+    m_maxSoluteLag = 10;
+    m_soluteLagIters = 6;
+    m_soluteLagDtTol = 0.01;
+    m_activeAsm = false;
+    m_blk = nullptr;
+    m_origSolver = nullptr;
     
     // Preferred strategy is Broyden's method
     SetDefaultStrategy(QN_BROYDEN);
@@ -171,7 +188,92 @@ m_dofU(pfem), m_dofV(pfem), m_dofSU(pfem), m_dofSV(pfem), m_dofSA(pfem),m_dofR(p
 //-----------------------------------------------------------------------------
 FEMultiphasicFSISolver::~FEMultiphasicFSISolver()
 {
-    
+    // restore the original linear solver, which is owned by the base class
+    RemoveBlockSplit();
+}
+
+//-----------------------------------------------------------------------------
+//! Replace the linear solver by one that factors and solves the mixture and solute
+//! systems separately (sequential solve strategy only). If this is not possible
+//! (e.g. symmetric matrix, iterative solver), the solver silently falls back to the
+//! full-size system in which the inactive block is masked out.
+bool FEMultiphasicFSISolver::InstallBlockSplit()
+{
+    if (m_blk) return true;
+    if ((m_solve_strategy != SOLVE_SEQUENTIAL) || (m_blockSplit == false)) return true;
+
+    if (m_plinsolve == nullptr || m_pK == nullptr) return true;
+    if (m_msymm == REAL_SYMMETRIC)
+    {
+        feLogWarning("Block-split sequential solve requires a non-symmetric matrix. Using the full system instead.");
+        return true;
+    }
+    if (m_plinsolve->IsIterative())
+    {
+        feLogWarning("Block-split sequential solve requires a direct linear solver. Using the full system instead.");
+        return true;
+    }
+    CompactMatrix* pC = dynamic_cast<CompactMatrix*>(m_pK->GetSparseMatrixPtr());
+    if ((pC == nullptr) || pC->isSymmetric())
+    {
+        feLogWarning("Block-split sequential solve requires a compact non-symmetric matrix. Using the full system instead.");
+        return true;
+    }
+    const char* sztype = m_plinsolve->GetTypeStr();
+    if (sztype == nullptr)
+    {
+        feLogWarning("Block-split sequential solve: unknown linear solver type. Using the full system instead.");
+        return true;
+    }
+    LinearSolver* test = fecore_new<LinearSolver>(sztype, GetFEModel());
+    if (test == nullptr)
+    {
+        feLogWarning("Block-split sequential solve: cannot create additional %s solvers. Using the full system instead.", sztype);
+        return true;
+    }
+    delete test;
+
+    if ((int)m_bsoleq.size() != m_neq) BuildSoluteEquationFlags();
+
+    // With ctol = 0 the solute residual is ignored, so each solute pass is a single linear solve.
+    // A lagged K_cc would then directly change the solution (nothing iterates the error away).
+    if ((m_soluteReform == SOLUTE_REFORM_ADAPTIVE) && (m_Ctol == 0))
+    {
+        feLogWarning("solute_reform = adaptive requires ctol > 0 (with ctol = 0 each solute pass is a single linear solve, so a lagged K_cc changes the solution). Using solute_reform = step instead.");
+        m_soluteReform = SOLUTE_REFORM_STEP;
+    }
+
+    m_origSolver = m_plinsolve;
+    m_blk = new FEBlockSplitSolver(GetFEModel(), m_origSolver, m_pK->GetSparseMatrixPtr(), m_bsoleq);
+    m_blk->SetPolicy(m_soluteReform == SOLUTE_REFORM_PASS ? FEBlockSplitSolver::PASS :
+                     (m_soluteReform == SOLUTE_REFORM_ADAPTIVE ? FEBlockSplitSolver::ADAPTIVE : FEBlockSplitSolver::STEP));
+    m_blk->SetMaxLag(m_maxSoluteLag);
+    m_blk->SetMaxIterations(m_soluteLagIters);
+    m_blk->SetTimeStepTolerance(m_soluteLagDtTol);
+    if (m_activeAsm)
+    {
+        if (m_chkStep > 0) feLogWarning("active_block_assembly is ignored while the tangent check is enabled.");
+        else m_blk->SetActiveAssembly(true);
+    }
+    m_plinsolve = m_blk;
+
+    // the quasi-Newton strategy caches the linear solver, so make it pick up the new one
+    if (m_qnstrategy) m_qnstrategy->Init();
+
+    static const char* szpol[] = { "step", "pass", "adaptive" };
+    feLogInfo("Sequential solve: mixture and solute systems are factored separately (solute_reform = %s)", szpol[m_soluteReform]);
+    if (m_blk->ActiveAssembly()) feLogInfo("Sequential solve: only the stiffness block of the active pass is evaluated (active_block_assembly)");
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+void FEMultiphasicFSISolver::RemoveBlockSplit()
+{
+    if (m_blk == nullptr) return;
+    m_plinsolve = m_origSolver;
+    delete m_blk;
+    m_blk = nullptr;
+    m_origSolver = nullptr;
 }
 
 //-----------------------------------------------------------------------------
@@ -214,8 +316,14 @@ void FEMultiphasicFSISolver:: SolverWarnings()
 //
 bool FEMultiphasicFSISolver::Init()
 {
+    // remove the block-split solver of a previous initialization (the matrix will be recreated)
+    RemoveBlockSplit();
+    
     // initialize base class
     if (FENewtonSolver::Init() == false) return false;
+    
+    // use separate linear systems for the mixture and the solutes in a sequential solve
+    if (InstallBlockSplit() == false) return false;
     
     // check parameters
     if (m_Dtol <  0.0) { feLogError("dtol must be nonnegative."); return false; }
@@ -555,7 +663,19 @@ void FEMultiphasicFSISolver::GetConcentrationData(vector<double> &ci, vector<dou
 void FEMultiphasicFSISolver::Serialize(DumpStream& ar)
 {
     // Serialize parameters
+    // (the block-split solver is not a registered class, so the original linear solver is serialized)
+    if (m_blk) m_plinsolve = m_origSolver;
     FENewtonSolver::Serialize(ar);
+    if (m_blk)
+    {
+        if (ar.IsLoading())
+        {
+            m_origSolver = m_plinsolve;
+            m_blk->SetFull(m_origSolver);
+            m_blk->Invalidate();
+        }
+        m_plinsolve = m_blk;
+    }
     // serialize rigid solver
     m_rigidSolver.Serialize(ar);
     
@@ -627,7 +747,7 @@ void FEMultiphasicFSISolver::UpdateKinematics(vector<double>& ui)
             // Force the concentrations to remain positive
             if (n >= 0) {
                 double ct = 0 + m_Ut[n] + m_Ui[n] + ui[n];
-                if ((ct < 0.0) && m_forcePositive) ct = 0.0;
+                if ((ct < 0.0) && m_forcePositive && !m_clipAfter) ct = 0.0;
                 node.set(m_dofC + j, ct);
             }
         }
@@ -1516,6 +1636,14 @@ bool FEMultiphasicFSISolver::Quasin()
     const FETimeInfo& tp = fem.GetTime();
     PrepStep();
     
+    // tell the block-split solver that a new time step starts. (m_bforceReform is set at the
+    // first step and after a failed step; in that case the solute factorization is refreshed.)
+    if (m_blk)
+    {
+        m_blk->SetMode(FEBlockSplitSolver::MIXTURE);
+        m_blk->BeginStep(tp.timeIncrement, m_bforceReform);
+    }
+    
     // init QN method
     if (QNInit() == false) return false;
 
@@ -1787,6 +1915,17 @@ bool FEMultiphasicFSISolver::Quasin()
                     for (int i = 0; i < m_neq; ++i) if (!m_bsoleq[i]) normRm0 += m_R0[i]*m_R0[i];
                     normRm = normRm0;
                     feLog("\n*** Mixture (solid, fluid, dilatation) converged. Now solving for solutes.\n");
+                    if (m_blk)
+                    {
+                        // from now on, only the solute system is solved
+                        m_blk->SetMode(FEBlockSplitSolver::SOLUTE);
+                        
+                        // evaluate the solute tangent at the converged mixture state
+                        if (m_blk->NeedSoluteReformAtPass())
+                        {
+                            if (ReformStiffness() == false) return false;
+                        }
+                    }
                 }
             }
             else
@@ -1795,6 +1934,7 @@ bool FEMultiphasicFSISolver::Quasin()
                 // (osmotic stress, solute drag, osmotic pressure boundary conditions), solve for
                 // the mixture again.
                 const double rtolm = 1e-6;
+                if (m_blk) m_blk->NoteSoluteIterations(m_niter + 1);
                 if (normRm > normRm0*(1.0 + rtolm) + m_Rmin)
                 {
                     if (nmixPass >= m_maxSeqPasses)
@@ -1804,6 +1944,7 @@ bool FEMultiphasicFSISolver::Quasin()
                         break;
                     }
                     mix_converged = false;
+                    if (m_blk) m_blk->SetMode(FEBlockSplitSolver::MIXTURE);
                     bconv = false;
                     m_qnstrategy->m_nups = 0;
                     niterPrev += m_niter + 1;
@@ -1832,6 +1973,7 @@ bool FEMultiphasicFSISolver::Quasin()
     // if converged we update the total velocities
     if (bconv)
     {
+        ClipConcentrationsAfterConvergence();
         UpdateIncrementsEAS(m_Ui, false);
         UpdateIncrements(m_Ut, m_Ui, true);
     }
@@ -1910,6 +2052,15 @@ bool FEMultiphasicFSISolver::StiffnessMatrix()
     FEMultiphasicFSISequentialLinearSystem LSseq(&fem, &m_rigidSolver, *m_pK, m_Fd, m_ui, (m_msymm == REAL_SYMMETRIC), m_alphaf, m_nreq, m_bsoleq);
     FESolidLinearSystem LScpl(&fem, &m_rigidSolver, *m_pK, m_Fd, m_ui, (m_msymm == REAL_SYMMETRIC), m_alphaf, m_nreq);
     FESolidLinearSystem& LS = (m_solve_strategy == SOLVE_SEQUENTIAL ? (FESolidLinearSystem&)LSseq : LScpl);
+    
+    // with active-block assembly only the block of the current pass is evaluated
+    int asmMode = 0;
+    if (m_blk && m_blk->ActiveAssembly()) asmMode = (m_blk->Mode() == FEBlockSplitSolver::SOLUTE ? 2 : 1);
+    for (int i=0; i<mesh.Domains(); ++i)
+    {
+        FEMultiphasicFSIDomain* md = dynamic_cast<FEMultiphasicFSIDomain*>(&mesh.Domain(i));
+        if (md) md->SetAssemblyMode(asmMode);
+    }
     
     // calculate the stiffness matrix for each domain
     for (int i=0; i<mesh.Domains(); ++i)
@@ -2219,13 +2370,49 @@ void FEMultiphasicFSISolver::NonLinearConstraintForces(FEGlobalVector& R, const 
 }
 
 //-----------------------------------------------------------------------------
+//! Clip negative nodal concentrations to zero once, after the (sequential) Newton
+//! iterations have converged (option positive_after_convergence). The Newton iterations
+//! themselves are not altered, so the line search sees the true Newton direction.
+void FEMultiphasicFSISolver::ClipConcentrationsAfterConvergence()
+{
+    if (!m_clipAfter) return;
+    FEModel& fem = *GetFEModel();
+    FEMesh& mesh = fem.GetMesh();
+    DOFS& fedofs = fem.GetDOFS();
+    int MAX_CDOFS = fedofs.GetVariableSize(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_CONCENTRATION));
+    int nclip = 0;
+    double cmin = 0.0;
+    for (int i = 0; i < mesh.Nodes(); ++i)
+    {
+        FENode& node = mesh.Node(i);
+        for (int j = 0; j < MAX_CDOFS; ++j)
+        {
+            int n = node.m_ID[m_dofC + j];
+            if ((n >= 0) && (m_Ut[n] + m_Ui[n] < 0.0))
+            {
+                cmin = std::min(cmin, m_Ut[n] + m_Ui[n]);
+                m_Ui[n] = -m_Ut[n];
+                nclip++;
+            }
+        }
+    }
+    if (nclip > 0)
+    {
+        // push the clipped values to the nodes and update the time derivatives
+        vector<double> zero_ui(m_neq, 0.0);
+        Update(zero_ui);
+        feLog("\n*** Clipped %d negative concentrations to zero after convergence (minimum value %g).\n", nclip, cmin);
+    }
+}
+
+//-----------------------------------------------------------------------------
 //! When negative concentrations are clipped to zero at the nodes (m_forcePositive),
 //! the accumulated increment m_Ui must be adjusted accordingly. Otherwise the solver's
 //! total solution vector (m_Ut + m_Ui) drifts away from the nodal values used to
 //! evaluate the residual and the time derivatives.
 void FEMultiphasicFSISolver::ClipAccumulatedConcentrations()
 {
-    if (m_forcePositive == false) return;
+    if ((m_forcePositive == false) || m_clipAfter) return;
     FEModel& fem = *GetFEModel();
     FEMesh& mesh = fem.GetMesh();
     DOFS& fedofs = fem.GetDOFS();

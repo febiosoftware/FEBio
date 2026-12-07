@@ -32,6 +32,7 @@
 //=============================================================================
 BEGIN_FECORE_CLASS(FEMultiphasicFSIPressureBC, FEPrescribedSurface)
     ADD_PARAMETER(m_p, "pressure")->setUnits("P")->setLongName("fluid pressure");
+    ADD_PARAMETER(m_bshellb, "shell_bottom")->setLongName("surface is the bottom of a shell");
     ADD_PARAMETER(m_bbath, "bath")->setLongName("osmolarity from bath concentrations");
     ADD_PARAMETER(m_bathosmc, "bath_osmotic_coefficient")->setLongName("bath osmotic coefficient");
 END_FECORE_CLASS();
@@ -42,6 +43,7 @@ FEMultiphasicFSIPressureBC::FEMultiphasicFSIPressureBC(FEModel* pfem) : FEPrescr
 {
     m_p = 0;
     m_bbath = false;
+    m_bshellb = false;
     m_bathosmc = -1;
     m_dofEF = -1;
     m_dofC = -1;
@@ -56,6 +58,9 @@ bool FEMultiphasicFSIPressureBC::Init()
     m_dofEF = GetDOFIndex(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_DILATATION), 0);
     m_dofC = GetDOFIndex(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_CONCENTRATION), 0);
     SetDOFList(m_dofEF);
+
+    // surfaces that coincide with the bottom face of shells
+    if (GetSurface()) GetSurface()->SetShellBottom(m_bshellb);
 
     if (FEPrescribedSurface::Init() == false) return false;
 
@@ -94,7 +99,8 @@ void FEMultiphasicFSIPressureBC::Update()
         FEMaterial* pm = GetFEModel()->GetMaterial(e->GetMatID());
         FEFluid* pfl = pm->ExtractProperty<FEFluid>();
         FESoluteInterface* psi = pm->ExtractProperty<FESoluteInterface>();
-        FESolidElement* se = dynamic_cast<FESolidElement*>(e);
+        // the element adjoining the surface can be a solid or a shell element
+        FEElement* se = (dynamic_cast<FESolidElement*>(e) || dynamic_cast<FEShellElement*>(e)) ? e : nullptr;
         if (se) {
             double efo[FEElement::MAX_NODES] = {0};
             if (psi) {
@@ -196,4 +202,5 @@ void FEMultiphasicFSIPressureBC::Serialize(DumpStream& ar)
     if (ar.IsShallow()) return;
     ar & m_Rgas & m_Tabs;
     ar & m_dofEF & m_dofC;
+    ar & m_bshellb;
 }

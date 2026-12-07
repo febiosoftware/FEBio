@@ -134,6 +134,18 @@ public:
     bool    m_cholAuto;
     bool    m_cholFailed;
 
+    // LU-first for general matrices with factorization = "default".
+    // Accelerate's LU (also LU_TPP) returns NaN for matrices with zero
+    // diagonal entries, e.g. the saddle-point tangent of steady-state fluid /
+    // fluid-FSI / multiphasic-FSI analyses (the continuity equation has no
+    // diagonal term when the time derivatives are dropped). QR handles them.
+    // m_luAuto: the current symbolic factorization is the automatic LU choice
+    //           (so a zero diagonal found at factorization time falls back to QR).
+    // m_qrFallback: a zero diagonal was found once in this run; use QR from now
+    //           on. Not reset by Destroy(), like m_cholFailed.
+    bool    m_luAuto;
+    bool    m_qrFallback;
+
 public:
     //! Resolved solve strategy. The legacy boolean "iterative" parameter is
     //! folded in here so that old input files keep working.
@@ -170,6 +182,8 @@ public:
         m_pcRefactor  = false;
         m_cholAuto    = false;
         m_cholFailed  = false;
+        m_luAuto      = false;
+        m_qrFallback  = false;
         m_n = m_nnz = m_nrhs = 0;
         colS = nullptr;
     }
@@ -714,6 +728,14 @@ bool AccelerateSparseSolver::PreProcess()
                 imp->m_cholAuto = true;
             }
 
+            // General + "default": LU first, QR once a zero diagonal has been seen
+            // (see FactorNow()). An explicitly requested factorization is always honored.
+            imp->m_luAuto = false;
+            if (!bsymm && (imp->m_ftype == FTSparseFactorizationDefault)) {
+                if (imp->m_qrFallback) ftype = SparseFactorizationQR;
+                else if (ftype != SparseFactorizationQR) imp->m_luAuto = true;
+            }
+
             // COLAMD computes an ordering for A^T A. That is exactly what the
             // QR-based factorizations want, and it is rejected by everything
             // else: by the symmetric factorizations (documented) and by LU,
@@ -894,6 +916,32 @@ bool AccelerateSparseSolver::FactorNow()
         if (imp->m_isFactored) {
             SparseCleanup(imp->ASF);
             imp->m_isFactored = false;
+        }
+
+        // Automatic LU: Accelerate's LU produces NaN solutions when the matrix has zero
+        // diagonal entries (saddle-point systems, e.g. steady-state fluid analyses).
+        // Detect them here and redo the symbolic analysis for QR (COLAMD ordering).
+        if (imp->m_luAuto && !imp->m_qrFallback)
+        {
+            int nzd = 0;
+            const int nrow = imp->m_pA->Rows();
+            for (int i=0; i<nrow; ++i) if (imp->m_pA->diag(i) == 0.0) ++nzd;
+            if (nzd > 0)
+            {
+                feLogWarning("Accelerate solver: the matrix has %d zero diagonal entries, for which LU is unreliable.\n"
+                             "Switching to QR factorization for the rest of this run.", nzd);
+                SparseCleanup(imp->ASS);
+                imp->m_isSymbolic = false;
+                imp->m_luAuto     = false;
+                imp->m_qrFallback = true;
+                imp->SSFO.orderMethod = SparseOrderDefault;   // COLAMD, as for QR in PreProcess()
+                imp->ASS = SparseFactor(SparseFactorizationQR, imp->SMS, imp->SSFO);
+                if (imp->ASS.status != SparseStatusOK) {
+                    feLogError("Accelerate solver: symbolic QR factorization failed (status = %d).", (int)imp->ASS.status);
+                    return false;
+                }
+                imp->m_isSymbolic = true;
+            }
         }
 
         imp->ASF = SparseFactor(imp->ASS, imp->A, imp->SNFO);

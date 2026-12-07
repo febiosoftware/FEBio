@@ -403,6 +403,105 @@ void FESoluteNaturalFlux::StiffnessMatrix(FELinearSystem& LS)
             }
         }
         
+        // ---------------------------------------------------------------------------
+        // Convective outflow term of the surface load (see the surface implementation of
+        // LoadVector): R_a = s dt cbar (wbar . S_a), where cbar and wbar are the averages over the
+        // integration points of the underlying element of the actual concentration and of the fluid
+        // flux, and S_a = sum_n w_n H_a(n) dxt(n) is the surface integral of the shape function a
+        // times the (area-weighted) normal. The stiffness (K = -dR/dx) therefore needs
+        //   K_cc(a,j) = -s dt (wbar . S_a) d(cbar)/d(c_j)
+        //   K_cp(a,j) = -s dt cbar (d(wbar)/d(p_j) . S_a)
+        // The derivative of the actual concentration uses the local ratio of actual to effective
+        // concentration (the solubility), and that of the fluid flux uses w = -ke grad(p) (the
+        // dependence of w on grad(c) and of ke on c is neglected).
+        {
+            const double sgn = (m_bshellb ? -1.0 : 1.0);
+            const int order = m_dofC.InterpolationOrder(0);
+            vec3d re[FEElement::MAX_NODES];
+            m_psurf->GetNodalCoordinates(el, re);
+            const int nes = el.ShapeFunctions(order);
+            const int ngs = el.GaussPoints();
+            double* gws = el.GaussWeights();
+            vector<vec3d> S(nes, vec3d(0,0,0));
+            for (int n=0; n<ngs; ++n) {
+                vec3d dxt = el.eval_deriv1(re, n) ^ el.eval_deriv2(re, n);
+                double* Hs = el.H(order, n);
+                for (int a=0; a<nes; ++a) S[a] += dxt*(Hs[a]*gws[n]);
+            }
+            // local index (in the solid element) of the surface nodes
+            vector<int> loc(nes, -1);
+            for (int a=0; a<nes; ++a)
+                for (int j=0; j<neln; ++j) if (el.m_node[a] == pe->m_node[j]) loc[a] = j;
+
+            // solubility (ratio of actual to effective concentration) at the integration points
+            vector<double> kapn(nint, -1.0);
+            double kapsum = 0; int nkap = 0;
+            for (int n=0; n<nint; ++n) {
+                FESolutesMaterialPoint& ps = *(pe->GetMaterialPoint(n)->ExtractData<FESolutesMaterialPoint>());
+                if (fabs(ps.m_c[sid]) > 1e-12) { kapn[n] = ps.m_ca[sid]/ps.m_c[sid]; kapsum += kapn[n]; ++nkap; }
+            }
+            const double kapavg = (nkap > 0 ? kapsum/nkap : 1.0);
+
+            FEMultiphasic* pmp = dynamic_cast<FEMultiphasic*>(pm);
+            vec3d wb(0,0,0);
+            double cb = 0;
+            vector<double> dcdc(neln, 0.0);
+            vector<vec3d> dwdp(neln, vec3d(0,0,0));
+            for (int n=0; n<nint; ++n) {
+                FEMaterialPoint& pt = *pe->GetMaterialPoint(n);
+                FEBiphasicMaterialPoint& pb = *(pt.ExtractData<FEBiphasicMaterialPoint>());
+                FESolutesMaterialPoint& ps = *(pt.ExtractData<FESolutesMaterialPoint>());
+                wb += pb.m_w;
+                cb += ps.m_ca[sid];
+                const double kap = (kapn[n] >= 0.0 ? kapn[n] : kapavg);
+                const double* Hn = pe->H(n);
+                const double* Gr = pe->Gr(n);
+                const double* Gs = pe->Gs(n);
+                const double* Gt = pe->Gt(n);
+                vec3d gcntv[3];
+                sdom->ContraBaseVectors(*pe, n, gcntv);
+                mat3ds kk;
+                if (pmp) kk = pmp->EffectivePermeability(pt);
+                for (int j=0; j<neln; ++j) {
+                    dcdc[j] += kap*Hn[j]/nint;
+                    if (pmp) {
+                        vec3d gN = gcntv[0]*Gr[j] + gcntv[1]*Gs[j] + gcntv[2]*Gt[j];
+                        dwdp[j] -= (kk*gN)/nint;
+                    }
+                }
+            }
+            wb /= nint;
+            cb /= nint;
+
+            // concentration-concentration block (added to the element matrix ke)
+            for (int a=0; a<nes; ++a) {
+                if (loc[a] < 0) continue;
+                const double wS = wb*S[a];
+                for (int j=0; j<neln; ++j)
+                    ke[ndpn*loc[a]+3][ndpn*j+3] -= sgn*dt*wS*dcdc[j];
+            }
+
+            // concentration-pressure block
+            if (pmp) {
+                vector<int> lmc(neln, -1), lmp(neln, -1);
+                for (int i=0; i<neln; ++i) {
+                    FENode& node = GetMesh().Node(pe->m_node[i]);
+                    lmc[i] = lm[ndpn*i+3];
+                    lmp[i] = node.m_ID[m_dofP[0]];
+                }
+                FEElementMatrix kp(*pe);
+                kp.resize(neln, neln);
+                kp.zero();
+                kp.SetIndices(lmc, lmp);
+                for (int a=0; a<nes; ++a) {
+                    if (loc[a] < 0) continue;
+                    for (int j=0; j<neln; ++j)
+                        kp[loc[a]][j] -= sgn*dt*cb*(dwdp[j]*S[a]);
+                }
+                LS.Assemble(kp);
+            }
+        }
+
         LS.Assemble(ke);
     }
 

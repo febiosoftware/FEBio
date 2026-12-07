@@ -2412,7 +2412,7 @@ status open
 <lyxtabular version="3" rows="21" columns="3">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="center" valignment="top">
 <row>
 <cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
@@ -3802,7 +3802,7 @@ status open
 <lyxtabular version="3" rows="26" columns="5">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
@@ -8309,7 +8309,7 @@ type
 <lyxtabular version="3" rows="9" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" usebox="none">
 \begin_inset Text
@@ -12711,10 +12711,10 @@ multiphasic
 
 
 \begin_inset Tabular
-<lyxtabular version="3" rows="3" columns="3">
+<lyxtabular version="3" rows="17" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -12781,6 +12781,494 @@ Specify the concentration convergence tolerance
 </cell>
 </row>
 <row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+positive_after_convergence
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Clip negative concentrations to zero only after the time step has converged,
+ instead of during the Newton iterations (requires 
+\family typewriter
+force_positive_concentrations
+\family default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0 (disabled)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+solve_strategy
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Either 
+\family typewriter
+coupled
+\family default
+ (displacement,
+ pressure and solutes solved simultaneously) or 
+\family typewriter
+sequential
+\family default
+ (mixture and solutes solved in separate passes,
+ see below)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+coupled
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+sequential_tol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Sequential strategy:
+ another mixture pass is skipped when the mixture residual induced by the solute update is below this fraction of the reference residual of the time step (0 = always iterate until the residual no longer changes)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.01
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+stepper_iterations
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Sequential strategy:
+ iteration count reported to the automatic time stepper,
+ either 
+\family typewriter
+max_pass
+\family default
+ (largest count of a single pass) or 
+\family typewriter
+total
+\family default
+ (sum over all passes)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+max_pass
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+split_sequential_system
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Sequential strategy:
+ factor the mixture block K_mm and the solute block K_cc separately instead of the full matrix
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1 (enabled)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+solute_reform
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Sequential strategy:
+ how often the solute block is factored:
+ 
+\family typewriter
+step
+\family default
+ (with the mixture block at every reformation),
+ 
+\family typewriter
+pass
+\family default
+ (K_mm in mixture passes and K_cc in solute passes) or 
+\family typewriter
+adaptive
+\family default
+ (as pass,
+ but K_cc is reused across time steps until one of the three parameters below triggers a refactorization;
+ requires ctol > 0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+step
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+solute_max_lag
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Adaptive:
+ maximum number of time steps that a factorization of K_cc is reused
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+10
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+solute_lag_iters
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Adaptive:
+ refactor K_cc when the last solute pass needed more than this number of iterations
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+6
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+solute_lag_dt_tol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Adaptive:
+ refactor K_cc when the time step size changed by more than this fraction
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.01
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+check_tangent_step
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Diagnostic:
+ compare the stiffness matrix with a finite-difference derivative of the residual at this time step (0 = off,
+ see below)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+check_tangent_count
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Diagnostic:
+ number of Newton iterations (starting at the first one) at which the check is made
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+check_tangent_eps
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Diagnostic:
+ finite-difference perturbation size
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1e-6
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+check_tangent_sweep
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Diagnostic:
+ check every unknown,
+ instead of random directions per unknown type
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+check_tangent_refresh
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Diagnostic:
+ re-evaluate the stiffness matrix at the unclipped state before the check
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1 (enabled)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
 <cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
 
@@ -12820,6 +13308,165 @@ Force the concentration values always to be positive.
 
 \end_layout
 
+\begin_layout Subsubsection
+Sequential Solution Strategy
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Multiphasic-Sequential"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+By default (
+\family typewriter
+solve_strategy
+\family default
+ = 
+\family typewriter
+coupled
+\family default
+) the displacements,
+ the fluid pressure and the solute concentrations are solved simultaneously.
+ With 
+\family typewriter
+solve_strategy
+\family default
+ = 
+\family typewriter
+sequential
+\family default
+ the unknowns are solved in staggered passes:
+ a mixture pass for the displacements and the fluid pressure with the concentrations held fixed,
+ followed by a solute pass for the concentrations with the mixture held fixed.
+ Each pass solves only for its own unknowns.
+ The coupling block of the solute unknowns into the mixture equations is not part of the linear system,
+ so the coupling is resolved by repeating the passes:
+ if the solute update changes the mixture residual (for example through the osmotic pressure or the solute drag),
+ the mixture is solved again.
+ The converged solution satisfies the same equations as the coupled solution.
+ The sequential strategy is useful for models in which the solute transport is weakly coupled to the mechanics,
+ because the two smaller systems are cheaper to factor than the full system.
+ For strongly coupled problems (such as osmotic swelling) it needs several passes per time step and can be slower than the coupled strategy.
+\end_layout
+
+\begin_layout Standard
+The following points apply to sequential solves:
+\end_layout
+
+\begin_layout Itemize
+The number of passes per time step is limited to 10.
+ If the passes do not converge,
+ the time step fails and is retried with a smaller time step.
+ The residual change of a pass is compared with the parameter 
+\family typewriter
+sequential_tol
+\family default
+;
+ smaller values give a tighter coupling convergence at the cost of more passes.
+\end_layout
+
+\begin_layout Itemize
+The iteration and stiffness-reformation counts printed in the log are totals over all passes.
+ The automatic time stepper receives the iteration count selected by 
+\family typewriter
+stepper_iterations
+\family default
+.
+ With the default 
+\family typewriter
+max_pass
+\family default
+ the optimal iteration count 
+\family typewriter
+opt_iter
+\family default
+ has the same meaning as in a coupled solve.
+ With 
+\family typewriter
+total
+\family default
+ the passes add up,
+ and the time step may be reduced even though every pass converges quickly.
+\end_layout
+
+\begin_layout Itemize
+The maximum number of stiffness reformations 
+\family typewriter
+max_refs
+\family default
+ applies to each pass separately.
+\end_layout
+
+\begin_layout Itemize
+The Broyden and BFGS updates are not used in a sequential solve;
+ each pass uses full Newton iterations.
+\end_layout
+
+\begin_layout Itemize
+When 
+\family typewriter
+force_positive_concentrations
+\family default
+ is enabled,
+ the clipping of negative concentrations is not differentiable at zero and can slow down the Newton iterations of the solute pass.
+ Setting 
+\family typewriter
+positive_after_convergence
+\family default
+ to 1 clips the concentrations only once after convergence,
+ which usually gives better convergence.
+\end_layout
+
+\begin_layout Standard
+Example:
+\end_layout
+
+\begin_layout LyX-Code
+<solver type="multiphasic">
+\end_layout
+
+\begin_layout LyX-Code
+  <solve_strategy>sequential</solve_strategy>
+\end_layout
+
+\begin_layout LyX-Code
+  <solute_reform>step</solute_reform>
+\end_layout
+
+\begin_layout LyX-Code
+  <positive_after_convergence>1</positive_after_convergence>
+\end_layout
+
+\begin_layout LyX-Code
+</solver>
+\end_layout
+
+\begin_layout Subsubsection
+Stiffness Matrix Check
+\end_layout
+
+\begin_layout Standard
+To verify the stiffness matrix of a model,
+ set 
+\family typewriter
+check_tangent_step
+\family default
+ to the number of a time step.
+ At the start of the Newton iterations of that step the solver compares the product of the stiffness matrix with random directions to a central finite difference of the residual,
+ separately for the displacement,
+ pressure and each solute unknown,
+ and writes the relative errors to the log,
+ together with the equations with the largest errors and a list of the prescribed degrees of freedom that change during the check.
+ Small errors (below about 1e-4) indicate a consistent tangent;
+ large errors point to a missing or incorrect derivative.
+ The check is intended for debugging and should be switched off for production runs.
+ It is done with the clipping of negative concentrations disabled,
+ because the clipping is not differentiable.
+\end_layout
+
 \begin_layout Subsection
 Solver Parameters for Fluid and Fluid-FSI Analyses
 \end_layout
@@ -12856,7 +13503,7 @@ nolink "false"
 <lyxtabular version="3" rows="7" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" usebox="none">
@@ -13242,7 +13889,7 @@ nolink "false"
 <lyxtabular version="3" rows="13" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -16755,7 +17402,7 @@ attribute can be added to specify a specific solid formulation.
 <lyxtabular version="3" rows="15" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -17885,7 +18532,7 @@ type
 <lyxtabular version="3" rows="10" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -18180,7 +18827,7 @@ The particular beam formulation that can be assigned is listed below.
 <lyxtabular version="3" rows="4" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -20051,7 +20698,7 @@ The following criteria are currently available.
 <lyxtabular version="3" rows="11" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -21851,7 +22498,7 @@ initial actual fluid pressure
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -25400,7 +26047,7 @@ actual fluid pressure
 <lyxtabular version="3" rows="4" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -28460,7 +29107,7 @@ rigid_cable
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -34003,7 +34650,7 @@ pipette aspiration
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -35776,6 +36423,8 @@ This surface load can be prescribed on a multiphasic boundary where a natural so
 \end_inset
 
  on the boundary.
+ The stiffness matrix of this load includes the dependence of the flux on the concentration and on the fluid pressure,
+ so that the Newton iterations converge quadratically also when the solute front reaches the boundary.
  There are no user-specified parameters in this surface load (other than specifying the solute for which it applies,
  and whether the boundary is the bottom of a shell domain).
  To prescribe a solute natural flux on a surface,
@@ -37370,7 +38019,7 @@ biphasic-FSI traction
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -37646,7 +38295,7 @@ multiphasic-FSI traction
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -39995,7 +40644,7 @@ The following table lists the properties that are defined for sliding interfaces
 <lyxtabular version="3" rows="26" columns="8">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top" width="2in">
+<column alignment="left" valignment="top" width="0pt" varwidth="true">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
@@ -79161,7 +79810,7 @@ uncoupled viscoelastic
 <lyxtabular version="3" rows="5" columns="4">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <column alignment="left" valignment="top">
 <row>
@@ -79581,7 +80230,7 @@ viscoelastic
 <lyxtabular version="3" rows="5" columns="4">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <column alignment="left" valignment="top">
 <row>
@@ -113866,7 +114515,7 @@ nolink "false"
 <lyxtabular version="3" rows="12" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -116945,7 +117594,7 @@ To use the first-order homogenization formulation use the “micro-material” m
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="left" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
@@ -117139,7 +117788,7 @@ Comments:
 <lyxtabular version="3" rows="3" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -124097,6 +124746,41 @@ Free surfaces and the stiffness of the regularizing solid.
  is the remedy.
 \end_layout
 
+\begin_layout Paragraph
+Ramping inlet velocity and concentration.
+ 
+\end_layout
+
+\begin_layout Standard
+In multiphasic-FSI analyses with advection-dominated transport (large Peclet number),
+ prescribing the inlet velocity and the inlet solute concentration as step functions can make the first time steps slow to converge,
+ because the concentration front enters the domain almost discontinuously and Newton iterations on the concentration overshoot.
+ It is then advisable to scale both the prescribed inlet velocity and the prescribed inlet concentration with the same smooth load curve (for example,
+ a 
+\family typewriter
+SMOOTH STEP
+\family default
+ curve that rises from 0 to 1 over a few time steps),
+ so that the front enters the domain gradually.
+ Ramping only the velocity is not sufficient and can move the difficulty to the time steps where the velocity increases most rapidly.
+ If the analysis still requires many iterations during part of the ramp,
+ decreasing the 
+\family typewriter
+opt_iter
+\family default
+ parameter of the time stepper (for example to 10) allows the time step to be reduced there.
+ Note that the convergence tolerances 
+\family typewriter
+rtol
+\family default
+ and 
+\family typewriter
+ctol
+\family default
+ are relative to the norms in the first iteration of each time step,
+ which become very small when the loads are close to zero at the start of a ramp.
+\end_layout
+
 \begin_layout Subsection
 Fluid-Solutes Analyses
 \begin_inset CommandInset label
@@ -124694,9 +125378,9 @@ effective fluid pressure
 <lyxtabular version="3" rows="6" columns="4">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
+<column alignment="left" valignment="top" varwidth="true">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -125887,7 +126571,7 @@ specifies the version number of the format.
 <lyxtabular version="3" rows="9" columns="2">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -126276,7 +126960,7 @@ type
 <lyxtabular version="3" rows="9" columns="4">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
 <row>
@@ -126680,7 +127364,7 @@ Iterative solvers can be configured with preconditioners,
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="center" valignment="top">
 <row>
 <cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
@@ -129169,7 +129853,7 @@ equation_scheme
 <lyxtabular version="3" rows="8" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <column alignment="center" valignment="top">
 <row>
 <cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
@@ -129464,8 +130148,8 @@ https://developer.apple.com/documentation/accelerate/sparse_solvers
 <lyxtabular version="3" rows="15" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top">
-<column alignment="center" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
+<column alignment="center" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
 \begin_inset Text
@@ -131358,8 +132042,11 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Graphics
 	filename Figures/FigAppendixD_fig1.png
+	lyxscale 60
+	scale 40
 
 \end_inset
 
@@ -131421,6 +132108,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -131551,6 +132239,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="4" columns="3">
 <features tabularvalignment="middle">
@@ -131725,6 +132414,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Graphics
 	filename Figures/FigAppendixD_fig2.png
 
@@ -131804,6 +132494,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -131955,6 +132646,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="5" columns="4">
 <features tabularvalignment="middle">
@@ -132238,6 +132930,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
@@ -132439,6 +133132,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -132550,6 +133244,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="6" columns="4">
 <features tabularvalignment="middle">
@@ -132837,12 +133532,13 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="9" columns="3">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
 \begin_inset Text
@@ -133170,6 +133866,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="4" columns="3">
 <features tabularvalignment="middle">
@@ -133372,6 +134069,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="6" columns="3">
 <features tabularvalignment="middle">
@@ -133604,6 +134302,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -133740,6 +134439,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="4" columns="3">
 <features tabularvalignment="middle">
@@ -134040,6 +134740,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -134156,6 +134857,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -134296,6 +134998,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="5" columns="4">
 <features tabularvalignment="middle">
@@ -134539,6 +135242,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="11" columns="3">
 <features tabularvalignment="middle">
@@ -134916,6 +135620,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="4">
 <features tabularvalignment="middle">
@@ -135057,6 +135762,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -135173,6 +135879,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -135309,6 +136016,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="5" columns="4">
 <features tabularvalignment="middle">
@@ -135555,6 +136263,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="4">
 <features tabularvalignment="middle">
@@ -135701,6 +136410,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -135809,6 +136519,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -135945,6 +136656,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="4" columns="4">
 <features tabularvalignment="middle">
@@ -136160,6 +136872,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -136268,6 +136981,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="4">
 <features tabularvalignment="middle">
@@ -136458,6 +137172,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="3">
 <features tabularvalignment="middle">
@@ -136598,6 +137313,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="4">
 <features tabularvalignment="middle">
@@ -136732,6 +137448,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="5" columns="3">
 <features tabularvalignment="middle">
@@ -136934,6 +137651,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="2" columns="3">
 <features tabularvalignment="middle">
@@ -137041,6 +137759,7 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Tabular
 <lyxtabular version="3" rows="3" columns="4">
 <features tabularvalignment="middle">
@@ -137231,8 +137950,10 @@ sideways false
 status open
 
 \begin_layout Plain Layout
+\align center
 \begin_inset Graphics
 	filename Figures/FigAppendixD_fig3.png
+	scale 80
 
 \end_inset
 
@@ -137579,10 +138300,10 @@ The following table lists all the available plot variables.
 \begin_inset Tabular
 <lyxtabular version="3" rows="184" columns="4">
 <features islongtable="true" longtabularalignment="center">
-<column alignment="left" valignment="top" width="2in">
+<column alignment="left" valignment="top" width="0pt" varwidth="true">
 <column alignment="left" valignment="top">
 <column alignment="left" valignment="top">
-<column alignment="left" valignment="top" width="3in">
+<column alignment="left" valignment="top" width="0pt" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -146208,7 +146929,7 @@ element or for all nodes if no list is defined.
 <lyxtabular version="3" rows="147" columns="2">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -149218,8 +149939,8 @@ x
 \begin_inset Tabular
 <lyxtabular version="3" rows="29" columns="2">
 <features islongtable="true" longtabularalignment="center">
-<column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="0pt" varwidth="true">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -150554,7 +151275,7 @@ For discrete elements,
 <lyxtabular version="3" rows="7" columns="2">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -150778,7 +151499,7 @@ c2_integral
 <lyxtabular version="3" rows="6" columns="2">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
@@ -151028,8 +151749,8 @@ element or for all rigid bodies if no list is defined.
 \begin_inset Tabular
 <lyxtabular version="3" rows="54" columns="2">
 <features islongtable="true" longtabularalignment="center">
-<column alignment="left" valignment="top" width="0pt">
-<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="0pt" varwidth="true">
+<column alignment="left" valignment="top" varwidth="true">
 <row>
 <cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text

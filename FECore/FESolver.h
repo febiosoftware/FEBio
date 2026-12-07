@@ -114,6 +114,9 @@ public:
 	//! rewind the solver (This is called when the time step fails and needs to retry)
 	virtual void Rewind() {}
 
+	// nr of iterations reported to the time stepper (defaults to the total nr of iterations)
+	virtual int StepperIterations() const { return m_niter; }
+
 	//! called during model reset
 	virtual void Reset();
 

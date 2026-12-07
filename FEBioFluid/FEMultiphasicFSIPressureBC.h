@@ -56,6 +56,7 @@ public:
 private:
     FEParamDouble   m_p;       //!< prescribed fluid pressure
     bool            m_bbath;   //!< evaluate the osmotic pressure from the bath (effective) concentrations
+    bool            m_bshellb; //!< the surface is the bottom face of a shell
     double          m_bathosmc;//!< osmotic coefficient of the bath (if negative, use that of the material)
 
 private:

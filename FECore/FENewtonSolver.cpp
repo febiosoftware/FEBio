@@ -77,6 +77,7 @@ FENewtonSolver::FENewtonSolver(FEModel* pfem) : FESolver(pfem)
 	m_maxref = 15;
 
 	m_nref = 0;
+	m_nrefBase = 0;
 
     m_neq = 0;
     m_plinsolve = 0;
@@ -178,7 +179,7 @@ bool FENewtonSolver::ReformStiffness()
 	feLog("Reforming stiffness matrix: reformation #%d\n\n", m_nref + 1);
 
     // first, let's make sure we have not reached the max nr of reformations allowed
-    if (m_nref >= m_maxref) throw MaxStiffnessReformations();
+    if (m_nref - m_nrefBase >= m_maxref) throw MaxStiffnessReformations();
 
 	FEModel& fem = *GetFEModel();
 
@@ -500,6 +501,7 @@ bool FENewtonSolver::SolveStep()
 	m_niter = 0;	// nr of iterations
 	m_nrhs = 0;		// nr of RHS evaluations
 	m_nref = 0;		// nr of stiffness reformations
+	m_nrefBase = 0;
 	m_ntotref = 0;
 	m_naug = 0;		// nr of augmentations
 
@@ -551,6 +553,7 @@ bool FENewtonSolver::Quasin()
 	m_niter = 0;		// nr of iterations
 	m_nrhs = 0;			// nr of RHS evaluations
 	m_nref = 0;			// nr of stiffness reformations
+	m_nrefBase = 0;
 	m_ntotref = 0;
 
 	// TODO: Maybe call FEQuasiNewtonStrategy::Init or something?
@@ -981,6 +984,7 @@ bool FENewtonSolver::DoAugmentations()
 
 	// we reset the reformations counter
 	m_nref = 0;
+	m_nrefBase = 0;
 
 	// If we havn't converged we prepare for the next iteration
 	if (!bconv)

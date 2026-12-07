@@ -954,6 +954,13 @@ void FEMultiphasicFSIDomain3D::ElementBodyForceStiffness(FEBodyForce& BF, FESoli
 
 void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
 {
+    // solute-only assembly: only the solute-solute block is needed
+    if (m_asmMode == 2)
+    {
+        ElementStiffnessConcentration(el, ke);
+        return;
+    }
+
     const FETimeInfo& tp = GetFEModel()->GetTime();
     int i, i7, j, j7, n;
     
@@ -965,6 +972,8 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
     const int ndpn = 7 + nsol;
     
     const int nreact = m_pMat->Reactions();
+    // number of solutes whose rows/columns are assembled (none for a mixture-only assembly)
+    const int nsol_c = (m_asmMode == 1) ? 0 : nsol;
     
     // gradient of shape functions
     vector<vec3d> gradN(neln);
@@ -1036,29 +1045,25 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
         double dms = m_pMat->m_diffMtmSupp;
         double penalty = m_pMat->m_penalty;
         double osmc = m_pMat->GetOsmoticCoefficient()->OsmoticCoefficient(mp);
-        vector<double> MM(nsol);
         vector<int> z(nsol);
         vector<double> d0(nsol);
         vector<vector<double>> d0p(nsol, vector<double>(nsol));
         vector<mat3ds> D(nsol);
         vector<mat3ds> Dm1(nsol);
-        vector<tens4dmm> dDdE(nsol);
         vector<vector<mat3ds>> dDdc(nsol, vector<mat3ds>(nsol));
         vector<tens4d> Dm1Dm1(nsol);
-        vector<tens4d> dDdEfull(nsol);
         vector<vec3d> flux(nsol);
         vector<double> dodc(nsol);
         
         for (int isol=0; isol<nsol; ++isol) {
             // get the charge number
             z[isol] = m_pMat->GetSolute(isol)->ChargeNumber();
-            MM[isol] = m_pMat->GetSolute(isol)->MolarMass();
             d0[isol] = m_pMat->GetSolute(isol)->m_pDiff->Free_Diffusivity(mp);
             D[isol] = m_pMat->Diffusivity(mp, isol);
             Dm1[isol] = m_pMat->InvDiffusivity(mp, isol);
+            // the remaining quantities are only needed for the solute rows and columns
+            if (m_asmMode == 1) continue;
             Dm1Dm1[isol] = dyad2(Dm1[isol],Dm1[isol]);
-            dDdE[isol] = m_pMat->Diffusivity_Tangent_Strain(mp, isol);
-            dDdEfull[isol] = tens4d(dDdE[isol]);
             flux[isol] = -mt.m_gradc[isol]*phif + fpt.m_w*mt.m_c[isol]/d0[isol];
             dodc[isol] = m_pMat->GetOsmoticCoefficient()->Tangent_OsmoticCoefficient_Concentration(mp, isol);
             for (int jsol=0; jsol<nsol; ++jsol)
@@ -1068,37 +1073,22 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
             }
         }
         
-        vector<double> dkdt(nsol,0);
-        for (int isol=0; isol<nsol; ++isol)
-        {
-            dkdt[isol] = mt.m_dkdJ[isol]*fpt.m_Jdot;
-            for (int jsol=0; jsol<nsol; ++jsol)
-            {
-                dkdt[isol] += mt.m_dkdc[isol][jsol]*mt.m_cdot[jsol];
-            }
-        }
-        
         // evaluate the chat
         double vbarzeta = 0.0;
-        vector<double> vzeta(nsol,0.0);
-        mat3ds vbardzdE = mat3ds(0.0);
-        vector<mat3ds> vdzdE(nsol,mat3ds(0.0));
         vector<double> vbardzdc(nsol,0.0);
         vector<vector<double>> vdzdc(nsol,vector<double>(nsol, 0.0));
         
         // chemical reactions
+        // (only needed for the solute rows and columns)
+        if (nsol_c > 0)
         for (i=0; i<nreact; ++i) {
             double vbar = m_pMat->GetReaction(i)->m_Vbar;
-            mat3ds dzdE = m_pMat->GetReaction(i)->Tangent_ReactionSupply_Strain(mp);
             double zeta = m_pMat->GetReaction(i)->ReactionSupply(mp);
             vbarzeta += vbar*zeta;
-            vbardzdE += dzdE*vbar;
             for (int isol = 0; isol < nsol; ++isol)
             {
                 double v = m_pMat->GetReaction(i)->m_v[isol];
                 double dzdc1 = m_pMat->GetReaction(i)->Tangent_ReactionSupply_Concentration(mp,isol);
-                vzeta[isol] += v*zeta;
-                vdzdE[isol] += dzdE*v;
                 vbardzdc[isol] += vbar*dzdc1;
                 for (int jsol = 0; jsol<nsol; ++jsol)
                 {
@@ -1129,7 +1119,7 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
         double mucf = bpt_cf.m_Lw.trace() - Qcf;
         vector<double> Acf(nsol, 0.0);
         vector< vector<double> > dAcf(nsol, vector<double>(nsol, 0.0));  // dA_a/dc_s
-        if (convform) {
+        if (convform && (m_asmMode != 1)) {
             for (int a=0; a<nsol; ++a)
                 for (int b=0; b<nsol; ++b) {
                     double wb = (b == a ? 1.0 : 0.0) + penalty*z[b];
@@ -1201,7 +1191,8 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                 
                 ke[i7+6][j7+6] += kJJ;
                 
-                for (int isol=0; isol<nsol; ++isol)
+                // (the solute rows and columns are not needed when only the mixture block is assembled)
+                for (int isol=0; isol<nsol_c; ++isol)
                 {
                     vec3d kcw = D[isol]*gradN[i]/d0[isol]*mt.m_k[isol]*mt.m_c[isol]*H[j]*detJ;
                     
@@ -1300,7 +1291,8 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
 
     // stiffness of the solute mass balances with respect to the concentrations
     // (replaces the previous closed-form expression for kcc)
-    ElementStiffnessConcentration(el, ke);
+    // (not needed when only the mixture block is assembled)
+    if (m_asmMode != 1) ElementStiffnessConcentration(el, ke);
 }
 
 //-----------------------------------------------------------------------------
@@ -1343,6 +1335,9 @@ void FEMultiphasicFSIDomain3D::StiffnessMatrix(FELinearSystem& LS)
 //-----------------------------------------------------------------------------
 void FEMultiphasicFSIDomain3D::MassMatrix(FELinearSystem& LS)
 {
+    // the mass matrix only affects the mixture equations
+    if (m_asmMode == 2) return;
+
     // repeat over all solid elements
     int NE = (int)m_Elem.size();
     
@@ -1876,6 +1871,8 @@ void FEMultiphasicFSIDomain3D::ElementStiffnessDisplacement(FESolidElement& el, 
     const int nsol = m_pMat->Solutes();
     const int nreact = m_pMat->Reactions();
     const int ndpn = 7 + nsol;
+    // the solute rows (K_cm) are not needed when only the mixture block is assembled
+    const int nsol_r = (m_asmMode == 1) ? 0 : nsol;
 
     const double dt = tp.timeIncrement;
     const double af = tp.alphaf;
@@ -2136,11 +2133,8 @@ void FEMultiphasicFSIDomain3D::ElementStiffnessDisplacement(FESolidElement& el, 
                     dflux[a] = -gradc[a]*dphif - dgradc[a]*phif;
                     dj[a] = (D[a]*flux[a])*dkap[a] + (dD[a]*flux[a])*kap[a] + (D[a]*dflux[a])*kap[a];
                     dje += dj[a]*z[a];
-                    // d(dkdt)
-                    dkdt_d[a] = ddkdJ[a]*dJ*Jdot + dkdJ[a]*dJdot;
-                    for (int b=0; b<nsol; ++b) dkdt_d[a] += ddkdc[a][b]*dJ*cdot[b];
                 }
-                for (int a=0; a<nsol; ++a) {
+                for (int a=0; a<nsol_r; ++a) {
                     dchat[a] = 0;
                     for (int r=0; r<nreact; ++r) dchat[a] += m_pMat->GetReaction(r)->m_v[a]*dzetadJ[r]*dJ;
                 }
@@ -2199,7 +2193,7 @@ void FEMultiphasicFSIDomain3D::ElementStiffnessDisplacement(FESolidElement& el, 
                     ke[r+6][cl] += dFJ*dv;
 
                     // solute mass balances
-                    for (int a=0; a<nsol; ++a)
+                    for (int a=0; a<nsol_r; ++a)
                     {
                         // fc = (j + penalty*je).gradN + H*(phif*chat - S)
                         // S = (phif*k*c - crp/J)/(alphaf*dt)   (conservative rate of solute content)

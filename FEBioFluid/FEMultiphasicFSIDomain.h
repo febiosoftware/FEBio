@@ -70,10 +70,16 @@ public:
     //! calculate the mass matrix (for dynamic problems)
     virtual void MassMatrix(FELinearSystem& LS) = 0;
     
+    //! Select which part of the stiffness is evaluated: 0 = everything, 1 = mixture (u,w,ef) only,
+    //! 2 = solute-solute block only (used by the block-split sequential solver)
+    void SetAssemblyMode(int mode) { m_asmMode = mode; }
+    int  AssemblyMode() const { return m_asmMode; }
+    
     //! transient analysis
     void SetTransientAnalysis() { m_btrans = true; }
     void SetSteadyStateAnalysis() { m_btrans = false; }
     
 protected:
     bool        m_btrans;   // flag for transient (true) or steady-state (false) analysis
+    int         m_asmMode = 0;  // stiffness assembly mode (see SetAssemblyMode)
 };

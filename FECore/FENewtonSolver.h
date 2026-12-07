@@ -239,6 +239,7 @@ public:
 
 	// counters
 	int		m_nref;			//!< nr of stiffness retormations
+	int		m_nrefBase;		//!< m_nref at the start of the current pass (max_refs is counted from here)
 
 	// Error handling
 	bool	m_bzero_diagonal;	//!< check for zero diagonals

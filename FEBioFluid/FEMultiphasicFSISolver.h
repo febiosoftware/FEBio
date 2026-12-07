@@ -34,6 +34,9 @@
 #include <FECore/FEDofList.h>
 #include "febiofluid_api.h"
 
+class LinearSolver;
+class FEBlockSplitSolver;
+
 //-----------------------------------------------------------------------------
 //! The FEFluidFSISolver class solves fluid-FSI problems
 //! It can deal with quasi-static and dynamic problems
@@ -124,6 +127,7 @@ protected:
 
     //! make the accumulated solution increment consistent with clipped (non-negative) nodal concentrations
     void ClipAccumulatedConcentrations();
+    void ClipConcentrationsAfterConvergence();
 
     //! build the flags identifying solute equations (free and prescribed)
     void BuildSoluteEquationFlags();
@@ -136,6 +140,7 @@ public:
     double  m_Ctol;     //!< concentration tolerance
     double  m_minJf;        //!< minimum allowable compression ratio
     bool    m_forcePositive;    //!< force conentrations to remain positive
+    bool    m_clipAfter;        //!< clip negative concentrations only once, after the step has converged
 
     // tangent verification (debug)
     int     m_chkStep;          //!< first time step at which the tangent is checked (0 = off)
@@ -202,6 +207,27 @@ protected:
     int             m_solve_strategy;   //!< solution strategy
     int             m_maxSeqPasses;     //!< max number of mixture/solute passes per time step in sequential solves
     vector<bool>    m_bsoleq;           //!< flags identifying solute equations
+
+protected:
+    // block-split sequential solve: the mixture (u, w, ef) and solute systems are factored
+    // and solved separately, each with only its own degrees of freedom
+    enum SOLUTE_REFORM {
+        SOLUTE_REFORM_STEP,         // K_cc is factored whenever the stiffness matrix is reformed
+        SOLUTE_REFORM_PASS,         // K_cc is factored at the start of each solute pass
+        SOLUTE_REFORM_ADAPTIVE      // K_cc factorization is reused (lagged) across time steps until a trigger fires
+    };
+    bool            m_activeAsm;        //!< evaluate only the stiffness block of the active pass (requires the block split)
+    bool            m_blockSplit;       //!< split the sequential linear system into mixture and solute blocks
+    int             m_soluteReform;     //!< policy for factoring the solute block
+    int             m_maxSoluteLag;     //!< adaptive: max nr of time steps a K_cc factorization is reused
+    int             m_soluteLagIters;   //!< adaptive: refactor when the last solute pass needed more iterations
+    double          m_soluteLagDtTol;   //!< adaptive: refactor when dt changed by more than this fraction
+    FEBlockSplitSolver* m_blk;          //!< the block-split linear solver (null if not used)
+    LinearSolver*   m_origSolver;       //!< the linear solver wrapped by m_blk
+
+    //! install/remove the block-split linear solver
+    bool InstallBlockSplit();
+    void RemoveBlockSplit();
 
 protected:
     FERigidSolverNew    m_rigidSolver;

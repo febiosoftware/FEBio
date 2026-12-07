@@ -414,7 +414,7 @@ bool FEAnalysis::Solve()
 	if (m_ntimesteps != 0)
 	{
 		// update time step
-		if (m_timeController && (fem.GetCurrentTime() + eps < endtime)) m_timeController->AutoTimeStep(GetFESolver()->m_niter);
+		if (m_timeController && (fem.GetCurrentTime() + eps < endtime)) m_timeController->AutoTimeStep(GetFESolver()->StepperIterations());
 	}
 	else
 	{
@@ -505,7 +505,7 @@ bool FEAnalysis::Solve()
 			if (m_timeController) m_timeController->m_nretries = 0;
 
 			// update time step
-			if (m_timeController && (fem.GetCurrentTime() + eps < endtime)) m_timeController->AutoTimeStep(psolver->m_niter);
+			if (m_timeController && (fem.GetCurrentTime() + eps < endtime)) m_timeController->AutoTimeStep(psolver->StepperIterations());
 		}
 		else 
 		{

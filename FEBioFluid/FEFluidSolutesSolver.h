@@ -36,6 +36,8 @@ SOFTWARE.*/
 
 //-----------------------------------------------------------------------------
 class FELinearSystem;
+class LinearSolver;
+class FEBlockSplitSolver;
 
 //-----------------------------------------------------------------------------
 //! The FEFluidSolutesSolver class solves fluid mechanics problems
@@ -127,6 +129,7 @@ protected:
 
     //! make the accumulated solution increment consistent with clipped (non-negative) nodal concentrations
     void ClipAccumulatedConcentrations();
+    void ClipConcentrationsAfterConvergence();
 
 public:
     // convergence tolerances
@@ -135,6 +138,7 @@ public:
     double  m_Ctol;     //!< concentration tolerance
     double  m_minJf;    //!< minimum allowable compression ratio
     bool    m_forcePositive;    //!< force conentrations to remain positive
+    bool    m_clipAfter;        //!< clip negative concentrations only once, after the step has converged
     double  m_cmin;     //!< threshold for detecting sudden drop in concentration
     double  m_cmax;     //!< threshold for detecting sudden increase in concentration
     int     m_cnum;     //!< minimum number of points at which C drops suddenly
@@ -175,6 +179,26 @@ protected:
 	int				m_solve_strategy;
     int             m_maxSeqPasses;     //!< max number of velocity/solute passes per time step in sequential solves
     vector<bool>    m_bsoleq;           //!< flags identifying solute equations
+
+protected:
+    // block-split sequential solve: the velocity/dilatation and solute systems are factored
+    // and solved separately, each with only its own degrees of freedom
+    enum SOLUTE_REFORM {
+        SOLUTE_REFORM_STEP,         // K_cc is factored whenever the stiffness matrix is reformed
+        SOLUTE_REFORM_PASS,         // K_cc is factored at the start of each solute pass
+        SOLUTE_REFORM_ADAPTIVE      // K_cc factorization is reused (lagged) across time steps until a trigger fires
+    };
+    bool            m_blockSplit;       //!< split the sequential linear system into flow and solute blocks
+    int             m_soluteReform;     //!< policy for factoring the solute block
+    int             m_maxSoluteLag;     //!< adaptive: max nr of time steps a K_cc factorization is reused
+    int             m_soluteLagIters;   //!< adaptive: refactor when the last solute pass needed more iterations
+    double          m_soluteLagDtTol;   //!< adaptive: refactor when dt changed by more than this fraction
+    FEBlockSplitSolver* m_blk;          //!< the block-split linear solver (null if not used)
+    LinearSolver*   m_origSolver;       //!< the linear solver wrapped by m_blk
+
+    //! install/remove the block-split linear solver
+    bool InstallBlockSplit();
+    void RemoveBlockSplit();
 
 private:
     bool            m_sudden_C_change;
