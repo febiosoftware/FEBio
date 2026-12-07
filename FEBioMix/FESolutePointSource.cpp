@@ -38,7 +38,7 @@ SOFTWARE.*/
 #include <FECore/FEAnalysis.h>
 
 BEGIN_FECORE_CLASS(FESolutePointSource, FEBodyLoad)
-	ADD_PARAMETER(m_soluteId, "solute");
+	ADD_PARAMETER(m_soluteId, "solute_id")->setEnums("$(solutes)");
 	ADD_PARAMETER(m_rate, "rate");
 	ADD_PARAMETER(m_pos.x, "x");
 	ADD_PARAMETER(m_pos.y, "y");

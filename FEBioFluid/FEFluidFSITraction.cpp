@@ -32,6 +32,7 @@ SOFTWARE.*/
 #include <FECore/log.h>
 #include "FEFluid.h"
 #include "FEFluidFSI.h"
+#include "FEBiphasicFSI.h"
 #include "FEBioFSI.h"
 #include <FEBioMech/FETiedElasticInterface.h>
 
@@ -105,42 +106,41 @@ void FEFluidFSITraction::Activate()
 	int NF = surf.Elements();
 	m_elem.resize(NF);
 	m_s.resize(NF, 1);
+	int ninterior = 0, nwrongmat = 0, nundetermined = 0, nnone = 0;
 	for (int j = 0; j < NF; ++j)
 	{
-		bool bself = false;
 		FESurfaceElement& el = surf.Element(j);
-		// extract the first of two elements on this interface
-		m_elem[j] = el.m_elem[0].pe;
-		if (el.m_elem[1].pe == nullptr) bself = true;
-		// get its material and check if FluidFSI
-		FEMaterial* pm = fem->GetMaterial(m_elem[j]->GetMatID());
-		FEFluidFSI* pfsi = dynamic_cast<FEFluidFSI*>(pm);
-		if (pfsi) {
-			double s = m_psurf->FacePointing(el, *m_elem[j]);
-			// m_s[j]*(g1 x g2) points outward from the fluid-FSI element when m_s[j] = s.
-			// By default, the orientation is reversed on faces attached to a single
-			// (fluid-FSI) element. When this traction is combined with a tied interface
-			// (non-contiguous fluid-FSI and solid meshes), every face is attached to a
-			// single fluid-FSI element, and the normal must point outward from the
-			// fluid-FSI domain so that the solid degrees of freedom receive -t^f,
-			// consistent with Eq. (2.19) of Shim et al., JBME 2019 (FEBio Theory Manual,
-			// Section "Fluid traction acting on solid interface"). The tied interface
-			// then transmits this traction to the solid domain.
-			m_s[j] = (bself && !m_btied) ? -s : s;
-			assert(m_s[j]);
-		}
-		else if (!bself) {
-			// extract the second of two elements on this interface
-			m_elem[j] = el.m_elem[1].pe;
-			pm = fem->GetMaterial(m_elem[j]->GetMatID());
-			pfsi = dynamic_cast<FEFluidFSI*>(pm);
-			assert(pfsi);
-			m_s[j] = m_psurf->FacePointing(el, *m_elem[j]);
-			assert(m_s[j]);
-		}
-		else
-			assert(false);
+		FEElement* e0 = el.m_elem[0].pe;
+		FEElement* e1 = el.m_elem[1].pe;
+		FEFluidFSI* f0 = e0 ? dynamic_cast<FEFluidFSI*>(fem->GetMaterial(e0->GetMatID())) : nullptr;
+		FEFluidFSI* f1 = e1 ? dynamic_cast<FEFluidFSI*>(fem->GetMaterial(e1->GetMatID())) : nullptr;
+
+		// select the fluid-FSI element attached to this face
+		if (f0) m_elem[j] = e0;
+		else if (f1) m_elem[j] = e1;
+		else { m_elem[j] = e0; m_s[j] = 1; ++nnone; continue; }
+
+		// the traction is meaningful only on a free surface or on an interface with a solid domain;
+		// on an interface between two fluid-FSI elements the mixture traction is already continuous
+		if (f0 && f1) ++ninterior;
+		if (dynamic_cast<FEBiphasicFSI*>(fem->GetMaterial(m_elem[j]->GetMatID()))) ++nwrongmat;
+
+		// m_s[j]*(g1 x g2) always points outward from the fluid-FSI element, so that the solid
+		// degrees of freedom receive -t^f on interfaces, and the free surface of the mixture
+		// carries the traction of the fluid (also with a tied interface).
+		double s = m_psurf->FacePointing(el, *m_elem[j]);
+		if (s == 0) { s = 1; ++nundetermined; }
+		m_s[j] = s;
 	}
+
+	if (nnone > 0)
+		feLogWarning("fluid-FSI traction \"%s\": %d face(s) are not attached to any fluid-FSI element; this load must be prescribed on faces of fluid-FSI domains.", GetName().c_str(), nnone);
+	if (nwrongmat > 0)
+		feLogWarning("fluid-FSI traction \"%s\": %d face(s) are attached to a different type of FSI domain; use the traction that matches the domain type (fluid-FSI, biphasic-FSI or multiphasic-FSI).", GetName().c_str(), nwrongmat);
+	if (ninterior > 0)
+		feLogWarning("fluid-FSI traction \"%s\": %d face(s) lie between two fluid-FSI elements, where the traction is already continuous. Prescribe this load only on interfaces with solid domains and on free surfaces.", GetName().c_str(), ninterior);
+	if (nundetermined > 0)
+		feLogWarning("fluid-FSI traction \"%s\": the outward direction of the normal could not be determined on %d face(s) (degenerate geometry); the surface orientation was used.", GetName().c_str(), nundetermined);
 }
 
 //-----------------------------------------------------------------------------

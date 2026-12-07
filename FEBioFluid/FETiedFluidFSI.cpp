@@ -56,15 +56,10 @@ public:
     //! the displacement or shell displacement dofs the traction is assembled on.
     void SetShellBottom(bool b) { m_bshellb = b; }
 
-    //! With m_btied set, Activate() orients every face so that m_s*(g1 x g2) points
-    //! outward from the fluid-FSI domain, i.e. the traction is applied with its
-    //! original sign as Section 7.10 requires. Without it, Activate() treats a face
-    //! with a single (fluid-FSI) neighbour as a free surface and reverses the sign.
-    //!
-    //! NOTE: set this only AFTER Init(). FEFluidFSITraction::Init() rejects m_btied
-    //! unless the model contains an FETiedElasticInterface, which is not the case
-    //! here: this tie plays that role itself. Activate() is the only place that reads
-    //! the flag for the orientation.
+    //! The traction normal now always points outward from the fluid-FSI domain, so this flag no longer
+    //! affects the orientation; it is kept only for the tied-interface check in Init().
+    //! NOTE: set this only AFTER Init(), which rejects m_btied unless the model contains an
+    //! FETiedElasticInterface (not the case here: this tie plays that role itself).
     void SetTiedOrientation(bool b) { m_btied = b; }
 
     //! On a dump restart Init() cannot be called (see FETiedFluidFSI::Serialize), but

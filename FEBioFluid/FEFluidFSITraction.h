@@ -67,9 +67,9 @@ protected:
     
 protected:
     bool                m_bshellb;  //!< flag for prescribing traction on shell bottom
-    bool                m_btied;    //!< set to true when the fluid-FSI and solid meshes are congruent but non-continuous
-                                    //!< and joined by a tied interface (e.g., tied-elastic); the traction normal then
-                                    //!< points outward from the fluid-FSI domain on every face (see Activate)
+    bool                m_btied;    //!< set to true when the FSI and solid meshes are congruent but non-continuous and joined by a tied
+                                    //!< interface (e.g., tied-elastic); only used to check that such an interface exists. The traction
+                                    //!< normal always points outward from the FSI domain (see Activate)
     
     DECLARE_FECORE_CLASS();
 };

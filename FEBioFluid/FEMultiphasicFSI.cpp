@@ -43,6 +43,7 @@ using namespace std;
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FEMultiphasicFSI, FEBiphasicFSI)
 ADD_PARAMETER(m_penalty, FE_RANGE_GREATER_OR_EQUAL(0.0), "penalty"      );
+ADD_PARAMETER(m_bconvform, "convective_form");
 ADD_PARAMETER(m_diffMtmSupp , "dms");
 ADD_PARAMETER(m_cFr    , "fixed_charge_density");
 // material properties
@@ -121,6 +122,7 @@ FEMultiphasicFSI::FEMultiphasicFSI(FEModel* pfem) : FEBiphasicFSI(pfem)
     m_cFr = 0.0;
     m_diffMtmSupp = 1.0;
     m_penalty = 1;
+    m_bconvform = true;
     m_pOsmC = 0;
 }
 
@@ -301,10 +303,19 @@ double FEMultiphasicFSI::ElectricPotential(FEMaterialPoint& pt, const bool eform
         a[0] = cF;
     }
     
+    // if no ions (and no fixed charge) are present, the electroneutrality polynomial vanishes
+    // identically and the potential is undefined (the Newton solve would divide by zero): take zeta = 1
+    bool noions = true;
+    for (i=0; i<=n; ++i) if (a[i] != 0) { noions = false; break; }
+    if (noions) {
+        if (eform) return 1.0;
+        else return 0.0;
+    }
+    
     // solve polynomial
     double psi = set.m_psi;        // use previous solution as initial guess
     double zeta = exp(-m_Fc*psi/m_Rgas/m_Tabs);
-    if (!solvepoly(n, a, zeta)) {
+    if (!solvepoly(n, a, zeta) || !std::isfinite(zeta) || (zeta <= 0)) {
         zeta = 1.0;
     }
     
@@ -554,14 +565,17 @@ double FEMultiphasicFSI::FixedChargeDensity(FEMaterialPoint& pt)
 //-----------------------------------------------------------------------------
 //! Calculate solute molar flux
 
-vec3d FEMultiphasicFSI::SoluteFlux(FEMaterialPoint& pt, const int sol)
+//! Evaluate the two parts of the solute flux (Eqs. 8.2 and flux split):
+//!   j_g = -kappa*phif*D.grad(c~)      (gradient part of the diffusive flux)
+//!   j_c =  kappa*c~*D.w/d0            (convective part)
+void FEMultiphasicFSI::SoluteFluxParts(FEMaterialPoint& pt, const int sol, vec3d& jg, vec3d& jc)
 {
     FEMultiphasicFSIMaterialPoint& spt = *pt.ExtractData<FEMultiphasicFSIMaterialPoint>();
     FEFSIMaterialPoint& fpt = *pt.ExtractData<FEFSIMaterialPoint>();
-    
+
     // concentration gradient
     vec3d gradc = spt.m_gradc[sol];
-    
+
     // solute properties
     mat3ds D = Diffusivity(pt, sol);
     double khat = m_pSolute[sol]->m_pSolub->Solubility(pt);
@@ -570,15 +584,72 @@ vec3d FEMultiphasicFSI::SoluteFlux(FEMaterialPoint& pt, const int sol)
     double zz = pow(zeta, z);
     double kappa = zz*khat;
     double d0 = GetSolute(sol)->m_pDiff->Free_Diffusivity(pt);
-    
+
     double c = spt.m_c[sol];
     vec3d w = fpt.m_w;
     double phif = Porosity(pt);
-    
-    // solute flux j
-    vec3d j = D*(-gradc*phif + w*c/d0)*kappa;
-    
-    return j;
+
+    jg = (D*gradc)*(-phif*kappa);
+    jc = (D*w)*(kappa*c/d0);
+}
+
+//-----------------------------------------------------------------------------
+//! Gradient part of the diffusive solute flux
+vec3d FEMultiphasicFSI::SoluteDiffusiveFlux(FEMaterialPoint& pt, const int sol)
+{
+    vec3d jg, jc;
+    SoluteFluxParts(pt, sol, jg, jc);
+    return jg;
+}
+
+//-----------------------------------------------------------------------------
+//! Diffusive solute flux j_d = j_g + j_b, including the body-force part
+//! j_b = kappa*(M/(R*T))*phif*c~*D.b
+vec3d FEMultiphasicFSI::SoluteDiffusiveFlux(FEMaterialPoint& pt, const int sol, const vec3d& b)
+{
+    vec3d jd = SoluteDiffusiveFlux(pt, sol);
+    if ((b.x == 0) && (b.y == 0) && (b.z == 0)) return jd;
+
+    FEMultiphasicFSIMaterialPoint& spt = *pt.ExtractData<FEMultiphasicFSIMaterialPoint>();
+    mat3ds D = Diffusivity(pt, sol);
+    double kappa = PartitionCoefficient(pt, sol);
+    double M = m_pSolute[sol]->MolarMass();
+    double phif = Porosity(pt);
+    double c = spt.m_c[sol];
+    jd += (D*b)*(kappa*M/(m_Rgas*m_Tabs)*phif*c);
+    return jd;
+}
+
+//-----------------------------------------------------------------------------
+//! Convective part of the solute flux
+vec3d FEMultiphasicFSI::SoluteConvectiveFlux(FEMaterialPoint& pt, const int sol)
+{
+    vec3d jg, jc;
+    SoluteFluxParts(pt, sol, jg, jc);
+    return jc;
+}
+
+//-----------------------------------------------------------------------------
+//! Tensor B = c*D/d0 (c = kappa*c~) such that the convective flux is j_c = B.w
+mat3ds FEMultiphasicFSI::SoluteConvectiveTensor(FEMaterialPoint& pt, const int sol)
+{
+    FEMultiphasicFSIMaterialPoint& spt = *pt.ExtractData<FEMultiphasicFSIMaterialPoint>();
+    mat3ds D = Diffusivity(pt, sol);
+    double khat = m_pSolute[sol]->m_pSolub->Solubility(pt);
+    int z = m_pSolute[sol]->ChargeNumber();
+    double zeta = ElectricPotential(pt, true);
+    double kappa = pow(zeta, z)*khat;
+    double d0 = GetSolute(sol)->m_pDiff->Free_Diffusivity(pt);
+    return D*(kappa*spt.m_c[sol]/d0);
+}
+
+//-----------------------------------------------------------------------------
+//! Calculate solute molar flux j = j_g + j_c (without the body-force part)
+vec3d FEMultiphasicFSI::SoluteFlux(FEMaterialPoint& pt, const int sol)
+{
+    vec3d jg, jc;
+    SoluteFluxParts(pt, sol, jg, jc);
+    return jg + jc;
 }
 
 //-----------------------------------------------------------------------------

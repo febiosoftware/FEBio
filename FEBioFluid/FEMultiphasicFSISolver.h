@@ -75,6 +75,11 @@ public:
     
     //! Update EAS
     void UpdateEAS(vector<double>& ui);
+
+    //! debug: compare the assembled tangent with central finite differences of the residual, block by block
+    void CheckTangent();
+    void CheckElementTangent();
+    void CheckGlobalConsistency();
     void UpdateIncrementsEAS(vector<double>& ui, const bool binc);
     
     //! update DOF increments
@@ -131,6 +136,16 @@ public:
     double  m_Ctol;     //!< concentration tolerance
     double  m_minJf;        //!< minimum allowable compression ratio
     bool    m_forcePositive;    //!< force conentrations to remain positive
+
+    // tangent verification (debug)
+    int     m_chkStep;          //!< first time step at which the tangent is checked (0 = off)
+    int     m_chkCount;         //!< number of consecutive time steps to check
+    double  m_chkEps;           //!< finite difference step
+    double  m_chkScale[4];      //!< multipliers of the step for the u, w, J^f and c columns
+    bool    m_chkSweep;         //!< repeat each column with the step times 0.1, 1 and 10
+    int     m_chkNode;          //!< element check: also check every element containing this node (1-based id, 0 = off)
+    bool    m_chkRefresh;       //!< before the checks, apply the prescribed values (Update) and reassemble K at that state
+    bool    m_chkElem;          //!< also compare element matrices with finite differences of the element residuals
     
 public:
     // equation numbers

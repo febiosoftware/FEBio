@@ -119,11 +119,26 @@ public:
     //! return the diffusivity property
     FESoluteDiffusivity* GetDiffusivity(int sol) { return m_pSolute[sol]->m_pDiff; }
     
-    //! calculate solute molar flux
+    //! calculate solute molar flux j = j_d + j_c (without the body-force part of j_d)
     vec3d SoluteFlux(FEMaterialPoint& pt, const int sol);
 
     //! calculate solute molar flux including the sedimentation term due to body force per mass b (Eq. 8.2)
     vec3d SoluteFlux(FEMaterialPoint& pt, const int sol, const vec3d& b);
+
+    //! diffusive part of the solute flux (flux split, Eq. 8.2):
+    //! j_g = -kappa*phif*D.grad(c~). The overload with b adds the body-force part
+    //! j_b = kappa*(M/(R*T))*phif*c~*D.b, so that j_d = j_g + j_b.
+    vec3d SoluteDiffusiveFlux(FEMaterialPoint& pt, const int sol);
+    vec3d SoluteDiffusiveFlux(FEMaterialPoint& pt, const int sol, const vec3d& b);
+
+    //! convective part of the solute flux: j_c = c*(D/d0).w, with c = kappa*c~
+    vec3d SoluteConvectiveFlux(FEMaterialPoint& pt, const int sol);
+
+    //! tensor B such that j_c = B.w, i.e., B = c*D/d0 with c = kappa*c~
+    mat3ds SoluteConvectiveTensor(FEMaterialPoint& pt, const int sol);
+
+    //! evaluate the diffusive (gradient) and convective parts of the solute flux in one pass
+    void SoluteFluxParts(FEMaterialPoint& pt, const int sol, vec3d& jg, vec3d& jc);
     
     //! actual concentration (as opposed to effective concentration)
     double ConcentrationActual(FEMaterialPoint& pt, const int sol);
@@ -195,6 +210,7 @@ public: // material parameters
     int        m_zmin;            //!< minimum charge number in mixture
     int        m_ndeg;            //!< polynomial degree of zeta in electroneutrality
     double              m_penalty;  //!< penalty for enforcing electroneutrality
+    bool                m_bconvform;//!< convective form of the solute balance (div w replaced by mass-balance value)
     
 protected: // material properties
     std::vector<FESolute*>  m_pSolute;      //!< pointer to solute materials

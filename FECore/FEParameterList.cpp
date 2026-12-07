@@ -236,6 +236,21 @@ FEParam* FEParameterList::FindFromName(const char* sz)
 				break;
 			}
 		}
+
+		// Backward compatibility: parameters that identify a solute were renamed to "solute_id".
+		// Older input files may still use "sol" or "solute", so accept these names as aliases
+		// when the parameter list has no parameter with that name.
+		if ((pp == 0) && ((strcmp(sz, "sol") == 0) || (strcmp(sz, "solute") == 0)))
+		{
+			for (it = m_pl.begin(); it != m_pl.end(); ++it)
+			{
+				if (strcmp(it->name(), "solute_id") == 0)
+				{
+					pp = &(*it);
+					break;
+				}
+			}
+		}
 	}
 
 	return pp;

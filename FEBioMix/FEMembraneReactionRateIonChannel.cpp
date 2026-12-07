@@ -35,7 +35,7 @@ SOFTWARE.*/
 // Material parameters for the FEMembraneReactionRateConst material
 BEGIN_FECORE_CLASS(FEMembraneReactionRateIonChannel, FEMembraneReactionRate)
 	ADD_PARAMETER(m_g, FE_RANGE_GREATER_OR_EQUAL(0.0), "g");
-	ADD_PARAMETER(m_sol, "sol");
+	ADD_PARAMETER(m_sol, "solute_id")->setEnums("$(solutes)");
     ADD_PARAMETER(m_sbm, "sbm");
 END_FECORE_CLASS();
 

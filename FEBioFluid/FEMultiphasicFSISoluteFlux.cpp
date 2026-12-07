@@ -36,7 +36,7 @@
 //=============================================================================
 BEGIN_FECORE_CLASS(FEMultiphasicFSISoluteFlux, FESurfaceLoad)
 ADD_PARAMETER(m_flux   , "flux");
-ADD_PARAMETER(m_isol   , "sol");
+ADD_PARAMETER(m_isol   , "solute_id")->setEnums("$(solutes)");
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

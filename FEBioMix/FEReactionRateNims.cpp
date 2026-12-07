@@ -35,7 +35,7 @@ SOFTWARE.*/
 
 // Material parameters for the FEMultiphasic material
 BEGIN_FECORE_CLASS(FEReactionRateNims, FEReactionRate)
-    ADD_PARAMETER(m_sol  , "sol")->setEnums("$(solutes)");
+    ADD_PARAMETER(m_sol  , "solute_id")->setEnums("$(solutes)");
 	ADD_PARAMETER(m_k0, "k0");
 	ADD_PARAMETER(m_kc, "kc");
 	ADD_PARAMETER(m_kr, "kr");

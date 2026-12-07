@@ -29,6 +29,7 @@
 #include "stdafx.h"
 #include "FEFluidFSISolver.h"
 #include "FEMultiphasicFSISolver.h"
+#include <algorithm>
 #include "FEFluidResidualVector.h"
 #include "FEBioMech/FEElasticDomain.h"
 #include "FEBioMech/FEPressureLoad.h"
@@ -40,6 +41,8 @@
 #include "FEFluidDomain.h"
 #include "FEBiphasicFSIDomain.h"
 #include "FEMultiphasicFSIDomain.h"
+#include "FEMultiphasicFSIDomain3D.h"
+#include "FEMultiphasicFSI.h"
 #include "FECore/FEModel.h"
 #include "FECore/log.h"
 #include "FECore/DOFS.h"
@@ -78,6 +81,17 @@ BEGIN_FECORE_CLASS(FEMultiphasicFSISolver, FENewtonSolver)
     ADD_PARAMETER(m_minJf, "min_volume_ratio");
     ADD_PARAMETER(m_order, "order"      );
     ADD_PARAMETER(m_forcePositive, "force_positive_concentrations");
+    ADD_PARAMETER(m_chkStep, "check_tangent_step");
+    ADD_PARAMETER(m_chkCount, "check_tangent_count");
+    ADD_PARAMETER(m_chkEps, "check_tangent_eps");
+    ADD_PARAMETER(m_chkScale[0], "check_tangent_scale_u");
+    ADD_PARAMETER(m_chkScale[1], "check_tangent_scale_w");
+    ADD_PARAMETER(m_chkScale[2], "check_tangent_scale_J");
+    ADD_PARAMETER(m_chkScale[3], "check_tangent_scale_c");
+    ADD_PARAMETER(m_chkSweep, "check_tangent_sweep");
+    ADD_PARAMETER(m_chkElem, "check_tangent_element");
+    ADD_PARAMETER(m_chkRefresh, "check_tangent_refresh");
+    ADD_PARAMETER(m_chkNode, "check_tangent_node");
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------
@@ -116,6 +130,14 @@ m_dofU(pfem), m_dofV(pfem), m_dofSU(pfem), m_dofSV(pfem), m_dofSA(pfem),m_dofR(p
     m_order = 2;
     
     m_forcePositive = true;    // force all concentrations to remain positive
+    m_chkStep = 0;
+    m_chkCount = 1;
+    m_chkEps = 1e-6;
+    m_chkScale[0] = m_chkScale[1] = m_chkScale[2] = m_chkScale[3] = 1.0;
+    m_chkSweep = false;
+    m_chkElem = false;
+    m_chkRefresh = true;
+    m_chkNode = 0;
 
     m_solve_strategy = SOLVE_COUPLED;
     m_maxSeqPasses = 10;
@@ -799,6 +821,447 @@ void FEMultiphasicFSISolver::Update(vector<double>& ui)
     UpdateModel();
 }
 
+
+//-----------------------------------------------------------------------------
+//! Debug aid: compares K*d with the central finite difference of the residual,
+//! -(R(x+eps d) - R(x-eps d))/(2 eps), for random directions d that perturb only one
+//! kind of unknown (u, w, J^f or one solute c) at a time, and reports the error
+//! separately for each kind of equation (row). The perturbed states are generated with
+//! Update(), so the time integration (velocity and acceleration updates) is the one used by
+//! the Newton iterations. Intended for small models with the coupled solution strategy.
+void FEMultiphasicFSISolver::CheckTangent()
+{
+    FEModel& fem = *GetFEModel();
+    FEMesh& mesh = fem.GetMesh();
+    DOFS& fedofs = fem.GetDOFS();
+    int MAX_CDOFS = fedofs.GetVariableSize(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_CONCENTRATION));
+    const int ntype = 3 + MAX_CDOFS;
+    
+    // equation -> kind of unknown
+    vector<int> type(m_neq, -1);
+    vector<int> enode(m_neq, -1);
+    for (int i=0; i<mesh.Nodes(); ++i)
+    {
+        FENode& node = mesh.Node(i);
+        int n;
+        for (int k=0; k<3; ++k) {
+            if ((n = node.m_ID[m_dofU[k]]) >= 0) { type[n] = 0; enode[n] = i; }
+            if ((n = node.m_ID[m_dofW[k]]) >= 0) { type[n] = 1; enode[n] = i; }
+        }
+        if ((n = node.m_ID[m_dofEF[0]]) >= 0) { type[n] = 2; enode[n] = i; }
+        for (int j=0; j<MAX_CDOFS; ++j)
+            if ((n = node.m_ID[m_dofC+j]) >= 0) { type[n] = 3 + j; enode[n] = i; }
+    }
+    const char* names[3] = {"u", "w", "J"};
+    auto tname = [&](int t) { char b[16]; if (t < 3) return string(names[t]); snprintf(b, 16, "c%d", t-3); return string(b); };
+    
+    SparseMatrix* pK = m_pK->GetSparseMatrixPtr();
+    const double eps0 = m_chkEps;
+    vector<double> zero_ui(m_neq, 0.0), ui(m_neq), Rp(m_neq), Rm(m_neq), Kd(m_neq);
+    
+    // residual at the current state: norm per kind of unknown and the largest entries
+    {
+        vector<double> R0(m_neq, 0.0);
+        Update(zero_ui);  Residual(R0);
+        feLog("\n======== residual at the check state ========\n");
+        for (int t=0; t<ntype; ++t) {
+            double s = 0; int c = 0;
+            for (int i=0; i<m_neq; ++i) if (type[i] == t) { s += R0[i]*R0[i]; ++c; }
+            if (c > 0) feLog("   %-4s  (%3d eqs)  |R| = %.5e\n", tname(t).c_str(), c, sqrt(s));
+        }
+        vector<int> idx(m_neq);
+        for (int i=0; i<m_neq; ++i) idx[i] = i;
+        const int nshow = (m_neq < 10 ? m_neq : 10);
+        std::partial_sort(idx.begin(), idx.begin()+nshow, idx.end(), [&](int a, int b){ return fabs(R0[a]) > fabs(R0[b]); });
+        for (int k=0; k<nshow; ++k) {
+            int i = idx[k];
+            if (enode[i] < 0) continue;
+            vec3d x = mesh.Node(enode[i]).m_r0;
+            feLog("   eq %4d  %-3s  node %d (%.4g, %.4g, %.4g)  R = %.5e\n", i, tname(type[i]).c_str(), enode[i]+1, x.x, x.y, x.z, R0[i]);
+        }
+        feLog("=============================================\n");
+        // element pressures at the first integration point
+        feLog("\n======== element state at the check state (gauss point 0) ========\n");
+        for (int d=0; d<mesh.Domains(); ++d) {
+            FEDomain& dom = mesh.Domain(d);
+            FEMultiphasicFSI* pm = dynamic_cast<FEMultiphasicFSI*>(dom.GetMaterial());
+            if (pm == nullptr) continue;
+            for (int e=0; e<dom.Elements(); ++e) {
+                FEElement& el = dom.ElementRef(e);
+                FEMaterialPoint& mp = *el.GetMaterialPoint(0);
+                FEFluidMaterialPoint* fp = mp.ExtractData<FEFluidMaterialPoint>();
+                double pe = pm->Fluid()->Pressure(mp);
+                double pa = pm->PressureActual(mp);
+                double efv = (fp ? fp->m_ef : 0.0);
+                feLog("   domain %d elem %d: ef = %.6e  p_eff = %.6g  p_actual = %.6g  (osmotic part = %.6g)\n", d+1, e+1, efv, pe, pa, pa-pe);
+            }
+        }
+        feLog("=================================================================\n");
+    }
+    
+    feLog("\n======== tangent check (central differences, base eps = %g) ========\n", eps0);
+    feLog("   column  eps         row   |FD|          |K d|         |K d + FD|     rel.err   ratio\n");
+    
+    unsigned int seed = 12345u;
+    for (int ct=0; ct<ntype; ++ct)
+    {
+        // random direction in the unknowns of this kind
+        vector<double> d(m_neq, 0.0);
+        int cnt = 0;
+        for (int i=0; i<m_neq; ++i) if (type[i] == ct) {
+            seed = seed*1664525u + 1013904223u;
+            d[i] = 2.0*((seed >> 8) & 0xFFFF)/65535.0 - 1.0;
+            cnt++;
+        }
+        if (cnt == 0) continue;
+        
+        const double sc = m_chkScale[ct < 3 ? ct : 3];
+        const int nf = (m_chkSweep ? 3 : 1);
+        const double fac[3] = {1.0, 0.1, 10.0};
+        for (int ifac=0; ifac<nf; ++ifac)
+        {
+        const double eps = eps0*sc*fac[ifac];
+        for (int i=0; i<m_neq; ++i) ui[i] = eps*d[i];
+        Update(ui);  Residual(Rp);
+        for (int i=0; i<m_neq; ++i) ui[i] = -eps*d[i];
+        Update(ui);  Residual(Rm);
+        Update(zero_ui);
+        
+        // K d
+        vector<double> dd = d;
+        pK->mult_vector(&dd[0], &Kd[0]);
+        
+        for (int rt=0; rt<ntype; ++rt)
+        {
+            double nfd = 0, nk = 0, ne = 0;
+            for (int i=0; i<m_neq; ++i) if (type[i] == rt) {
+                double fd = (Rp[i] - Rm[i])/(2.0*eps);
+                nfd += fd*fd; nk += Kd[i]*Kd[i];
+                ne += (Kd[i] + fd)*(Kd[i] + fd);
+            }
+            nfd = sqrt(nfd); nk = sqrt(nk); ne = sqrt(ne);
+            if ((nfd < 1e-12) && (nk < 1e-12)) continue;
+            double den = (nfd > nk ? nfd : nk);
+            feLog("   %-6s  %-10.2e  %-4s  %-12.5e  %-12.5e  %-12.5e  %-9.2e  %.4f\n", tname(ct).c_str(), eps, tname(rt).c_str(), nfd, nk, ne, ne/den, nk/(nfd > 0 ? nfd : 1.0));
+            // localize: the three equations of this row kind with the largest error
+            if ((ne/den > 1e-6) && (ifac == 0))
+            {
+                int top[3] = {-1, -1, -1};
+                double te[3] = {-1, -1, -1};
+                for (int i=0; i<m_neq; ++i) if (type[i] == rt) {
+                    double e = fabs(Kd[i] + (Rp[i] - Rm[i])/(2.0*eps));
+                    for (int q=0; q<3; ++q) if (e > te[q]) {
+                        for (int r=2; r>q; --r) { te[r] = te[r-1]; top[r] = top[r-1]; }
+                        te[q] = e; top[q] = i; break;
+                    }
+                }
+                for (int q=0; q<3; ++q) if (top[q] >= 0) {
+                    int i = top[q];
+                    FENode& nd = mesh.Node(enode[i]);
+                    feLog("        eq %d  node %d (%.4g, %.4g, %.4g)  |err| = %.4e   FD = %.5e   K d = %.5e\n", i, enode[i]+1, nd.m_r0.x, nd.m_r0.y, nd.m_r0.z, te[q], (Rp[i]-Rm[i])/(2.0*eps), Kd[i]);
+                }
+            }
+        }
+        }
+    }
+    feLog("================================================================\n\n");
+}
+
+
+//-----------------------------------------------------------------------------
+//! Element-level verification: for one element touching a prescribed concentration and one
+//! interior element, compares the element matrix (ElementStiffness + ElementMassMatrix) with
+//! central finite differences of the element residual (ElementInternalForce +
+//! ElementInertialForce). The perturbed states are generated with Update() on a single free
+//! unknown. Helps to separate errors in the element matrices from errors in assembly or in the
+//! treatment of prescribed degrees of freedom.
+void FEMultiphasicFSISolver::CheckElementTangent()
+{
+    FEModel& fem = *GetFEModel();
+    FEMesh& mesh = fem.GetMesh();
+    vector<double> zero_ui(m_neq, 0.0), ui(m_neq);
+    const double eps = m_chkEps;
+    
+    for (int idom=0; idom<mesh.Domains(); ++idom)
+    {
+        FEMultiphasicFSIDomain3D* dom = dynamic_cast<FEMultiphasicFSIDomain3D*>(&mesh.Domain(idom));
+        if (dom == nullptr) continue;
+        FEMultiphasicFSI* pmat = dynamic_cast<FEMultiphasicFSI*>(dom->GetMaterial());
+        if (pmat == nullptr) continue;
+        const int nsol = pmat->Solutes();
+        const int ndpn = 7 + nsol;
+        vector<int> sid(nsol);
+        for (int k=0; k<nsol; ++k) sid[k] = pmat->GetSolute(k)->GetSoluteDOF();
+        auto dofIdx = [&](int l) -> int {
+            if (l < 3) return (int)m_dofU[l];
+            if (l < 6) return (int)m_dofW[l-3];
+            if (l == 6) return (int)m_dofEF[0];
+            return (int)(m_dofC + sid[l-7]);
+        };
+        auto lname = [&](int l) { char b[16]; if (l < 3) snprintf(b,16,"u%d",l); else if (l < 6) snprintf(b,16,"w%d",l-3); else if (l == 6) snprintf(b,16,"J"); else snprintf(b,16,"c%d",l-7); return string(b); };
+        auto tindex = [&](int l) { return (l < 3 ? 0 : (l < 6 ? 1 : (l == 6 ? 2 : 3 + (l-7)))); };
+        const int ntype = 3 + nsol;
+        
+        // select the elements: the first one with a prescribed concentration node, and an
+        // interior one (no prescribed concentration) starting from the middle of the domain
+        const int NE = dom->Elements();
+        int ielFace = -1, ielInt = -1;
+        for (int i=0; i<NE && ielFace<0; ++i) {
+            FESolidElement& el = dom->Element(i);
+            bool bp = false, bf = false;
+            for (int a=0; a<el.Nodes(); ++a) {
+                if (mesh.Node(el.m_node[a]).m_ID[m_dofC + sid[0]] < 0) bp = true; else bf = true;
+            }
+            if (bp && bf) ielFace = i;
+        }
+        for (int i=NE/2; i<NE && ielInt<0; ++i) {
+            FESolidElement& el = dom->Element(i);
+            bool bp = false;
+            for (int a=0; a<el.Nodes(); ++a) if (mesh.Node(el.m_node[a]).m_ID[m_dofC + sid[0]] < 0) bp = true;
+            if (!bp) ielInt = i;
+        }
+        
+        vector<int> sel;
+        vector<string> sname;
+        sel.push_back(ielFace); sname.push_back("element with a prescribed concentration node");
+        sel.push_back(ielInt);  sname.push_back("interior element");
+        if (m_chkNode > 0)
+        {
+            // all (up to 12) elements of this domain that contain the requested node
+            int cntn = 0;
+            for (int i=0; i<NE && cntn<12; ++i) {
+                FESolidElement& el = dom->Element(i);
+                for (int a=0; a<el.Nodes(); ++a) if (el.m_node[a] == m_chkNode-1) {
+                    char b[64]; snprintf(b, 64, "element containing node %d", m_chkNode);
+                    sel.push_back(i); sname.push_back(string(b)); cntn++;
+                    break;
+                }
+            }
+        }
+        for (int is=0; is<(int)sel.size(); ++is)
+        {
+            if (sel[is] < 0) continue;
+            FESolidElement& el = dom->Element(sel[is]);
+            const int neln = el.Nodes();
+            const int ndof = ndpn*neln;
+            
+            // element matrix at the base state
+            Update(zero_ui);
+            matrix ke(ndof, ndof), km(ndof, ndof);
+            ke.zero(); km.zero();
+            dom->ElementStiffness(el, ke);
+            dom->ElementMassMatrix(el, km);
+            for (int r=0; r<ndof; ++r) for (int c=0; c<ndof; ++c) ke[r][c] += km[r][c];
+            
+            feLog("\n======== element tangent check: domain %d, %s (element %d, %d nodes) ========\n", idom, sname[is].c_str(), sel[is]+1, neln);
+            for (int a=0; a<neln; ++a) {
+                FENode& nd = mesh.Node(el.m_node[a]);
+                feLog("   local node %d = node %d (%.4g, %.4g, %.4g)%s\n", a, el.m_node[a]+1, nd.m_r0.x, nd.m_r0.y, nd.m_r0.z, (nd.m_ID[m_dofC + sid[0]] < 0 ? "  [prescribed c]" : ""));
+            }
+            
+            // errors by (column type, row type)
+            vector<double> mfd(ntype*ntype, 0.0), mke(ntype*ntype, 0.0), mer(ntype*ntype, 0.0);
+            struct Ent { double err, fd, k; int r, c; };
+            vector<Ent> ents;
+            vector<double> fp(ndof), fm(ndof);
+            for (int a=0; a<neln; ++a) {
+                FENode& nd = mesh.Node(el.m_node[a]);
+                for (int l=0; l<ndpn; ++l) {
+                    int eq = nd.m_ID[dofIdx(l)];
+                    if (eq < 0) continue;
+                    int col = a*ndpn + l;
+                    ui = zero_ui; ui[eq] = eps;
+                    Update(ui);
+                    for (int r=0; r<ndof; ++r) fp[r] = 0.0;
+                    dom->ElementInternalForce(el, fp); dom->ElementInertialForce(el, fp);
+                    ui[eq] = -eps;
+                    Update(ui);
+                    for (int r=0; r<ndof; ++r) fm[r] = 0.0;
+                    dom->ElementInternalForce(el, fm); dom->ElementInertialForce(el, fm);
+                    Update(zero_ui);
+                    for (int r=0; r<ndof; ++r) {
+                        double fd = (fp[r] - fm[r])/(2.0*eps);
+                        double kk = ke[r][col];
+                        double er = fabs(kk + fd);
+                        int rt = tindex(r % ndpn), ct = tindex(l);
+                        int m = ct*ntype + rt;
+                        if (fabs(fd) > mfd[m]) mfd[m] = fabs(fd);
+                        if (fabs(kk) > mke[m]) mke[m] = fabs(kk);
+                        if (er > mer[m]) mer[m] = er;
+                        Ent e; e.err = er; e.fd = fd; e.k = kk; e.r = r; e.c = col;
+                        ents.push_back(e);
+                    }
+                }
+            }
+            feLog("   column type -> row type : max|FD|  max|ke|  max|ke+FD|\n");
+            const char* tn[8] = {"u","w","J","c0","c1","c2","c3","c4"};
+            for (int ct=0; ct<ntype; ++ct) for (int rt=0; rt<ntype; ++rt) {
+                int m = ct*ntype + rt;
+                if ((mfd[m] < 1e-12) && (mke[m] < 1e-12)) continue;
+                feLog("   %-3s -> %-3s : %-12.5e %-12.5e %-12.5e\n", tn[ct < 8 ? ct : 7], tn[rt < 8 ? rt : 7], mfd[m], mke[m], mer[m]);
+            }
+            // largest individual errors
+            for (size_t i=0; i<ents.size(); ++i) {
+                for (size_t j=i+1; j<ents.size(); ++j) if (ents[j].err > ents[i].err) { Ent t = ents[i]; ents[i] = ents[j]; ents[j] = t; }
+                if (i >= 7) break;
+            }
+            feLog("   largest entries:  row(node,dof)  col(node,dof)   |err|   FD   ke\n");
+            for (int q=0; q<8 && q<(int)ents.size(); ++q) {
+                Ent& e = ents[q];
+                feLog("      (%d,%s)  (%d,%s)   %.4e   %.5e   %.5e\n", e.r/ndpn, lname(e.r%ndpn).c_str(), e.c/ndpn, lname(e.c%ndpn).c_str(), e.err, e.fd, e.k);
+            }
+        }
+    }
+    feLog("================================================================\n\n");
+}
+
+//-----------------------------------------------------------------------------
+//! Global consistency check. For a random direction of each kind of unknown it compares
+//!   FDfull : central difference of the complete Residual()
+//!   FDdom  : central difference of the domain forces only (InternalForces + InertialForces)
+//!   Kasm   : K*d with the assembled global matrix
+//!   Kel    : K*d with the element matrices (ElementStiffness + ElementMassMatrix) summed here
+//! The differences tell whether the discrepancy comes from terms outside the domains
+//! (model loads, constraints), from the assembly of the matrix, or from the elements.
+void FEMultiphasicFSISolver::CheckGlobalConsistency()
+{
+    FEModel& fem = *GetFEModel();
+    FEMesh& mesh = fem.GetMesh();
+    DOFS& fedofs = fem.GetDOFS();
+    int MAX_CDOFS = fedofs.GetVariableSize(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_CONCENTRATION));
+    const int ntype = 3 + MAX_CDOFS;
+    
+    vector<int> type(m_neq, -1), enode(m_neq, -1);
+    for (int i=0; i<mesh.Nodes(); ++i)
+    {
+        FENode& node = mesh.Node(i);
+        int n;
+        for (int k=0; k<3; ++k) {
+            if ((n = node.m_ID[m_dofU[k]]) >= 0) { type[n] = 0; enode[n] = i; }
+            if ((n = node.m_ID[m_dofW[k]]) >= 0) { type[n] = 1; enode[n] = i; }
+        }
+        if ((n = node.m_ID[m_dofEF[0]]) >= 0) { type[n] = 2; enode[n] = i; }
+        for (int j=0; j<MAX_CDOFS; ++j)
+            if ((n = node.m_ID[m_dofC+j]) >= 0) { type[n] = 3 + j; enode[n] = i; }
+    }
+    auto tname = [&](int t) -> string { char b[16]; if (t == 0) return string("u"); if (t == 1) return string("w"); if (t == 2) return string("J"); snprintf(b, 16, "c%d", t-3); return string(b); };
+    
+    // residual of the domains only
+    auto domRes = [&](vector<double>& Rv) {
+        for (size_t i=0; i<Rv.size(); ++i) Rv[i] = 0.0;
+        vector<double> Fr(m_nreq + 1, 0.0);
+        FEResidualVector RHS(fem, Rv, Fr);
+        for (int i=0; i<mesh.Domains(); ++i) {
+            FEMultiphasicFSIDomain3D* d3 = dynamic_cast<FEMultiphasicFSIDomain3D*>(&mesh.Domain(i));
+            if (d3 && d3->IsActive()) { d3->InternalForces(RHS); d3->InertialForces(RHS); }
+        }
+    };
+    
+    // K*d from the element matrices
+    auto elemKd = [&](const vector<double>& d, vector<double>& y) {
+        for (size_t i=0; i<y.size(); ++i) y[i] = 0.0;
+        for (int idom=0; idom<mesh.Domains(); ++idom) {
+            FEMultiphasicFSIDomain3D* dom = dynamic_cast<FEMultiphasicFSIDomain3D*>(&mesh.Domain(idom));
+            if (dom == nullptr) continue;
+            FEMultiphasicFSI* pmat = dynamic_cast<FEMultiphasicFSI*>(dom->GetMaterial());
+            if (pmat == nullptr) continue;
+            const int nsol = pmat->Solutes();
+            const int ndpn = 7 + nsol;
+            vector<int> sid(nsol);
+            for (int k=0; k<nsol; ++k) sid[k] = pmat->GetSolute(k)->GetSoluteDOF();
+            for (int ie=0; ie<dom->Elements(); ++ie) {
+                FESolidElement& el = dom->Element(ie);
+                const int neln = el.Nodes();
+                const int ndof = ndpn*neln;
+                matrix ke(ndof, ndof), km(ndof, ndof);
+                ke.zero(); km.zero();
+                dom->ElementStiffness(el, ke);
+                dom->ElementMassMatrix(el, km);
+                vector<int> eq(ndof, -1);
+                vector<double> dl(ndof, 0.0);
+                for (int a=0; a<neln; ++a) {
+                    FENode& nd = mesh.Node(el.m_node[a]);
+                    for (int l=0; l<ndpn; ++l) {
+                        int dof = (l < 3 ? (int)m_dofU[l] : (l < 6 ? (int)m_dofW[l-3] : (l == 6 ? (int)m_dofEF[0] : (int)(m_dofC + sid[l-7]))));
+                        int q = nd.m_ID[dof];
+                        eq[a*ndpn+l] = q;
+                        if (q >= 0) dl[a*ndpn+l] = d[q];
+                    }
+                }
+                for (int r=0; r<ndof; ++r) if (eq[r] >= 0) {
+                    double v = 0;
+                    for (int c=0; c<ndof; ++c) v += (ke[r][c] + km[r][c])*dl[c];
+                    y[eq[r]] += v;
+                }
+            }
+        }
+    };
+    
+    SparseMatrix* pK = m_pK->GetSparseMatrixPtr();
+    const double eps = m_chkEps;
+    vector<double> zero_ui(m_neq, 0.0), ui(m_neq), Rp(m_neq), Rm(m_neq), Dp(m_neq), Dm(m_neq), Kasm(m_neq), Kel(m_neq);
+    
+    // directions and the element-matrix product at the state the matrix was assembled at
+    // (before any call to Update)
+    vector< vector<double> > dirs(ntype, vector<double>(m_neq, 0.0)), Kel0s(ntype, vector<double>(m_neq, 0.0));
+    vector<int> cnts(ntype, 0);
+    {
+        unsigned int sd = 12345u;
+        for (int ct=0; ct<ntype; ++ct)
+        {
+            for (int i=0; i<m_neq; ++i) if (type[i] == ct) {
+                sd = sd*1664525u + 1013904223u;
+                dirs[ct][i] = 2.0*((sd >> 8) & 0xFFFF)/65535.0 - 1.0;
+                cnts[ct]++;
+            }
+            if (cnts[ct] > 0) elemKd(dirs[ct], Kel0s[ct]);
+        }
+    }
+    
+    feLog("\n======== global consistency check (eps = %g) ========\n", eps);
+    feLog("   (Kel0 = element sum at the state the matrix was assembled at, Kel = after Update)\n");
+    feLog("   col  row   |FDfull|      |FDfull-FDdom| |Kasm+FDdom|  |Kel+FDdom|   |Kasm-Kel|   |Kasm-Kel0|  |Kel0-Kel|\n");
+    for (int ct=0; ct<ntype; ++ct)
+    {
+        vector<double> d = dirs[ct];
+        if (cnts[ct] == 0) continue;
+        const double e = eps*m_chkScale[ct < 3 ? ct : 3];
+        for (int i=0; i<m_neq; ++i) ui[i] = e*d[i];
+        Update(ui); Residual(Rp); domRes(Dp);
+        for (int i=0; i<m_neq; ++i) ui[i] = -e*d[i];
+        Update(ui); Residual(Rm); domRes(Dm);
+        Update(zero_ui);
+        vector<double> dd = d;
+        pK->mult_vector(&dd[0], &Kasm[0]);
+        elemKd(d, Kel);
+        
+        for (int rt=0; rt<ntype; ++rt)
+        {
+            double nf=0, nfd=0, nka=0, nke=0, nkk=0, nk0=0, nkk0=0;
+            int worst = -1; double wv = -1;
+            for (int i=0; i<m_neq; ++i) if (type[i] == rt) {
+                double ff = (Rp[i]-Rm[i])/(2.0*e), fd = (Dp[i]-Dm[i])/(2.0*e);
+                nf += ff*ff; nfd += (ff-fd)*(ff-fd);
+                nka += (Kasm[i]+fd)*(Kasm[i]+fd);
+                nke += (Kel[i]+fd)*(Kel[i]+fd);
+                nkk += (Kasm[i]-Kel[i])*(Kasm[i]-Kel[i]);
+                nk0 += (Kasm[i]-Kel0s[ct][i])*(Kasm[i]-Kel0s[ct][i]);
+                nkk0 += (Kel0s[ct][i]-Kel[i])*(Kel0s[ct][i]-Kel[i]);
+                double w = fabs(Kasm[i]-Kel[i]);
+                if (w > wv) { wv = w; worst = i; }
+            }
+            nf = sqrt(nf); nfd = sqrt(nfd); nka = sqrt(nka); nke = sqrt(nke); nkk = sqrt(nkk); nk0 = sqrt(nk0); nkk0 = sqrt(nkk0);
+            if ((nf < 1e-12) && (nka < 1e-12)) continue;
+            feLog("   %-4s %-4s  %-12.5e  %-12.5e  %-12.5e  %-12.5e  %-12.5e  %-12.5e  %-12.5e\n", tname(ct).c_str(), tname(rt).c_str(), nf, nfd, nka, nke, nkk, nk0, nkk0);
+            if ((nkk > 1e-6*(nf > 1e-12 ? nf : 1.0)) && (worst >= 0)) {
+                FENode& nd = mesh.Node(enode[worst]);
+                feLog("        largest |Kasm-Kel|: eq %d node %d (%.4g, %.4g, %.4g)  Kasm = %.5e  Kel = %.5e\n", worst, enode[worst]+1, nd.m_r0.x, nd.m_r0.y, nd.m_r0.z, Kasm[worst], Kel[worst]);
+            }
+        }
+    }
+    feLog("================================================================\n\n");
+}
+
 //-----------------------------------------------------------------------------
 //! Update EAS
 void FEMultiphasicFSISolver::UpdateEAS(vector<double>& ui)
@@ -1055,6 +1518,24 @@ bool FEMultiphasicFSISolver::Quasin()
     
     // init QN method
     if (QNInit() == false) return false;
+
+    // optional verification of the tangent against finite differences of the residual
+    if (m_chkStep > 0)
+    {
+        int istep = fem.GetCurrentStep()->m_ntimesteps + 1;
+        if ((istep >= m_chkStep) && (istep < m_chkStep + m_chkCount))
+        {
+            // PrepStep() leaves the prescribed dofs at their previous values; Update() applies the new ones.
+            // To compare K and the residual at the same state, move to the updated state and reassemble K there.
+            if (m_chkRefresh)
+            {
+                vector<double> z(m_neq, 0.0);
+                Update(z);
+                if (ReformStiffness() == false) return false;
+            }
+        }
+        if ((istep >= m_chkStep) && (istep < m_chkStep + m_chkCount)) { if (m_chkElem) CheckGlobalConsistency(); CheckTangent(); if (m_chkElem) CheckElementTangent(); }
+    }
     
     // data for the staggered (mixture <-> solute) passes of a sequential solve
     const bool bseq = (m_solve_strategy == SOLVE_SEQUENTIAL);

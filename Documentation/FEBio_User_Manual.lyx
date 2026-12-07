@@ -268,7 +268,7 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes true
+\tracking_changes false
 \output_changes false
 \change_bars false
 \postpone_fragile_content false
@@ -8474,7 +8474,9 @@ fluid-solutes
 \begin_inset Text
 
 \begin_layout Plain Layout
-A fluid mechanics analysis with support for solute transport.
+Fluid mechanics with solute transport (fixed mesh,
+ no solid):
+ steady-state or dynamic
 \end_layout
 
 \end_inset
@@ -8494,7 +8496,8 @@ multiphasic-FSI
 \begin_inset Text
 
 \begin_layout Plain Layout
-The FSI module with support for multiphasic materials.
+Fluid-structure interaction analysis of multiphasic materials (fluid and solid mixed with solutes):
+ steady-state or dynamic
 \end_layout
 
 \end_inset
@@ -8509,6 +8512,149 @@ The FSI module with support for multiphasic materials.
 \end_inset
 
 
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+fluid-solutes
+\family default
+ and 
+\family typewriter
+multiphasic-FSI
+\family default
+ modules solve for the transport of solutes in a flowing fluid.
+ In a 
+\family typewriter
+fluid-solutes
+\family default
+ analysis the mesh is fixed,
+ and the nodal degrees of freedom are the fluid velocity 
+\begin_inset Formula $\mathbf{v}^{f}$
+\end_inset
+
+,
+ the fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ and the effective solute concentrations 
+\begin_inset Formula $\tilde{c}^{\iota}$
+\end_inset
+
+.
+ In a 
+\family typewriter
+multiphasic-FSI
+\family default
+ analysis the mesh deforms with the porous solid matrix,
+ and the nodal degrees of freedom are the solid displacement 
+\begin_inset Formula $\mathbf{u}$
+\end_inset
+
+,
+ the fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ relative to the solid,
+ the fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ and the effective solute concentrations 
+\begin_inset Formula $\tilde{c}^{\iota}$
+\end_inset
+
+.
+ Both modules require the universal gas constant 
+\begin_inset Formula $R$
+\end_inset
+
+ and the absolute temperature 
+\begin_inset Formula $T$
+\end_inset
+
+ in the Globals section (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Globals-Section"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and the list of solutes (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Domains of these types are described in Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Fluid-Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Multiphasic-FSI-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+Contact interfaces of the sliding-elastic type are not currently supported in 
+\family typewriter
+multiphasic-FSI
+\family default
+ analyses.
+ Adjoining parts must share nodes (or be connected by a tied interface),
+ and planes of symmetry should be modeled with the symmetry plane constraint (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Symmetry-Plane"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ See Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Multiphasic-FSI-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for guidelines.
 \end_layout
 
 \begin_layout Standard
@@ -13050,6 +13196,515 @@ emph{FEBio Theory Manual}}
 \end_layout
 
 \begin_layout Subsection
+Solver Parameters for Fluid-Solutes and Multiphasic-FSI Analyses
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Parameters-FluidSolutes-MFSI"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A fluid-solutes analysis is defined by setting the type attribute of the Module section to 
+\family typewriter
+fluid-solutes
+\family default
+,
+ and a multiphasic-FSI analysis by setting it to 
+\family typewriter
+multiphasic-FSI
+\family default
+ (see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Module-Section"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Both solvers accept the convergence parameters of fluid and fluid-FSI analyses (see the previous subsection) and the common solver parameters.
+ In addition,
+ the following parameters can be specified:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="13" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+ctol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Convergence tolerance on the effective solute concentrations
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.01
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+force_positive_concentrations
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Force the effective concentrations to be non-negative
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1 (enabled)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+solve_strategy
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Either 
+\family typewriter
+coupled
+\family default
+ (fluid and solutes solved simultaneously) or 
+\family typewriter
+sequential
+\family default
+ (solutes solved in a separate pass)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+coupled
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+vtol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Convergence tolerance on velocity (fluid velocity in fluid-solutes;
+ relative fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ in multiphasic-FSI)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.001
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+ftol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Convergence tolerance on the fluid dilatation
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.001
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+dtol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Convergence tolerance on the solid displacement (multiphasic-FSI only)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.001
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+etol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Energy convergence tolerance (multiphasic-FSI only)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.01
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+rtol
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Residual convergence tolerance (multiphasic-FSI only)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0.001
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+rhoi
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Spectral radius 
+\begin_inset Formula $\rho_{\infty}$
+\end_inset
+
+ of the generalized 
+\begin_inset Formula $\alpha$
+\end_inset
+
+ method
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+order
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Order (1 or 2) of the time-integration scheme used for the solid (multiphasic-FSI only)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+2
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+predictor
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Sets the predictor method
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+min_volume_ratio
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Minimum value of the volume ratio
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0 (disabled)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The multiphasic-FSI solver uses Broyden's method by default (see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Quasi-Newton-Solver-Parameters"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and does not check for zero diagonal entries in the stiffness matrix.
+ The default 
+\family typewriter
+coupled
+\family default
+ solve strategy is appropriate for low to moderate Peclet numbers;
+ for strongly convective problems see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Solutes-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+ Convergence tolerances are defined in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Control-Parameters"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Subsection
 Explicit-Solid Solver
 \end_layout
 
@@ -13594,6 +14249,126 @@ nolink "false"
 The molar mass and density of solutes are needed only when solutes are involved in chemical reactions.
  When not specified,
  default values for these properties are set to 1.
+ The same list of solutes is used in fluid-solutes and multiphasic-FSI analyses.
+ The identifier of each solute is then referenced by the 
+\family typewriter
+sol
+\family default
+ attribute of the 
+\family typewriter
+solute
+\family default
+ property of the material (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Fluid-Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Multiphasic-FSI-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and by the 
+\family typewriter
+solute_id
+\family default
+ parameter (in fluid-solutes and multiphasic-FSI analyses) of solute loads and of the initial and boundary conditions on solutes.
+ The molar mass and density of a solute are needed only when the solute takes part in chemical reactions.
+ For backward compatibility,
+ the former parameter names 
+\family typewriter
+sol
+\family default
+ and 
+\family typewriter
+solute
+\family default
+ are still accepted wherever a parameter now has the name 
+\family typewriter
+solute_id
+\family default
+;
+ the 
+\family typewriter
+sol
+\family default
+ attribute of the 
+\family typewriter
+solute
+\family default
+ property is unchanged.
+ The value of a 
+\family typewriter
+solute_id
+\family default
+ parameter may be either the name of the solute or its identification number,
+ as listed in the Globals section;
+ for example,
+ 
+\family typewriter
+<solute_id>Na</solute_id>
+\family default
+ and 
+\family typewriter
+<solute_id>1</solute_id>
+\family default
+ are equivalent when the solute with identification number 1 is named 
+\family typewriter
+Na
+\family default
+.
+\end_layout
+
+\begin_layout Standard
+In analyses that include solutes,
+ the universal gas constant 
+\begin_inset Formula $R$
+\end_inset
+
+,
+ the absolute temperature 
+\family typewriter
+
+\begin_inset Formula $T$
+\end_inset
+
+
+\family default
+ and the Faraday constant 
+\family typewriter
+
+\begin_inset Formula $Fc$
+\end_inset
+
+
+\family default
+ must be defined in the Constants subsection (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Constants"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) when osmotic effects or charged solutes are modeled,
+ since they are needed to convert between the effective and actual fluid pressures,
+ and to enforce electroneutrality.
 \end_layout
 
 \begin_layout Subsection
@@ -13878,6 +14653,46 @@ nolink "false"
 \end_inset
 
 
+\end_layout
+
+\begin_layout Standard
+Fluid-solutes and multiphasic-FSI materials are described in Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Fluid-Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Multiphasic-FSI-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+ These materials are assigned to fluid-solutes-3D and multiphasic-FSI-3D domains,
+ respectively,
+ in the MeshDomains section (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:MeshDomains-Section"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Section
@@ -20586,6 +21401,67 @@ Example:
 </ic>
 \end_layout
 
+\begin_layout Standard
+The initial fluid dilatation can also be used in fluid-FSI,
+ biphasic-FSI,
+ fluid-solutes and multiphasic-FSI analyses.
+ In multiphasic-FSI and fluid-solutes analyses,
+ the initial fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ is an alternative to prescribing an initial pressure (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-IC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Initial-Actual-Fluid-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+):
+ 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ is related to the effective pressure by 
+\begin_inset Formula $\tilde{p}=K\left(1/J^{f}-1\right)$
+\end_inset
+
+ with 
+\begin_inset Formula $J^{f}=1+e^{f}$
+\end_inset
+
+,
+ so a given 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ prescribes 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ directly,
+ whereas the actual pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ also depends on the solute concentrations.
+\end_layout
+
 \begin_layout Subsection
 The Prestrain Initial Condition
 \begin_inset CommandInset label
@@ -20882,6 +21758,268 @@ nolink "false"
 .
 \end_layout
 
+\begin_layout Standard
+In a multiphasic-FSI analysis,
+ the 
+\family typewriter
+initial fluid pressure
+\family default
+ initial condition also sets the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+,
+ which is converted internally to the initial fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ at each node.
+ To prescribe the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ use the 
+\family typewriter
+initial actual fluid pressure
+\family default
+ initial condition described in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Initial-Actual-Fluid-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Subsection
+Initial Actual Fluid Pressure
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Initial-Actual-Fluid-Pressure"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In multiphasic-FSI analyses,
+ the 
+\family typewriter
+initial actual fluid pressure
+\family default
+ initial condition sets the actual fluid pressure 
+\begin_inset Formula $p=\tilde{p}+R\theta\Phi\sum_{\iota}c^{\iota}$
+\end_inset
+
+ in the specified node set.
+ Since the nodal degree of freedom is the fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+,
+ the code evaluates 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ from 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ using the element-averaged volume ratio and osmotic coefficient and the nodal effective concentrations,
+ and then converts it to 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+.
+ This condition takes the following parameters:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+value
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+The initial actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+bath
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+If 1,
+ the osmolarity is evaluated from the nodal effective concentrations with unit partition coefficients,
+ as for an ideal electroneutral bath;
+ if 0,
+ the partition coefficients of the material are used
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Comments:
+\end_layout
+
+\begin_layout Standard
+The initial concentrations must be defined (and listed) before this condition,
+ because the nodal concentrations are needed to evaluate 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+.
+ The universal gas constant 
+\begin_inset Formula $R$
+\end_inset
+
+ and temperature 
+\begin_inset Formula $T$
+\end_inset
+
+ must be defined in the Globals section.
+\end_layout
+
+\begin_layout Standard
+Use 
+\family typewriter
+bath
+\family default
+ = 1 for nodes in contact with a bath,
+ so that the initial effective pressure is continuous with that of the bath.
+\end_layout
+
+\begin_layout Standard
+Apply this condition to one material at a time,
+ for example by using a part list as the node set.
+ At nodes shared by elements of different materials that would require different dilatations,
+ FEBio issues a warning,
+ and the value is taken from the elements that lie fully inside the node set.
+\end_layout
+
+\begin_layout LyX-Code
+<ic type="initial actual fluid pressure" node_set="@part_list:Bath">
+\end_layout
+
+\begin_layout LyX-Code
+  <value>0</value>
+\end_layout
+
+\begin_layout LyX-Code
+  <bath>1</bath>
+\end_layout
+
+\begin_layout LyX-Code
+</ic>
+\end_layout
+
 \begin_layout Subsection
 Initial Shell Fluid Pressure
 \end_layout
@@ -21039,6 +22177,54 @@ The value of the solute concentration
 \end_inset
 
 
+\end_layout
+
+\begin_layout Standard
+In fluid-solutes and multiphasic-FSI analyses the 
+\family typewriter
+initial concentration
+\family default
+ condition sets the initial effective concentration 
+\begin_inset Formula $\tilde{c}^{\iota}$
+\end_inset
+
+ of the solute whose degree of freedom is given by 
+\family typewriter
+dof
+\family default
+ (c1,
+ c2,
+ ...,
+ in the order of the solute identifiers listed in the Globals section).
+ The actual concentration is 
+\begin_inset Formula $c^{\iota}=\tilde{\kappa}^{\iota}\tilde{c}^{\iota}$
+\end_inset
+
+.
+ In a multiphasic-FSI analysis,
+ define the initial concentrations before the initial fluid pressure conditions (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-IC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Initial-Actual-Fluid-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Subsection
@@ -21705,6 +22891,25 @@ zero fluid pressure
 <bc node_set="set01" type="zero fluid pressure"/>
 \end_layout
 
+\begin_layout Standard
+In fluid,
+ fluid-FSI,
+ biphasic-FSI,
+ fluid-solutes and multiphasic-FSI analyses there is no nodal degree of freedom for the fluid pressure;
+ fix the fluid dilatation instead (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Zero-Dilatation"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
 \begin_layout Subsection
 Zero Concentration
 \begin_inset CommandInset label
@@ -21792,6 +22997,46 @@ fluid pressure
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:Fluid-Pressure-BC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+In a multiphasic-FSI analysis,
+ 
+\family typewriter
+zero fluid dilatation
+\family default
+ fixes 
+\begin_inset Formula $e^{f}=0$
+\end_inset
+
+,
+ hence the effective pressure 
+\begin_inset Formula $\tilde{p}=0$
+\end_inset
+
+;
+ it does not set the actual pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ to zero when solutes are present.
+ To prescribe 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ use the actual fluid pressure boundary condition (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Multiphasic-Fluid-Pressure"
 plural "false"
 caps "false"
 noprefix "false"
@@ -22479,6 +23724,50 @@ zero fluid pressure
  boundary condition whenever possible,
  since this option causes the equation corresponding to that degree of freedom to be removed from the linear system of equations.
  This results in fewer equations that need to be solved for and thus reduces the run time of the FE analysis.
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+prescribed fluid pressure
+\family default
+ boundary condition cannot be used in fluid-FSI,
+ fluid-solutes and multiphasic-FSI analyses,
+ since the nodal degree of freedom is the fluid dilatation.
+ In those analyses prescribe the dilatation (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Prescribed-Fluid-Dilatation"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) or the actual fluid pressure (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Multiphasic-Fluid-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-BC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Subsection
@@ -24069,6 +25358,255 @@ shell_bottom
  1=true) should be set to true when prescribing this pressure on the bottom of a multiphasic shell domain.
 \end_layout
 
+\begin_layout Standard
+In fluid-solutes and multiphasic-FSI analyses,
+ the 
+\family typewriter
+actual fluid pressure
+\family default
+ boundary condition prescribes the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ on a surface of the domain.
+ Because the nodal degree of freedom is the fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+,
+ the code converts 
+\begin_inset Formula $p$
+\end_inset
+
+ to 
+\begin_inset Formula $\tilde{p}=p-R\theta\Phi\sum_{\iota}\kappa^{\iota}\tilde{c}^{\iota}$
+\end_inset
+
+ and then to 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ at each node of the surface,
+ using the nodal effective concentrations and the element-averaged osmotic and partition coefficients.
+ The parameters are:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="4" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+The prescribed actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ (a load curve can be assigned with 
+\family typewriter
+lc
+\family default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+bath
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+If 1,
+ the osmolarity is evaluated with unit partition coefficients,
+ as for an ideal electroneutral bath in contact with the surface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+bath_osmotic_coefficient
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Osmotic coefficient of the bath (used when 
+\begin_inset Formula $\geq0$
+\end_inset
+
+;
+ otherwise the osmotic coefficient of the adjoining element is used)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+-1
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout LyX-Code
+<bc type="actual fluid pressure" surface="BathPressure">
+\end_layout
+
+\begin_layout LyX-Code
+  <pressure>0</pressure>
+\end_layout
+
+\begin_layout LyX-Code
+  <bath>1</bath>
+\end_layout
+
+\begin_layout LyX-Code
+  <bath_osmotic_coefficient>1</bath_osmotic_coefficient>
+\end_layout
+
+\begin_layout LyX-Code
+</bc>
+\end_layout
+
+\begin_layout Standard
+The name 
+\family typewriter
+fluid pressure
+\family default
+ is still accepted for this boundary condition in multiphasic-FSI analyses,
+ but it is deprecated.
+ The same 
+\family typewriter
+actual fluid pressure
+\family default
+ boundary condition,
+ with the same parameters,
+ is used in fluid-solutes analyses,
+ where 
+\family typewriter
+fluid pressure
+\family default
+ is likewise a deprecated name.
+ In fluid and fluid-FSI analyses the actual pressure is prescribed with the 
+\family typewriter
+fluid pressure
+\family default
+ boundary condition (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-BC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
 \begin_layout Subsection
 Fluid Pressure
 \begin_inset CommandInset label
@@ -24146,6 +25684,33 @@ nolink "false"
 \end_inset
 
 ).
+\end_layout
+
+\begin_layout Standard
+In fluid-solutes and multiphasic-FSI analyses,
+ which include solutes,
+ this boundary condition is named 
+\family typewriter
+actual fluid pressure
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Multiphasic-Fluid-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ the name 
+\family typewriter
+fluid pressure
+\family default
+ is deprecated there,
+ and remains the name in fluid and fluid-FSI analyses.
 \end_layout
 
 \begin_layout Subsection
@@ -33139,6 +34704,13 @@ Set to 1 to apply this load to the bottom face of a shell domain
 \end_layout
 
 \begin_layout Standard
+The fluid-solutes-3D domain is the standard formulation for fluid-solutes domains,
+ and the multiphasic-FSI-3D domain is the standard formulation for multiphasic-FSI domains.
+ When the domain type is omitted in the MeshDomains section,
+ the domain type is selected from the type of the material.
+\end_layout
+
+\begin_layout Standard
 Comments:
 \end_layout
 
@@ -34126,6 +35698,39 @@ lc
 \shape default
  defines a loadcurve for the normal flux evolution.
  If omitted a constant flux is applied.
+\end_layout
+
+\begin_layout Standard
+In multiphasic-FSI analyses the 
+\family typewriter
+solute flux
+\family default
+ surface load prescribes the effective solute flux in the same way as in fluid-solutes analyses,
+ with the parameters 
+\family typewriter
+flux
+\family default
+ and 
+\family typewriter
+solute_id
+\family default
+ (the solute identifier from the Globals section):
+\end_layout
+
+\begin_layout LyX-Code
+<surface_load type="solute flux" surface="surface1">
+\end_layout
+
+\begin_layout LyX-Code
+  <flux lc="1">1.0</flux>
+\end_layout
+
+\begin_layout LyX-Code
+  <solute_id>1</solute_id>
+\end_layout
+
+\begin_layout LyX-Code
+</surface_load>
 \end_layout
 
 \begin_layout Subsubsection
@@ -35426,8 +37031,7 @@ This boundary condition prescribes a rotational velocity on an axisymmetric surf
 \end_layout
 
 \begin_layout LyX-Code
-</surface_load>//!
- 
+</surface_load>
 \end_layout
 
 \begin_layout Standard
@@ -35456,7 +37060,7 @@ fluid-FSI
  Otherwise,
  the solid domain cannot sense the fluid pressure and viscous traction.
  Users must identify each surface on which this FSI surface load must be prescribed.
- There are no user-defined parameters for this surface load.
+ The optional parameters of this surface load are described below.
 \end_layout
 
 \begin_layout LyX-Code
@@ -35471,6 +37075,248 @@ fluid-FSI
 This surface load must also be prescribed on free fluid surfaces (such as the surface of the fluid in open channel flow) to allow those surfaces to deform in response to the fluid stresses (e.g.,
  producing surface waves).
  (Do not apply this surface load on inlet or outlet boundaries through which fluid flows.)
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+fluid-FSI traction
+\family default
+ surface load has the following optional parameters:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+shell_bottom
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is the bottom of a shell domain
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+use_tied_elastic_interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is part of a tied elastic interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Apply the 
+\family typewriter
+fluid-FSI traction
+\family default
+ only to faces of fluid-FSI domains (materials of type 
+\family typewriter
+fluid-FSI
+\family default
+).
+ Use the matching traction for each type of domain:
+ 
+\family typewriter
+fluid-FSI traction
+\family default
+ for fluid-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ 
+\family typewriter
+biphasic-FSI traction
+\family default
+ for biphasic-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Biphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and 
+\family typewriter
+multiphasic-FSI traction
+\family default
+ for multiphasic-FSI domains (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:multiphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ the traction for one type is not intended for use with the others.
+ The normal is always taken outward from the FSI domain,
+ regardless of the orientation of the surface in the Mesh section.
+ FEBio issues a warning if the load is prescribed on faces between two FSI elements (where the traction is already continuous),
+ or on faces that are not attached to an FSI element.
+\end_layout
+
+\begin_layout Standard
+Set 
+\family typewriter
+use_tied_elastic_interface
+\family default
+ to 1 when the fluid-FSI domain is connected to a solid domain through a tied elastic interface (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Tied-Elastic-Interfaces"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ for example when the two meshes are congruent but not contiguous (do not share nodes).
+ The model must then contain an active tied elastic interface,
+ or FEBio reports an error.
+ The normal on the faces of this surface load always points outward from the fluid-FSI domain (whether or not a tied interface is used),
+ and the tied interface transmits the traction to the solid.
+ A tied elastic interface ties only the solid displacement;
+ the relative fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ and the fluid dilatation are not coupled across it.
+ The solid domain therefore acts as an impermeable wall for the fluid,
+ and the fluid boundary conditions on those faces (for example no slip,
+ 
+\begin_inset Formula $\mathbf{w}=\mathbf{0}$
+\end_inset
+
+) must be prescribed explicitly.
+\end_layout
+
+\begin_layout Standard
+When this traction is prescribed on a free surface that carries significant loads,
+ the stiffness of the solid that regularizes the mesh must not be too small;
+ see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Structure-Interactions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Subsubsection
@@ -35494,21 +37340,259 @@ biphasic-FSI
  Otherwise,
  the solid domain cannot sense the fluid pressure and viscous traction.
  Users must identify each surface on which this FSI surface load must be prescribed.
- There are no user-defined parameters for this surface load.
+ The optional parameters of this surface load are described in the table below.
 \end_layout
 
 \begin_layout LyX-Code
-<surface_load type="biphasic-FSI traction" surface="surface1">
-\end_layout
-
-\begin_layout LyX-Code
-<surface_load>
+<surface_load type="biphasic-FSI traction" surface="surface1"/>
 \end_layout
 
 \begin_layout Standard
-This surface load must also be prescribed on free fluid surfaces (such as the surface of the fluid in open channel flow) to allow those surfaces to deform in response to the fluid stresses (e.g.,
+This surface load may also be prescribed on free fluid surfaces (such as the surface of the fluid in open channel flow) to allow those surfaces to deform in response to the fluid stresses (e.g.,
  producing surface waves).
  (Do not apply this surface load on inlet or outlet boundaries through which fluid flows.)
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+biphasic-FSI traction
+\family default
+ surface load has the following optional parameters:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+shell_bottom
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is the bottom of a shell domain
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+use_tied_elastic_interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is part of a tied elastic interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Apply the 
+\family typewriter
+biphasic-FSI traction
+\family default
+ only to faces of biphasic-FSI domains (materials of type 
+\family typewriter
+biphasic-FSI
+\family default
+).
+ Use the matching traction for each type of domain:
+ 
+\family typewriter
+fluid-FSI traction
+\family default
+ for fluid-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ 
+\family typewriter
+biphasic-FSI traction
+\family default
+ for biphasic-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Biphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and 
+\family typewriter
+multiphasic-FSI traction
+\family default
+ for multiphasic-FSI domains (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:multiphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ the traction for one type is not intended for use with the others.
+ The normal is always taken outward from the FSI domain,
+ regardless of the orientation of the surface in the Mesh section.
+ FEBio issues a warning if the load is prescribed on faces between two FSI elements (where the traction is already continuous),
+ or on faces that are not attached to an FSI element.
+\end_layout
+
+\begin_layout Standard
+Set 
+\family typewriter
+use_tied_elastic_interface
+\family default
+ to 1 when the biphasic-FSI domain is connected to a solid domain through a tied elastic interface (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Tied-Elastic-Interfaces"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ for example when the two meshes are congruent but not contiguous (do not share nodes).
+ The model must then contain an active tied elastic interface,
+ or FEBio reports an error.
+ The normal on the faces of this surface load always points outward from the biphasic-FSI domain (whether or not a tied interface is used),
+ and the tied interface transmits the traction to the solid.
+ A tied elastic interface ties only the solid displacement;
+ the relative fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ and the fluid dilatation are not coupled across it.
+ The solid domain therefore acts as an impermeable wall for the fluid,
+ and the fluid boundary conditions on those faces (for example no slip,
+ 
+\begin_inset Formula $\mathbf{w}=\mathbf{0}$
+\end_inset
+
+) must be prescribed explicitly.
+\end_layout
+
+\begin_layout Standard
+When this traction is prescribed on a free surface that carries significant loads,
+ the stiffness of the solid that regularizes the mesh must not be too small;
+ see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Structure-Interactions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Subsubsection
@@ -35532,21 +37616,278 @@ multiphasic-FSI
  Otherwise,
  the solid domain cannot sense the fluid pressure and viscous traction.
  Users must identify each surface on which this FSI surface load must be prescribed.
- There are no user-defined parameters for this surface load.
+ The optional parameters of this surface load are listed in the table below.
 \end_layout
 
 \begin_layout LyX-Code
-<surface_load type="multiphasic-FSI traction" surface="surface1">
-\end_layout
-
-\begin_layout LyX-Code
-<surface_load>
+<surface_load type="multiphasic-FSI traction" surface="surface1"/>
 \end_layout
 
 \begin_layout Standard
 This surface load must also be prescribed on free fluid surfaces (such as the surface of the fluid in open channel flow) to allow those surfaces to deform in response to the fluid stresses (e.g.,
  producing surface waves).
  (Do not apply this surface load on inlet or outlet boundaries through which fluid flows.)
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+multiphasic-FSI traction
+\family default
+ surface load has the following optional parameters:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+shell_bottom
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is the bottom of a shell domain
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+use_tied_elastic_interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Set to 1 when the surface is a tied elastic interface
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The normal of this surface load is always taken outward from the multiphasic-FSI element,
+ regardless of the orientation of the surface in the Mesh section,
+ so no orientation option is needed on free surfaces and on boundaries of the mixture where the mesh ends.
+ The traction uses the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ and the viscous stress,
+ and the mixture is traction-free when it is applied consistently.
+\end_layout
+
+\begin_layout Standard
+Apply the multiphasic-FSI traction to every face where the mixture traction is to vanish,
+ including faces lying on symmetry planes.
+ The osmotic stress carried by the solid is only balanced by the fluid pressure when this traction is present,
+ so omitting it leaves an unbalanced force on those faces.
+\end_layout
+
+\begin_layout Standard
+Apply the 
+\family typewriter
+multiphasic-FSI traction
+\family default
+ only to faces of multiphasic-FSI domains (materials of type 
+\family typewriter
+multiphasic-FSI
+\family default
+).
+ Use the matching traction for each type of domain:
+ 
+\family typewriter
+fluid-FSI traction
+\family default
+ for fluid-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ 
+\family typewriter
+biphasic-FSI traction
+\family default
+ for biphasic-FSI (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Biphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and 
+\family typewriter
+multiphasic-FSI traction
+\family default
+ for multiphasic-FSI domains (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:multiphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ the traction for one type is not intended for use with the others.
+ The normal is always taken outward from the FSI domain,
+ regardless of the orientation of the surface in the Mesh section.
+ FEBio issues a warning if the load is prescribed on faces between two FSI elements (where the traction is already continuous),
+ or on faces that are not attached to an FSI element.
+\end_layout
+
+\begin_layout Standard
+Set 
+\family typewriter
+use_tied_elastic_interface
+\family default
+ to 1 when the multiphasic-FSI domain is connected to a solid domain through a tied elastic interface (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Tied-Elastic-Interfaces"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ for example when the two meshes are congruent but not contiguous (do not share nodes).
+ The model must then contain an active tied elastic interface,
+ or FEBio reports an error.
+ The normal on the faces of this surface load always points outward from the multiphasic-FSI domain (whether or not a tied interface is used),
+ and the tied interface transmits the traction to the solid.
+ A tied elastic interface ties only the solid displacement;
+ the relative fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ and the fluid dilatation are not coupled across it.
+ The solid domain therefore acts as an impermeable wall for the fluid,
+ and the fluid boundary conditions on those faces (for example no slip,
+ 
+\begin_inset Formula $\mathbf{w}=\mathbf{0}$
+\end_inset
+
+) must be prescribed explicitly.
+\end_layout
+
+\begin_layout Standard
+When this traction is prescribed on a free surface that carries significant loads,
+ the stiffness of the solid that regularizes the mesh must not be too small;
+ see Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Structure-Interactions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Subsubsection
@@ -35592,6 +37933,28 @@ solute_id
 
 \begin_layout LyX-Code
 </surface_load>
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+solute backflow stabilization
+\family default
+ surface load is also available in multiphasic-FSI analyses,
+ where the solute is selected with the parameter 
+\family typewriter
+solute_id
+\family default
+;
+ the 
+\family typewriter
+fluid backflow stabilization
+\family default
+ and 
+\family typewriter
+fluid tangential stabilization
+\family default
+ surface loads are also available.
 \end_layout
 
 \begin_layout Subsubsection
@@ -41376,6 +43739,26 @@ When performing biphasic-solute-on-rigid or multiphasic-on-rigid contact,
  the rigid surface should be the secondary surface.
 \end_layout
 
+\begin_layout Standard
+Sliding-elastic contact,
+ and other similar contact interface,
+ is not supported in multiphasic-FSI analyses.
+ Use shared nodes,
+ a tied interface,
+ or the symmetry plane constraint (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Symmetry-Plane"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) instead.
+\end_layout
+
 \begin_layout Subsection
 Rigid Wall Interfaces
 \begin_inset CommandInset label
@@ -43787,6 +46170,44 @@ tol
 maxaug
 \emph default
 .
+\end_layout
+
+\begin_layout Standard
+In multiphasic-FSI analyses the symmetry plane constraint replaces sliding-elastic contact for models with planes of symmetry (such as a quarter or an eighth of a cell).
+ Apply the multiphasic-FSI traction on the faces of the symmetry plane too (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:multiphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ When the constraint is enforced by the penalty method alone (
+\family typewriter
+laugon
+\family default
+=0),
+ the reaction equals 
+\begin_inset Formula $\varepsilon u_{n}$
+\end_inset
+
+,
+ so any unbalanced force 
+\begin_inset Formula $F$
+\end_inset
+
+ opens a gap of about 
+\begin_inset Formula $F/\varepsilon$
+\end_inset
+
+;
+ if the gap grows it can invert elements.
+ Choose a penalty large enough that this gap is negligible compared to the element size,
+ or use the augmented Lagrangian method.
 \end_layout
 
 \begin_layout Subsection
@@ -111207,66 +113628,109 @@ Specification of (any number of) solute(s)
 
 \begin_layout Standard
 The <fluid> tag encloses a description of the fluid,
- as given in Section
-\begin_inset space ~
-\end_inset
-
-
+ as given in Section 
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:General-Specification-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
 nolink "false"
 
 \end_inset
 
 .
- The <solid> tag encloses a description of the solid,
- which should be modeled as an unconstrained elastic solid,
- as given in Section
-\begin_inset space ~
-\end_inset
-
-
+ The <osmotic_coefficient> tag encloses the osmotic coefficient model,
+ as given in Section 
 \begin_inset CommandInset ref
 LatexCommand ref
-reference "subsec:Unconstrained-Materials"
+reference "subsec:Osmotic-Coefficient-Materials"
+plural "false"
+caps "false"
+noprefix "false"
 nolink "false"
 
 \end_inset
 
 .
- The recommended choice is the unconstrained neo-Hookean solid defined in Section
-\begin_inset space ~
-\end_inset
-
-
+ Each <solute> tag encloses the description of one solute:
+ its 
+\family typewriter
+sol
+\family default
+ attribute references a solute defined in the Globals section (Section 
 \begin_inset CommandInset ref
 LatexCommand ref
-reference "subsec:Neo-Hookean"
+reference "subsec:Solutes"
+plural "false"
+caps "false"
+noprefix "false"
 nolink "false"
 
 \end_inset
 
-,
- with 
-\begin_inset Formula $\nu=0$
+),
+ and its <diffusivity> and <solubility> properties are those of multiphasic materials (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Diffusivity-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
 \end_inset
 
  and 
-\begin_inset Formula $E$
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Solubility-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
 \end_inset
 
- set to a very small (but non-zero) value.
+).
+ Optionally,
+ any number of <reaction> properties may be defined (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Chemical-Reactions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ The optional parameter <dms> (default 1) specifies whether the solvent is dragged by the solutes (
+\family typewriter
+include osmosis
+\family default
+,
+ Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Solutes-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
-
-\shape italic
 Example:
 \end_layout
 
 \begin_layout LyX-Code
-<material id="1" name="Fluid-FSI domain" type="fluid-FSI">
+<material id="1" name="Fluid-solutes domain" type="fluid-solutes">
 \end_layout
 
 \begin_layout LyX-Code
@@ -111302,23 +113766,51 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <solid type="neo-Hookean">
+  <osmotic_coefficient type="osm-coef-const">
 \end_layout
 
 \begin_layout LyX-Code
-    <density>0</density>
+    <osmcoef>1</osmcoef>
 \end_layout
 
 \begin_layout LyX-Code
-    <E>1e-9</E>
+  </osmotic_coefficient>
 \end_layout
 
 \begin_layout LyX-Code
-    <v>0</v>
+  <solute sol="Na">
 \end_layout
 
 \begin_layout LyX-Code
-  </solid>
+    <diffusivity type="diff-const-iso">
+\end_layout
+
+\begin_layout LyX-Code
+      <free_diff>1e-3</free_diff>
+\end_layout
+
+\begin_layout LyX-Code
+      <diff>1e-3</diff>
+\end_layout
+
+\begin_layout LyX-Code
+    </diffusivity>
+\end_layout
+
+\begin_layout LyX-Code
+    <solubility type="solub-const">
+\end_layout
+
+\begin_layout LyX-Code
+      <solub>1</solub>
+\end_layout
+
+\begin_layout LyX-Code
+    </solubility>
+\end_layout
+
+\begin_layout LyX-Code
+  </solute>
 \end_layout
 
 \begin_layout LyX-Code
@@ -111326,8 +113818,644 @@ Example:
 \end_layout
 
 \begin_layout Standard
-The value of <density> in the <solid> material is internally set to zero regardless of the user-defined value,
- since the deforming mesh should not be subjected to inertial forces.
+The <solid> tag does not apply to fluid-solutes materials,
+ since the mesh is fixed.
+\end_layout
+
+\begin_layout Subsection
+General Specification of Multiphasic-FSI Materials
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:General-Multiphasic-FSI-Materials"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The material type for a multiphasic-FSI material is 
+\family typewriter
+multiphasic-FSI
+\family default
+.
+ This is a hybrid multiphasic material used for modeling dynamic viscous fluid flow,
+ frictional filtration and solute transport (including osmotic and electrical effects) through a porous-deformable solid.
+ It extends the biphasic-FSI material (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Fluid-BFSI-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) with solutes and chemical reactions,
+ and it can be interfaced seamlessly with a fluid-FSI or biphasic-FSI material.
+ The following parameters must be defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="12" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Parameter
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Description
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<phi0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Solid volume fraction 
+\begin_inset Formula $\varphi^{s}_{r}$
+\end_inset
+
+ in the reference configuration (
+\begin_inset Formula $0\le\varphi^{s}_{r}<1$
+\end_inset
+
+);
+ use 0 for a purely fluid domain
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<fluid>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of the fluid material (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<solid>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of the (unconstrained) elastic solid,
+ which regularizes the mesh deformation or represents the porous matrix
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<permeability>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of the hydraulic permeability;
+ may be set to zero when there is no friction between fluid and solid
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<osmotic_coefficient>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of the osmotic coefficient (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Osmotic-Coefficient-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<solute>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of (any number of) solutes,
+ as for multiphasic materials
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<reaction>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Specification of (any number of) chemical reactions (optional)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(none)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<fixed_charge_density>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Fixed charge density 
+\begin_inset Formula $c^{F}_{r}$
+\end_inset
+
+ of the solid in the reference configuration
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+0
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<penalty>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Penalty parameter 
+\begin_inset Formula $\varpi$
+\end_inset
+
+ that enforces electroneutrality
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<convective_form>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Use the convective form of the solute mass balance (1) or the conservative form (0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<dms>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Flag for including the force exerted by solutes on the solvent (osmosis)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The value of <density> in the <fluid> and <solid> materials represents the true mass density of each constituent.
+ The <solid> density is internally set to zero when <phi0> is zero.
+ Each <solute> specifies the 
+\family typewriter
+sol
+\family default
+ attribute (solute identifier from the Globals section),
+ the <diffusivity> and the <solubility>;
+ these are described in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Multiphasic-Mat"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+ The solute partition coefficients 
+\begin_inset Formula $\kappa^{\iota}$
+\end_inset
+
+ are given by the solubilities and,
+ if the solid is charged,
+ by Donnan equilibrium.
+ The effective pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ is related to the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ by eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:mp-effective-p-c"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+Example:
+\end_layout
+
+\begin_layout LyX-Code
+<material id="1" name="Cell" type="multiphasic-FSI">
+\end_layout
+
+\begin_layout LyX-Code
+  <phi0>0</phi0>
+\end_layout
+
+\begin_layout LyX-Code
+  <dms>0</dms>
+\end_layout
+
+\begin_layout LyX-Code
+  <solid type="neo-Hookean">
+\end_layout
+
+\begin_layout LyX-Code
+    <density>1</density>
+\end_layout
+
+\begin_layout LyX-Code
+    <E>1000</E>
+\end_layout
+
+\begin_layout LyX-Code
+    <v>0.3</v>
+\end_layout
+
+\begin_layout LyX-Code
+  </solid>
+\end_layout
+
+\begin_layout LyX-Code
+  <permeability type="perm-const-iso">
+\end_layout
+
+\begin_layout LyX-Code
+    <perm>0</perm>
+\end_layout
+
+\begin_layout LyX-Code
+  </permeability>
+\end_layout
+
+\begin_layout LyX-Code
+  <fluid>
+\end_layout
+
+\begin_layout LyX-Code
+    <density>1</density>
+\end_layout
+
+\begin_layout LyX-Code
+    <k>1e+10</k>
+\end_layout
+
+\begin_layout LyX-Code
+    <viscous type="Newtonian fluid">
+\end_layout
+
+\begin_layout LyX-Code
+      <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+      <mu>0.04</mu>
+\end_layout
+
+\begin_layout LyX-Code
+    </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+  </fluid>
+\end_layout
+
+\begin_layout LyX-Code
+  <osmotic_coefficient type="osm-coef-const">
+\end_layout
+
+\begin_layout LyX-Code
+    <osmcoef>1</osmcoef>
+\end_layout
+
+\begin_layout LyX-Code
+  </osmotic_coefficient>
+\end_layout
+
+\begin_layout LyX-Code
+  <solute sol="Na">
+\end_layout
+
+\begin_layout LyX-Code
+    <diffusivity type="diff-const-iso">
+\end_layout
+
+\begin_layout LyX-Code
+      <free_diff>1e-4</free_diff>
+\end_layout
+
+\begin_layout LyX-Code
+      <diff>1e-4</diff>
+\end_layout
+
+\begin_layout LyX-Code
+    </diffusivity>
+\end_layout
+
+\begin_layout LyX-Code
+    <solubility type="solub-const">
+\end_layout
+
+\begin_layout LyX-Code
+      <solub>1</solub>
+\end_layout
+
+\begin_layout LyX-Code
+    </solubility>
+\end_layout
+
+\begin_layout LyX-Code
+  </solute>
+\end_layout
+
+\begin_layout LyX-Code
+</material>
 \end_layout
 
 \begin_layout Section
@@ -120891,6 +124019,84 @@ Here are a few cautionary notes to keep in mind when running FSI analyses:
  users must be more considerate when prescribing boundary conditions for FSI analyses.
 \end_layout
 
+\begin_layout Standard
+Free surfaces and the stiffness of the regularizing solid.
+ On a free surface where a fluid-FSI,
+ biphasic-FSI or multiphasic-FSI traction is prescribed,
+ the traction balances the fluid pressure and viscous stress against any applied load,
+ and the surface nodes are left with almost no restoring force against motion tangent to the surface.
+ If the Young's modulus 
+\begin_inset Formula $E$
+\end_inset
+
+ of the solid that regularizes the mesh is too small,
+ small imbalances (for example,
+ those produced by a pressure applied on the free surface) can excite an alternating,
+ node-to-node mode of the tangential mesh displacement.
+ This mode grows until elements invert,
+ and the analysis then stops with a negative jacobian error.
+ In a test with an inviscid fluid and a pressure of 100 applied on the free surface,
+ analyses with 
+\begin_inset Formula $E$
+\end_inset
+
+ between 
+\begin_inset Formula $10^{-9}$
+\end_inset
+
+ and 
+\begin_inset Formula $10^{-5}$
+\end_inset
+
+ failed in this way,
+ whereas analyses with 
+\begin_inset Formula $E=3\times10^{-5}$
+\end_inset
+
+ and 
+\begin_inset Formula $E=10^{-4}$
+\end_inset
+
+ ran to completion and gave the same free-surface elevation as the analysis without the applied pressure.
+ The analysis with 
+\begin_inset Formula $E=10^{-5}$
+\end_inset
+
+ also failed when the applied pressure was reduced to 10,
+ which shows that the minimum stable value of 
+\begin_inset Formula $E$
+\end_inset
+
+ does not simply scale with the applied pressure;
+ it depends on the model (fluid bulk modulus and density,
+ mesh size,
+ time step) and must be established for each analysis.
+ Therefore,
+ do not make 
+\begin_inset Formula $E$
+\end_inset
+
+ smaller than necessary when a free surface is present:
+ increase 
+\begin_inset Formula $E$
+\end_inset
+
+ (for example by factors of three) until the analysis runs to completion,
+ and then verify that the solution is insensitive to a further increase of 
+\begin_inset Formula $E$
+\end_inset
+
+.
+ If an analysis with a free surface stops with negative jacobians,
+ plot the displacement of the free-surface nodes;
+ an alternating pattern along the surface indicates this problem,
+ and increasing 
+\begin_inset Formula $E$
+\end_inset
+
+ is the remedy.
+\end_layout
+
 \begin_layout Subsection
 Fluid-Solutes Analyses
 \begin_inset CommandInset label
@@ -121343,6 +124549,784 @@ linear_solver=Mkl dss
  in applications where the initial solute concentration is non-zero,
  and non-negligible compared to the prescribed change in concentration on an inlet boundary,
  it may be possible to solve a fluid-solutes problem more efficiently without reforming the stiffness matrix at each time step.
+\end_layout
+
+\begin_layout Standard
+In fluid-solutes analyses the solutes are defined in the Globals section (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and the initial concentrations in the Initial section (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Initial-Section"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ The solver parameters are described in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Parameters-FluidSolutes-MFSI"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ and the material in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Fluid-Solutes"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Subsection
+Effective and Actual Fluid Pressure
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Effective-Actual-Pressure"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In mixtures that include solutes,
+ the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ differs from the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ by the osmotic term,
+ 
+\begin_inset Formula $p=\tilde{p}+R\theta\Phi\sum_{\iota}c^{\iota}$
+\end_inset
+
+ (eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:mp-effective-p-c"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ without solutes,
+ 
+\begin_inset Formula $p=\tilde{p}$
+\end_inset
+
+.
+ The table below lists which pressure each module solves for,
+ and which boundary and initial conditions set 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ and which set 
+\begin_inset Formula $p$
+\end_inset
+
+.
+ The word 
+\family typewriter
+actual
+\family default
+ appears in the name of a condition only when it sets 
+\begin_inset Formula $p$
+\end_inset
+
+ in a module with solutes;
+ plot variables are the exception (the plot variable 
+\family typewriter
+fluid pressure
+\family default
+ is 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ and 
+\family typewriter
+effective fluid pressure
+\family default
+ is 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="6" columns="4">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Module
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Nodal degree of freedom
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Conditions that set 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Conditions that set 
+\begin_inset Formula $p$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+biphasic
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ (equal to 
+\begin_inset Formula $p$
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+prescribed fluid pressure
+\family default
+,
+ 
+\family typewriter
+zero fluid pressure
+\family default
+,
+ 
+\family typewriter
+initial fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+(same as 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+solute,
+ multiphasic
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+prescribed fluid pressure
+\family default
+,
+ 
+\family typewriter
+zero fluid pressure
+\family default
+,
+ 
+\family typewriter
+initial fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+actual fluid pressure
+\family default
+ (surface)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+fluid,
+ fluid-FSI
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ (
+\begin_inset Formula $\tilde{p}=p$
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+prescribed fluid dilatation
+\family default
+,
+ 
+\family typewriter
+zero fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+fluid pressure
+\family default
+ (surface;
+ same as 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+fluid-solutes
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\begin_inset Formula $e^{f}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+prescribed fluid dilatation
+\family default
+,
+ 
+\family typewriter
+zero fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+actual fluid pressure
+\family default
+ (surface)
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+multiphasic-FSI
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\begin_inset Formula $e^{f}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+prescribed fluid dilatation
+\family default
+,
+ 
+\family typewriter
+zero fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid dilatation
+\family default
+,
+ 
+\family typewriter
+initial fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+actual fluid pressure
+\family default
+ (surface),
+ 
+\family typewriter
+initial actual fluid pressure
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset VSpace defskip
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In modules where the nodal degree of freedom is the dilatation,
+ 
+\begin_inset Formula $\tilde{p}=K\left(1/J^{f}-1\right)$
+\end_inset
+
+ with 
+\begin_inset Formula $J^{f}=1+e^{f}$
+\end_inset
+
+,
+ so conditions on 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ are converted internally to 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+.
+ The name 
+\family typewriter
+fluid pressure
+\family default
+ for a boundary condition in fluid-solutes and multiphasic-FSI analyses is deprecated in favor of 
+\family typewriter
+actual fluid pressure
+\family default
+.
+\end_layout
+
+\begin_layout Subsection
+Multiphasic Fluid-Structure Interactions
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Multiphasic-FSI-Analyses"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A multiphasic-FSI analysis combines the fluid-structure interaction of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Structure-Interactions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ with the solute transport of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Solutes-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ in a mixture with a deformable porous solid.
+ The nodal degrees of freedom are 
+\begin_inset Formula $\mathbf{u}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ and 
+\begin_inset Formula $\tilde{c}^{\iota}$
+\end_inset
+
+.
+ Some guidelines follow:
+\end_layout
+
+\begin_layout Standard
+Pressures.
+ The nodal value that is solved for is the dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+;
+ the effective pressure is 
+\begin_inset Formula $\tilde{p}=K\left(1/J^{f}-1\right)$
+\end_inset
+
+ and the actual pressure is 
+\begin_inset Formula $p=\tilde{p}+R\theta\Phi\sum_{\iota}c^{\iota}$
+\end_inset
+
+.
+ Initial conditions:
+ 
+\family typewriter
+initial fluid pressure
+\family default
+ sets 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ and 
+\family typewriter
+initial actual fluid pressure
+\family default
+ sets 
+\begin_inset Formula $p$
+\end_inset
+
+.
+ Boundary conditions:
+ use 
+\family typewriter
+actual fluid pressure
+\family default
+ to prescribe 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ 
+\family typewriter
+prescribed fluid dilatation
+\family default
+ or 
+\family typewriter
+zero fluid dilatation
+\family default
+ to prescribe 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+.
+ 
+\family typewriter
+prescribed fluid pressure
+\family default
+ and 
+\family typewriter
+zero fluid pressure
+\family default
+ are not available.
+\end_layout
+
+\begin_layout Standard
+Interfaces.
+ The multiphasic-FSI traction (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:multiphasic-FSI-Traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) must be prescribed on every face where the mixture traction vanishes,
+ including faces on planes of symmetry,
+ (the normal is always taken outward from the multiphasic-FSI element).
+ Sliding-elastic contact does not work with multiphasic-FSI;
+ connect parts through shared nodes or tied interfaces,
+ and use symmetry planes (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Symmetry-Plane"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) for symmetric models.
+ With a penalty-only symmetry plane,
+ an unbalanced force 
+\begin_inset Formula $F$
+\end_inset
+
+ produces a gap of about 
+\begin_inset Formula $F/\varepsilon$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+Initial state.
+ Define the initial concentrations first,
+ then the initial pressure,
+ and apply each pressure condition to one material (part list) at a time.
+ Alternatively,
+ prescribe the initial fluid dilatation (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-IC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+Solver.
+ The default solve strategy is 
+\family typewriter
+coupled
+\family default
+.
+ Concentration tolerances (
+\family typewriter
+ctol
+\family default
+) and the guidance for high Peclet numbers are the same as for fluid-solutes analyses (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Solutes-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Set 
+\family typewriter
+phi0
+\family default
+ to 0 and the permeability to 0 for domains that behave as a fluid with a regularizing solid,
+ as in fluid-FSI domains.
 \end_layout
 
 \begin_layout Section

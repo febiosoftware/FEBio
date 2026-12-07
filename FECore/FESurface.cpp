@@ -802,12 +802,12 @@ double FESurface::FacePointing(FESurfaceElement& se, FEElement& el)
         c /= sel->Nodes();
     }
     else if (shl) {
-        for (int i=0; i<sel->Nodes(); ++i) {
-            FENode& node = mesh.Node(sel->m_node[i]);
+        for (int i=0; i<shl->Nodes(); ++i) {
+            FENode& node = mesh.Node(shl->m_node[i]);
             c += node.m_rt;
             c += node.st();
         }
-        c /= (2*sel->Nodes());
+        c /= (2*shl->Nodes());
     }
     else
         return 0;

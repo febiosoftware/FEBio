@@ -617,6 +617,16 @@ void FEMultiphasicFSIDomain3D::ElementInternalForce(FESolidElement& el, vector<d
                 double crate = (phif*mt.m_k[isol]*mt.m_c[isol] - mt.m_crp[isol]/et.m_J)/(tp.alphaf*tp.timeIncrement)*dtrans;
                 double fc = ((mt.m_j[isol]+je*penalty)*gradN[i] + H[i]*(phif*chat[isol] - crate))*detJ;
                 fe[ndpn*i+7+isol] -= fc;
+                if (m_pMat->m_bconvform) {
+                    // convective form of the solute balance: div(w) in the conservative convective term is
+                    // replaced by its value from the mixture mass balance, Q, i.e. fc += H*A*(div w - Q),
+                    // with A = sum_b (delta_ab + penalty z_b) kappa_b c_b. This removes the spurious source
+                    // c*(div w - Q) where the discrete mass balance is not enforced (e.g. pressure boundaries).
+                    double Asc = 0;
+                    for (int b=0; b<nsol; ++b) Asc += ((b == isol ? 1.0 : 0.0) + penalty*z[b])*mt.m_k[b]*mt.m_c[b]*(m_pMat->Diffusivity(mp, b).tr()/(3.0*d0[b]));
+                    double Qm = dJfdotf*phif/Jf - dJsoJ + phif*phiwhat;
+                    fe[ndpn*i+7+isol] -= H[i]*Asc*(bt.m_Lw.trace() - Qm)*detJ;
+                }
             }
         }
     }
@@ -1112,6 +1122,26 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                             + (g[2] & g[0])*Grt[i] + (g[2] & g[1])*Gst[i] + (g[2] & g[2])*Gtt[i]);
         }
         
+        // convective form of the solute balance: quantities of the correction fc += H*A*(div w - Q)
+        FEBiphasicFSIMaterialPoint& bpt_cf = *(mp.ExtractData<FEBiphasicFSIMaterialPoint>());
+        const bool convform = m_pMat->m_bconvform;
+        double Qcf = (pt.m_efdot*phif + pt.m_gradef*fpt.m_w)/Jf - dJsoJ + phif*vbarzeta;
+        double mucf = bpt_cf.m_Lw.trace() - Qcf;
+        vector<double> Acf(nsol, 0.0);
+        vector< vector<double> > dAcf(nsol, vector<double>(nsol, 0.0));  // dA_a/dc_s
+        if (convform) {
+            for (int a=0; a<nsol; ++a)
+                for (int b=0; b<nsol; ++b) {
+                    double wb = (b == a ? 1.0 : 0.0) + penalty*z[b];
+                    double fb = D[b].tr()/(3.0*d0[b]);      // tr(D)/(3 d0): isotropic part of d/d0
+                    Acf[a] += wb*mt.m_k[b]*mt.m_c[b]*fb;
+                    for (int s2=0; s2<nsol; ++s2) {
+                        double dfb = (dDdc[b][s2].tr()/3.0 - fb*d0p[b][s2])/d0[b];
+                        dAcf[a][s2] += wb*((mt.m_c[b]*mt.m_dkdc[b][s2] + (b == s2 ? mt.m_k[b] : 0.0))*fb + mt.m_k[b]*mt.m_c[b]*dfb);
+                    }
+                }
+        }
+        
         // evaluate stiffness matrix
         for (i=0, i7=0; i<neln; ++i, i7 += ndpn)
         {
@@ -1248,6 +1278,17 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                     ke[i7+7+isol][j7+3] += kcw.x;
                     ke[i7+7+isol][j7+4] += kcw.y;
                     ke[i7+7+isol][j7+5] += kcw.z;
+                    if (convform) {
+                        // d/dw: grad N_j - grad(e)/Jf H_j ;  d/dJ: -dQ/dJ ;  d/dc: dA/dc*(div w - Q)
+                        vec3d kcw2 = (gradN[j] - pt.m_gradef*(H[j]/Jf))*(Acf[isol]*H[i]*detJ);
+                        ke[i7+7+isol][j7+3] += kcw2.x;
+                        ke[i7+7+isol][j7+4] += kcw2.y;
+                        ke[i7+7+isol][j7+5] += kcw2.z;
+                        double dQdJ = ((c*phif*dtrans - (pt.m_efdot*phif + pt.m_gradef*fpt.m_w)/Jf)*H[j] + gradN[j]*fpt.m_w)/Jf;
+                        ke[i7+7+isol][j7+6] -= Acf[isol]*H[i]*dQdJ*detJ;
+                        for (int jsol=0; jsol<nsol; ++jsol)
+                            ke[i7+7+isol][j7+7+jsol] += dAcf[isol][jsol]*H[i]*H[j]*mucf*detJ;
+                    }
                 }
             }
         }
@@ -2168,6 +2209,21 @@ void FEMultiphasicFSIDomain3D::ElementStiffnessDisplacement(FESolidElement& el, 
                         vec3d djt = dj[a] + dje*penalty;
                         double fc = jt*gi + H[i]*(phif*chat[a] - S);
                         double dfc = djt*gi + jt*dgi + H[i]*(dphif*chat[a] + phif*dchat[a] - dS) + fc*div;
+                        if (m_pMat->m_bconvform) {
+                            // convective-form correction fc2 = H*A*(div w - Q)
+                            double Asc = 0, dAsc = 0;
+                            for (int b=0; b<nsol; ++b) {
+                                double wb = (b == a ? 1.0 : 0.0) + penalty*z[b];
+                                double fb = D[b].tr()/(3.0*d0[b]);
+                                double dfb = dD[b].trace()/(3.0*d0[b]);
+                                Asc += wb*ca[b]*fb;
+                                dAsc += wb*(dca[b]*fb + ca[b]*dfb);
+                            }
+                            double mu = Lw.trace() - Q;
+                            double dmu = dLw.trace() - dQ;
+                            double fc2 = H[i]*Asc*mu;
+                            dfc += H[i]*(dAsc*mu + Asc*dmu) + fc2*div;
+                        }
                         ke[r+7+a][cl] += dfc*dv;
                     }
                 }

@@ -39,11 +39,20 @@
 #include "FEMultiphasicFSISoluteFlux.h"
 #include "FEMultiphasicFSIPressure.h"
 #include "FEMultiphasicFSIPressureBC.h"
+#include "FEInitialMultiphasicFSIPressure.h"
 #include "FESoluteConvectiveFlow.h"
 #include "FEMultiphasicFSISoluteBackflowStabilization.h"
 #include "FEFluidModule.h"
 #include "FEMultiphasicFSIAnalysis.h"
 #include <FECore/FETimeStepController.h>
+
+// Register an additional (e.g., deprecated) type string for a class that is already registered.
+// REGISTER_FECORE_CLASS names its static after the class, so a second use would redefine it.
+#define FEBIO_CAT_(a, b) a##b
+#define FEBIO_CAT(a, b) FEBIO_CAT_(a, b)
+#define REGISTER_FECORE_CLASS_ALIAS(theClass, ...) \
+	static FERegisterClass_T<theClass> FEBIO_CAT(_##theClass##_alias_rc_, __LINE__)(theClass::superClassID(), #theClass, theClass::BaseClassName(), __VA_ARGS__);
+
 
 //-----------------------------------------------------------------------------
 const char* FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::MULTIPHASIC_FSI_VARIABLE var)
@@ -105,7 +114,12 @@ void FEBioMultiphasicFSI::InitModule()
     REGISTER_FECORE_CLASS(FEMultiphasicFSIPressure, "fluid pressure", 0x0300); // deprecated, use BC version
 
     // bcs
-    REGISTER_FECORE_CLASS(FEMultiphasicFSIPressureBC, "fluid pressure");
+    REGISTER_FECORE_CLASS(FEMultiphasicFSIPressureBC, "actual fluid pressure");
+    REGISTER_FECORE_CLASS_ALIAS(FEMultiphasicFSIPressureBC, "fluid pressure", 0x0400); // deprecated name of "actual fluid pressure"
+
+    // initial conditions
+    REGISTER_FECORE_CLASS(FEInitialMultiphasicFSIEffectivePressure, "initial fluid pressure");      // effective pressure
+    REGISTER_FECORE_CLASS(FEInitialMultiphasicFSIPressure, "initial actual fluid pressure");        // actual pressure
 
 	febio.SetActiveModule(0);
 }
