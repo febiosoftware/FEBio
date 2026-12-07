@@ -160,6 +160,7 @@ SOFTWARE.*/
 #include "FEPrescribedActiveContractionIsotropic.h"
 #include "FEPrescribedActiveContractionIsotropicUC.h"
 #include "FEGentMaterial.h"
+#include "FECompressibleGentMaterial.h"
 #include "FEWrinkleOgdenMaterial.h"
 #include "FEGenericHyperelastic.h"
 #include "FEGenericHyperelasticUC.h"
