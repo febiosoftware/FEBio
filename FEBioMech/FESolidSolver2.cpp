@@ -39,6 +39,7 @@ SOFTWARE.*/
 #include "FEUncoupledMaterial.h"
 #include "FEContactInterface.h"
 #include "FESSIShellDomain.h"
+#include "FEElasticSolidShellDomain.h"
 #include <FECore/log.h>
 #include <FECore/DOFS.h>
 #include <FECore/sys.h>
@@ -179,10 +180,45 @@ void FESolidSolver2::SolverWarnings()
 }
 
 //-----------------------------------------------------------------------------
+//! Returns true if the (dynamic) analysis uses generalized-alpha integration with alpha_f != 1.
+//! This is evaluated from the user parameters, since it is needed before Init() sets alpha_f.
+bool FESolidSolver2::GeneralizedAlphaPreferred() const
+{
+	FEAnalysis* step = GetFEModel()->GetCurrentStep();
+	if ((step == nullptr) || (step->m_nanalysis != FESolidAnalysis::DYNAMIC)) return false;
+	double alphaf = m_alphaf;
+	if (m_rhoi == -1) alphaf = 1.0;
+	else if ((m_rhoi >= 0) && (m_rhoi <= 1)) alphaf = 1.0 / (1 + m_rhoi);
+	else alphaf = m_alpha;
+	return (alphaf != 1.0);
+}
+
+//-----------------------------------------------------------------------------
+//! Preferred matrix format. With generalized-alpha time integration (alpha_f != 1) the tangent
+//! matrix of the solid and shell domains is not symmetric, so an unsymmetric format is needed
+//! for Newton to converge quadratically. Note that this is called before Init() has set the
+//! integration parameters, so alpha_f is determined here in the same way as in Init().
+Matrix_Type FESolidSolver2::PreferredMatrixType() const
+{
+	if (GeneralizedAlphaPreferred()) return REAL_UNSYMMETRIC;
+	return FENewtonSolver::PreferredMatrixType();
+}
+
+//-----------------------------------------------------------------------------
 //! Allocates and initializes the data structures used by the FESolidSolver2
 //
 bool FESolidSolver2::Init()
 {
+	// With generalized-alpha integration (alpha_f != 1) the tangent matrix is not symmetric.
+	// The matrix format must be selected before the base class allocates the linear system.
+	// (The default format is "symmetric", which cannot be told apart from an explicit user choice,
+	// so an unsymmetric format is imposed here; see also PreferredMatrixType.)
+	if ((m_msymm == REAL_SYMMETRIC) && (GeneralizedAlphaPreferred() == true))
+	{
+		m_msymm = REAL_UNSYMMETRIC;
+		feLogInfo("Generalized-alpha integration: using an unsymmetric matrix format.");
+	}
+
 	// initialize base class
 	if (FENewtonSolver::Init() == false) return false;
 
@@ -812,6 +848,8 @@ void FESolidSolver2::UpdateEAS(vector<double>& ui)
     for (int i=0; i<mesh.Domains(); ++i) {
         FESSIShellDomain* sdom = dynamic_cast<FESSIShellDomain*>(&mesh.Domain(i));
         if (sdom && sdom->IsActive()) sdom->UpdateEAS(ui);
+        FEElasticSolidShellDomain* ssh = dynamic_cast<FEElasticSolidShellDomain*>(&mesh.Domain(i));
+        if (ssh && ssh->IsActive()) ssh->UpdateEAS(ui);
     }
 }
 
@@ -826,6 +864,8 @@ void FESolidSolver2::UpdateIncrementsEAS(vector<double>& ui, const bool binc)
     for (int i=0; i<mesh.Domains(); ++i) {
         FESSIShellDomain* sdom = dynamic_cast<FESSIShellDomain*>(&mesh.Domain(i));
         if (sdom && sdom->IsActive()) sdom->UpdateIncrementsEAS(ui, binc);
+        FEElasticSolidShellDomain* ssh = dynamic_cast<FEElasticSolidShellDomain*>(&mesh.Domain(i));
+        if (ssh && ssh->IsActive()) ssh->UpdateIncrementsEAS(ui, binc);
     }
 }
 

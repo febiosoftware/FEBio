@@ -685,6 +685,8 @@ void FEElasticShellDomain::ElementStiffness(int iel, matrix& ke)
 //! perturbation of a nodal dof perturbs F_{n+1} by dF = e_k (x) GradM0_j and the
 //! intermediate configuration by A = dF_a.F_a^-1, where dF_a is the derivative of
 //! the objective interpolation. Then d(s.grad M_i dv) = [ c:sym(A) + A.s ].grad M_i dv.
+//! For alpha_f = 1/2 the stress contains the energy-conserving correction of UpdateElementStress;
+//! its linearization (FEEnergyConservingStress) replaces the bracket by the full variation of s.
 void FEElasticShellDomain::ElementObjectiveStiffness(int iel, matrix& ke)
 {
     FEShellElement& el = Element(iel);
@@ -695,6 +697,11 @@ void FEElasticShellDomain::ElementObjectiveStiffness(int iel, matrix& ke)
 
     vec3d gradMu[FEElement::MAX_NODES], gradMd[FEElement::MAX_NODES];
     vec3d Grad0[2][FEElement::MAX_NODES];
+
+    // energy-conserving stress correction (mid-point rule only)
+    const bool bec = (m_alphaf == 0.5);
+    FEElasticMaterial* pme = dynamic_cast<FEElasticMaterial*>(m_pMat);
+    const double dt = GetFEModel()->GetTime().timeIncrement;
 
     ke.zero();
     for (int n=0; n<nint; ++n)
@@ -732,11 +739,38 @@ void FEElasticShellDomain::ElementObjectiveStiffness(int iel, matrix& ke)
         const mat3ds& s = pt.m_s;
         tens4dmm C = (m_secant_tangent ? m_pMat->SecantTangent(mp) : m_pMat->SolidTangent(mp));
 
+        // At alpha_f = 1/2 the stress contains the energy-conserving correction (see
+        // UpdateElementStress), s = s0 + g D. Set up its linearization.
+        FEEnergyConservingStress ec;
+        mat3ds s0 = s;
+        if (bec)
+        {
+            mat3d Ft, Fp;
+            double Jt = defgrad(el, Ft, n);
+            defgradp(el, Fp, n);
+
+            // uncorrected stress at the intermediate configuration (the material point holds F_a)
+            s0 = (m_secant_stress ? m_pMat->SecantStress(mp) : m_pMat->Stress(mp));
+
+            // strain energy and Kirchhoff stress at F_{n+1}
+            mat3d Ftmp = pt.m_F;
+            double Jtmp = pt.m_J;
+            pt.m_F = Ft;
+            pt.m_J = Jt;
+            double Wt = pme->StrainEnergyDensity(mp);
+            mat3ds Kt = m_pMat->Stress(mp)*Jt;
+            pt.m_F = Ftmp;
+            pt.m_J = Jtmp;
+
+            ec.Init(Fp, Ft, dt, pt.m_J, Wt, pt.m_Wp, s0, Kt, std::numeric_limits<double>::epsilon());
+        }
+
         for (int j=0; j<neln; ++j)
             for (int b=0; b<2; ++b)         // front (u) and back (d) dofs
                 for (int k=0; k<3; ++k)
                 {
-                    mat3d A = oi.dF(e[k] & Grad0[b][j])*Fai;
+                    mat3d dFt = e[k] & Grad0[b][j];
+                    mat3d A = oi.dF(dFt)*Fai;
                     // full double contraction C:sym(A)
                     mat3d As = A.sym();
                     mat3d dS; dS.zero();
@@ -746,10 +780,23 @@ void FEElasticShellDomain::ElementObjectiveStiffness(int iel, matrix& ke)
                         dS(p,q) = v;
                     }
                     int c = 6*j + 3*b + k;
+
+                    // variation of the integrand s.grad(M) dv
+                    mat3d T;
+                    if (bec && ec.active())
+                    {
+                        mat3ds ds0 = FEConvectedStressChange(s0, A, dS.sym());
+                        T = FEForceIntegrandChange(ec.derivative(dFt, A, ds0), s, A);
+                    }
+                    else
+                    {
+                        // no correction: [ c:sym(A) + A.s ]
+                        T = dS + A*mat3d(s);
+                    }
                     for (int i=0; i<neln; ++i)
                     {
-                        vec3d fu = (dS*gradMu[i] + A*(s*gradMu[i]))*dv;
-                        vec3d fd = (dS*gradMd[i] + A*(s*gradMd[i]))*dv;
+                        vec3d fu = (T*gradMu[i])*dv;
+                        vec3d fd = (T*gradMd[i])*dv;
                         ke[6*i  ][c] += fu.x; ke[6*i+1][c] += fu.y; ke[6*i+2][c] += fu.z;
                         ke[6*i+3][c] += fd.x; ke[6*i+4][c] += fd.y; ke[6*i+5][c] += fd.z;
                     }

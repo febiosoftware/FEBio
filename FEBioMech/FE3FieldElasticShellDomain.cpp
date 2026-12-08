@@ -48,6 +48,8 @@ void FE3FieldElasticShellDomain::ELEM_DATA::Serialize(DumpStream& ar)
 	ar & eJ;
 	ar & ep;
 	ar & Lk;
+	ar & eJp;
+	ar & eJa;
 }
 
 //-----------------------------------------------------------------------------
@@ -89,7 +91,7 @@ bool FE3FieldElasticShellDomain::Init()
     for (int i=0; i<NE; ++i)
     {
         ELEM_DATA& d = m_Data[i];
-        d.eJ = 1.0;
+        d.eJ = d.eJp = d.eJa = 1.0;
         d.ep = 0.0;
         d.Lk = 0.0;
     }
@@ -106,9 +108,21 @@ void FE3FieldElasticShellDomain::Reset()
     for (int i=0; i<NE; ++i)
     {
         ELEM_DATA& d = m_Data[i];
-        d.eJ = 1.0;
+        d.eJ = d.eJp = d.eJa = 1.0;
         d.ep = 0.0;
         d.Lk = 0.0;
+    }
+}
+
+//-----------------------------------------------------------------------------
+void FE3FieldElasticShellDomain::PreSolveUpdate(const FETimeInfo& timeInfo)
+{
+    FEElasticShellDomain::PreSolveUpdate(timeInfo);
+    int NE = (int)m_Data.size();
+    for (int i=0; i<NE; ++i)
+    {
+        ELEM_DATA& d = m_Data[i];
+        d.eJp = d.eJ;     // eJ is the dilatation at the end of the (converged) previous step
     }
 }
 
@@ -266,6 +280,8 @@ void FE3FieldElasticShellDomain::ElementDilatationalStiffness(FEModel& fem, int 
 //!   - at fixed pressure: d(s.grad M_i dv) = [ C:sym(A) + A.s ].grad M_i dv,
 //!     with C = DevTangent + p*(I(x)I - 2 I4);
 //!   - element pressure: dp = (U'' + Lk h'') dv_{n+1}/V, dv_{n+1} = sum tr(dF.F_{n+1}^-1) dv_{n+1}.
+//! For alpha_f = 1/2 the energy-conserving correction is applied to the full stress (including
+//! the element pressure); the pressure change therefore enters through R = respond(I).
 void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke)
 {
     FEShellElement& el = Element(iel);
@@ -283,8 +299,23 @@ void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
 
     vec3d gradMu[FEElement::MAX_NODES], gradMd[FEElement::MAX_NODES];
     vec3d Grad0[2][FEElement::MAX_NODES];
-    vector<double> gradV(ndof, 0.0), dV(ndof, 0.0);
+    vector<double> gradV(ndof, 0.0), dV(ndof, 0.0), dVa(ndof, 0.0);
     double Ve = 0;
+
+    // energy-conserving stress correction (mid-point rule only): the correction is applied
+    // to the full stress, s = s0 + g D with s0 = ep I + DevStress (see UpdateElementStress)
+    const bool bec = (m_alphaf == 0.5);
+    const double eps = std::numeric_limits<double>::epsilon();
+    const double dt = GetFEModel()->GetTime().timeIncrement;
+    FEElasticMaterial* pme = dynamic_cast<FEElasticMaterial*>(m_pMat);
+    mat3ds Id = mat3dd(1.0);
+
+    // With the correction the deviatoric stress carries s_dev = s0 + g D (deviatoric energy) and the
+    // pressure is pbar = (U(eJ) - U(eJp))/(eJ - eJp) (see UpdateElementStress). eJ is the
+    // dilatation at the end of the step, eJa at the intermediate time.
+    const double dJe = ed.eJ - ed.eJp;
+    const bool bpbar = bec && (fabs(dJe) > eps);
+    const double pbar = (bpbar ? (mat.U(ed.eJ) - mat.U(ed.eJp))/dJe : 0.0);
 
     ke.zero();
     for (int n=0; n<nint; ++n)
@@ -311,9 +342,6 @@ void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
             vec3d GradM = Gcnt[0]*Mr[i] + Gcnt[1]*Ms[i];
             Grad0[0][i] = (GradM*(1+eta) + Gcnt[2]*M[i])/2;
             Grad0[1][i] = (GradM*(1-eta) - Gcnt[2]*M[i])/2;
-
-            gradV[6*i  ] += gradMu[i].x*dv; gradV[6*i+1] += gradMu[i].y*dv; gradV[6*i+2] += gradMu[i].z*dv;
-            gradV[6*i+3] += gradMd[i].x*dv; gradV[6*i+4] += gradMd[i].y*dv; gradV[6*i+5] += gradMd[i].z*dv;
         }
 
         FEObjectiveInterpolation oi;
@@ -323,7 +351,42 @@ void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
         mat3d Fti = Ft.inverse();
 
         const mat3ds& s = pt.m_s;
-        tens4ds C = Cp*ed.ep + mat.DevTangent(mp);
+        tens4ds C = (bec ? mat.DevTangent(mp) : Cp*ed.ep + mat.DevTangent(mp));
+
+        // linearization of the energy-conserving correction
+        FEEnergyConservingStress ec;
+        mat3ds s0 = s;
+        if (bec)
+        {
+            mat3d Fp;
+            double Jt = defgrad(el, Ft, n);
+            defgradp(el, Fp, n);
+
+            // uncorrected stress at the intermediate configuration
+            s0 = mat.DevStress(mp);
+
+            // strain energy and Kirchhoff stress at F_{n+1}
+            mat3d Ftmp = pt.m_F;
+            double Jtmp = pt.m_J;
+            pt.m_F = Ft;
+            pt.m_J = Jt;
+            double Wt = mat.DevStrainEnergyDensity(mp);
+            mat3ds Kt = mat.DevStress(mp)*Jt;
+            pt.m_F = Ftmp;
+            pt.m_J = Jtmp;
+
+            ec.Init(Fp, Ft, dt, pt.m_J, Wt, pt.m_Wp - mat.U(ed.eJp), s0, Kt, eps);
+        }
+
+        // the pressure (pbar or ep) enters as dp I: accumulate gradM dv for the dilatational term
+        mat3ds R = Id;
+        for (int i=0; i<neln; ++i)
+        {
+            vec3d gu = (R*gradMu[i])*dv;
+            vec3d gd = (R*gradMd[i])*dv;
+            gradV[6*i  ] += gu.x; gradV[6*i+1] += gu.y; gradV[6*i+2] += gu.z;
+            gradV[6*i+3] += gd.x; gradV[6*i+4] += gd.y; gradV[6*i+5] += gd.z;
+        }
 
         for (int j=0; j<neln; ++j)
             for (int b=0; b<2; ++b)
@@ -334,10 +397,24 @@ void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
                     mat3ds dS = C.dot(A.sym());
                     int c = 6*j + 3*b + k;
                     dV[c] += (dFt*Fti).trace()*dvt;
+                    dVa[c] += A.trace()*dv;
+
+                    // variation of the integrand s.grad(M) dv
+                    mat3d T;
+                    if (bec)
+                    {
+                        mat3ds ds0 = FEConvectedStressChange(s0, A, dS);
+                        mat3ds dsd = (ec.active() ? ec.derivative(dFt, A, ds0) : ds0);
+                        T = FEForceIntegrandChange(dsd, s, A);
+                    }
+                    else
+                    {
+                        T = mat3d(dS) + A*mat3d(s);
+                    }
                     for (int i=0; i<neln; ++i)
                     {
-                        vec3d fu = (dS*gradMu[i] + A*(s*gradMu[i]))*dv;
-                        vec3d fd = (dS*gradMd[i] + A*(s*gradMd[i]))*dv;
+                        vec3d fu = (T*gradMu[i])*dv;
+                        vec3d fd = (T*gradMd[i])*dv;
                         ke[6*i  ][c] += fu.x; ke[6*i+1][c] += fu.y; ke[6*i+2][c] += fu.z;
                         ke[6*i+3][c] += fd.x; ke[6*i+4][c] += fd.y; ke[6*i+5][c] += fd.z;
                     }
@@ -345,10 +422,25 @@ void FE3FieldElasticShellDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
     }
 
     // dilatational stiffness
-    double k = (mat.UJJ(ed.eJ) + ed.Lk*mat.hpp(ed.eJ))/Ve;
-    for (int i=0; i<ndof; ++i)
-        for (int j=0; j<ndof; ++j)
-            ke[i][j] += k*gradV[i]*dV[j];
+    if (bec)
+    {
+        // dpbar = [ U'(eJ) - pbar ]/dJ deJ,  deJ = dV/Ve  (pbar dJ = dU: no factor eJa)
+        if (bpbar)
+        {
+            double a = (mat.UJ(ed.eJ) - pbar)/dJe/Ve;
+            double b = 0.0;
+            for (int i=0; i<ndof; ++i)
+                for (int j=0; j<ndof; ++j)
+                    ke[i][j] += gradV[i]*(a*dV[j] + b*dVa[j]);
+        }
+    }
+    else
+    {
+        double k = (mat.UJJ(ed.eJ) + ed.Lk*mat.hpp(ed.eJ))/Ve;
+        for (int i=0; i<ndof; ++i)
+            for (int j=0; j<ndof; ++j)
+                ke[i][j] += k*gradV[i]*dV[j];
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -568,15 +660,19 @@ void FE3FieldElasticShellDomain::UpdateElementStress(int iel)
     }
 
     // calculate the average dilatation and pressure
-    double vt = 0, V = 0;
+    double vt = 0, va = 0, V = 0;
     for (int n=0; n<nint; ++n)
     {
         vt += detJ(el, n)*gw[n];
+        va += detJ(el, n, m_alphaf)*gw[n];
         V += detJ0(el, n)*gw[n];
     }
     
-    // calculate volume ratio
+    // calculate volume ratio (ed.eJ: end of step, ed.eJa: intermediate time)
     ed.eJ = vt / V;
+    ed.eJa = va / V;
+    double eUt = mat.U(ed.eJ);
+    double eUp = mat.U(ed.eJp);
     
     // Calculate pressure. This is a sum of a Lagrangian term and a penalty term
     //      <--- Lag. mult. -->  <-- penalty -->
@@ -624,27 +720,35 @@ void FE3FieldElasticShellDomain::UpdateElementStress(int iel)
         // and the Stress function uses the pointwise pressure.
         // Therefore we call the DevStress function and add the pressure term
         // seperately.
-        pt.m_s = mat3dd(ed.ep) + mat.DevStress(mp);
+        pt.m_s = mat.DevStress(mp);
         
         
         // adjust stress for strain energy conservation
         if (m_alphaf == 0.5)
         {
-            // evaluate strain energy at current time
-			mat3d Ftmp = pt.m_F;
-			double Jtmp = pt.m_J;
-			pt.m_F = Ft;
+            // deviatoric strain energy at the current time
+            mat3d Ftmp = pt.m_F;
+            double Jtmp = pt.m_J;
+            pt.m_F = Ft;
             pt.m_J = Jt;
-            FEElasticMaterial* pme = dynamic_cast<FEElasticMaterial*>(m_pMat);
-            pt.m_Wt = pme->StrainEnergyDensity(mp);
-			pt.m_F = Ftmp;
-			pt.m_J = Jtmp;
+            double Wt = mat.DevStrainEnergyDensity(mp);
+            pt.m_F = Ftmp;
+            pt.m_J = Jtmp;
 
+            // total strain energy density at the current time (deviatoric + element volumetric)
+            pt.m_Wt = Wt + eUt;
+
+            // m_Wp is the total energy at the previous time; only its deviatoric part is used here
+            double Wp = pt.m_Wp - eUp;
             mat3ds D = pt.m_L.sym();
             double D2 = D.dotdot(D);
             if (D2 > std::numeric_limits<double>::epsilon())
-                pt.m_s += D*(((pt.m_Wt-pt.m_Wp)/(dt*pt.m_J) - pt.m_s.dotdot(D))/D2);
+                pt.m_s += D*(((Wt-Wp)/(dt*pt.m_J) - pt.m_s.dotdot(D))/D2);
+            if (fabs(ed.eJ - ed.eJp) > std::numeric_limits<double>::epsilon())
+                pt.m_s += mat3dd((eUt-eUp)/(ed.eJ-ed.eJp));
         }
+        else
+            pt.m_s += mat3dd(ed.ep);
     }
 }
 

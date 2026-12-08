@@ -58,6 +58,13 @@ public:
 	//! Initializes data structures
 	bool Init() override;
 
+	//! The stiffness matrix is not symmetric for generalized-alpha integration with alpha_f != 1
+	//! (incrementally objective kinematics at the intermediate time, energy-conserving stress)
+	Matrix_Type PreferredMatrixType() const override;
+
+	//! true for dynamic analyses with generalized-alpha parameter alpha_f != 1
+	bool GeneralizedAlphaPreferred() const;
+
 	//! initialize the step
 	bool InitStep(double time) override;
 

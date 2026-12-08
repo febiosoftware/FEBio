@@ -253,6 +253,7 @@ SOFTWARE.*/
 #include "FEElasticShellDomainOld.h"
 #include "FEElasticEASShellDomain.h"
 #include "FEElasticANSShellDomain.h"
+#include "FEElasticSolidShellDomain.h"
 #include "FEElasticTrussDomain.h"
 #include "FELinearTrussDomain.h"
 #include "FERigidSolidDomain.h"
@@ -637,6 +638,7 @@ void FEBioMech::InitModule()
 	REGISTER_FECORE_CLASS(FEElasticShellDomainOld, "elastic-shell-old");
 	REGISTER_FECORE_CLASS(FEElasticEASShellDomain, "elastic-shell-eas");
 	REGISTER_FECORE_CLASS(FEElasticANSShellDomain, "elastic-shell-ans");
+	REGISTER_FECORE_CLASS(FEElasticSolidShellDomain, "elastic-solid-shell");
 	REGISTER_FECORE_CLASS(FELinearTrussDomain, "linear-truss");
 	REGISTER_FECORE_CLASS(FEElasticTrussDomain, "elastic-truss");
 	REGISTER_FECORE_CLASS(FEElasticBeamDomain, "linear-beam");

@@ -425,6 +425,10 @@ void FEElasticSolidDomain::ElementMaterialStiffness(FESolidElement &el, matrix &
 //!     d(s.grad N_i dv) = [ c:sym(A) + A.s ].grad N_i dv ,
 //! where c is the spatial elasticity tensor. For alpha_f = 1, A = du_j (x) grad N_j
 //! and this reduces to the usual material and geometrical stiffness.
+//! For alpha_f = 1/2 the stress also contains the energy-conserving correction
+//! s = s0 + g D of UpdateElementStress; its linearization (FEEnergyConservingStress)
+//! replaces c:sym(A) by the full change of s, so that the tangent is consistent with the
+//! residual. The resulting element matrix is not symmetric.
 void FEElasticSolidDomain::ElementObjectiveStiffness(FESolidElement& el, matrix& ke)
 {
 	const int nint = el.GaussPoints();
@@ -433,6 +437,11 @@ void FEElasticSolidDomain::ElementObjectiveStiffness(FESolidElement& el, matrix&
 	const vec3d e[3] = { vec3d(1,0,0), vec3d(0,1,0), vec3d(0,0,1) };
 
 	vec3d G[FEElement::MAX_NODES], G0[FEElement::MAX_NODES];
+
+	// energy-conserving stress correction (mid-point rule only)
+	const bool bec = (m_alphaf == 0.5);
+	FEElasticMaterial* pme = dynamic_cast<FEElasticMaterial*>(m_pMat);
+	const double dt = GetFEModel()->GetTime().timeIncrement;
 
 	for (int n = 0; n<nint; ++n)
 	{
@@ -458,10 +467,39 @@ void FEElasticSolidDomain::ElementObjectiveStiffness(FESolidElement& el, matrix&
 		const mat3ds& s = pt.m_s;
 		tens4dmm C = (m_secant_tangent ? m_pMat->SecantTangent(mp) : m_pMat->SolidTangent(mp));
 
+		// At alpha_f = 1/2 the stress contains the energy-conserving correction (see
+		// UpdateElementStress), s = s0 + g D, which depends on F_{n+1} through D and the
+		// strain energy. Set up its linearization (see FEEnergyConservingStress).
+		FEEnergyConservingStress ec;
+		mat3ds s0 = s;
+		if (bec)
+		{
+			mat3d Ft, Fp;
+			double Jt = defgrad(el, Ft, n);
+			defgradp(el, Fp, n);
+
+			// uncorrected stress at the intermediate configuration
+			// (the material point holds F_a at this point)
+			s0 = (m_secant_stress ? m_pMat->SecantStress(mp) : m_pMat->Stress(mp));
+
+			// strain energy and Kirchhoff stress at F_{n+1}
+			mat3d Ftmp = pt.m_F;
+			double Jtmp = pt.m_J;
+			pt.m_F = Ft;
+			pt.m_J = Jt;
+			double Wt = pme->StrainEnergyDensity(mp);
+			mat3ds Kt = m_pMat->Stress(mp)*Jt;
+			pt.m_F = Ftmp;
+			pt.m_J = Jtmp;
+
+			ec.Init(Fp, Ft, dt, pt.m_J, Wt, pt.m_Wp, s0, Kt, std::numeric_limits<double>::epsilon());
+		}
+
 		for (int j = 0; j<neln; ++j)
 			for (int k = 0; k<3; ++k)
 			{
-				mat3d A = oi.dF(e[k] & G0[j])*Fai;
+				mat3d dFt = e[k] & G0[j];
+				mat3d A = oi.dF(dFt)*Fai;
 				// full double contraction C:sym(A)
 				// (tens4dmm::dot does not account for both shear components)
 				mat3d As = A.sym();
@@ -471,9 +509,21 @@ void FEElasticSolidDomain::ElementObjectiveStiffness(FESolidElement& el, matrix&
 					for (int r = 0; r<3; ++r) for (int t = 0; t<3; ++t) v += C(p,q,r,t)*As(r,t);
 					dS(p,q) = v;
 				}
+				// variation of the integrand s.gradN dv
+				mat3d T;
+				if (bec && ec.active())
+				{
+					mat3ds ds0 = FEConvectedStressChange(s0, A, dS.sym());
+					T = FEForceIntegrandChange(ec.derivative(dFt, A, ds0), s, A);
+				}
+				else
+				{
+					// no correction: [ c:sym(A) + A.s ]
+					T = dS + A*mat3d(s);
+				}
 				for (int i = 0; i<neln; ++i)
 				{
-					vec3d f = (dS*G[i] + A*(s*G[i]))*dv;
+					vec3d f = (T*G[i])*dv;
 					ke[3*i  ][3*j + k] += f.x;
 					ke[3*i+1][3*j + k] += f.y;
 					ke[3*i+2][3*j + k] += f.z;

@@ -661,6 +661,21 @@ void FESSIShellDomain::CoBaseVectors(FEShellElement& el, int n, vec3d g[3], cons
 }
 
 //-----------------------------------------------------------------------------
+void FESSIShellDomain::CoBaseVectorsLinear(FEShellElement& el, int n, vec3d g[3], const double alpha)
+{
+    for (int i=0; i<3; ++i) g[i] = el.m_gt[i][n]*alpha + el.m_gp[i][n]*(1-alpha);
+}
+
+//-----------------------------------------------------------------------------
+void FESSIShellDomain::CoBaseVectorsLinear(FEShellElement& el, double r, double s, double t, vec3d g[3], const double alpha)
+{
+    vec3d gt[3], gp[3];
+    CoBaseVectors(el, r, s, t, gt, 1.0);
+    CoBaseVectors(el, r, s, t, gp, 0.0);
+    for (int i=0; i<3; ++i) g[i] = gt[i]*alpha + gp[i]*(1-alpha);
+}
+
+//-----------------------------------------------------------------------------
 mat3d FESSIShellDomain::ObjectiveDefGrad(FEShellElement& el, int n, const double alpha)
 {
     FEObjectiveInterpolation oi;

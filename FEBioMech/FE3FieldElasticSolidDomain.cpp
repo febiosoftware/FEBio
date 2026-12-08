@@ -193,6 +193,9 @@ void FE3FieldElasticSolidDomain::StiffnessMatrix(FELinearSystem& LS)
 //!   - deviatoric and pressure stress: d(s.grad N_i dv) = [ C:sym(A) + A.s ].grad N_i dv,
 //!     with C = DevTangent + p*(I(x)I - 2 I4) at fixed element pressure p;
 //!   - element pressure: dp = (U'' + Lk h'') dv_e/V_e, dv_e = sum tr(A) dv.
+//! For alpha_f = 1/2 the deviatoric stress carries the energy-conserving correction and the
+//! pressure is pbar = (U(eJt) - U(eJp))/(eJt - eJp) (see UpdateElementStress); both are
+//! linearized here (FEEnergyConservingStress, and dpbar in terms of deJ and deJt).
 void FE3FieldElasticSolidDomain::ElementObjectiveStiffness3F(int iel, matrix& ke)
 {
 	FESolidElement& el = Element(iel);
@@ -209,12 +212,24 @@ void FE3FieldElasticSolidDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
 	tens4ds Cp = dyad1s(I) - dyad4s(I)*2;
 
 	vec3d G[FEElement::MAX_NODES], G0[FEElement::MAX_NODES];
-	vector<double> gradV(ndof, 0.0), dV(ndof, 0.0);
+	vector<double> gradV(ndof, 0.0), dV(ndof, 0.0), dVt(ndof, 0.0);
 	double Ve = 0;
+
+	// Energy-conserving stress at alpha_f = 1/2 (see UpdateElementStress): the deviatoric
+	// stress carries the correction s_dev = s0 + g D, and the pressure is replaced by
+	//    pbar = (U(eJt) - U(eJp))/(eJt - eJp),
+	// which is only applied if |eJt - eJp| is above the threshold used in the update.
+	const bool bec = (m_alphaf == 0.5);
+	const double eps = std::numeric_limits<double>::epsilon();
+	const double dt = GetFEModel()->GetTime().timeIncrement;
+	const double dJ = ed.eJt - ed.eJp;
+	const bool bpbar = bec && (fabs(dJ) > eps);
+	const double pbar = (bpbar ? (mat.U(ed.eJt) - mat.U(ed.eJp))/dJ : 0.0);
 
 	for (int n = 0; n<nint; ++n)
 	{
 		double dv = ShapeGradient(el, n, G, m_alphaf)*gw[n];
+		double dvt = detJt(el, n)*gw[n];
 		Ve += detJ0(el, n)*gw[n];
 
 		const mat3d& J0i = el.m_J0i[n];
@@ -231,7 +246,38 @@ void FE3FieldElasticSolidDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
 		FEMaterialPoint& mp = *el.GetMaterialPoint(n);
 		FEElasticMaterialPoint& pt = *(mp.ExtractData<FEElasticMaterialPoint>());
 		const mat3ds& s = pt.m_s;
-		tens4ds C = Cp*ed.ep + mat.DevTangent(mp);
+
+		// With the energy-conserving correction the stress is s = s_dev + pbar I with fixed pbar
+		// handled below; the pressure then does not enter the material tangent.
+		tens4ds C = (bec ? mat.DevTangent(mp) : Cp*ed.ep + mat.DevTangent(mp));
+
+		// linearization of the deviatoric energy-conserving correction
+		FEEnergyConservingStress ec;
+		mat3d Ft, Fti;
+		mat3ds s0 = s;
+		if (bec)
+		{
+			mat3d Fp;
+			double Jt = defgrad(el, Ft, n);
+			defgradp(el, Fp, n);
+			Fti = Ft.inverse();
+
+			// uncorrected deviatoric stress at the intermediate configuration
+			s0 = mat.DevStress(mp);
+
+			// deviatoric strain energy and Kirchhoff stress at F_{n+1}
+			mat3d Ftmp = pt.m_F;
+			double Jtmp = pt.m_J;
+			pt.m_F = Ft;
+			pt.m_J = Jt;
+			double Wt = mat.DevStrainEnergyDensity(mp);
+			mat3ds Kt = mat.DevStress(mp)*Jt;
+			pt.m_F = Ftmp;
+			pt.m_J = Jtmp;
+
+			// previous deviatoric energy, as in UpdateElementStress (m_Wp is the total energy)
+			ec.Init(Fp, Ft, dt, pt.m_J, Wt, pt.m_Wp - mat.U(ed.eJp), s0, Kt, eps);
+		}
 
 		for (int i = 0; i<neln; ++i)
 		{
@@ -243,12 +289,28 @@ void FE3FieldElasticSolidDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
 		for (int j = 0; j<neln; ++j)
 			for (int k = 0; k<3; ++k)
 			{
-				mat3d A = oi.dF(e[k] & G0[j])*Fai;
+				mat3d dFt = e[k] & G0[j];
+				mat3d A = oi.dF(dFt)*Fai;
 				dV[3*j + k] += A.trace()*dv;
+				if (bec) dVt[3*j + k] += (dFt*Fti).trace()*dvt;
 				mat3ds dS = C.dot(A.sym());
+
+				// variation of the integrand s.gradN dv
+				mat3d T;
+				if (bec)
+				{
+					// total stress change at fixed pbar (local part)
+					mat3ds ds0 = FEConvectedStressChange(s0, A, dS);
+					mat3ds dsd = (ec.active() ? ec.derivative(dFt, A, ds0) : ds0);
+					T = FEForceIntegrandChange(dsd, s, A);
+				}
+				else
+				{
+					T = mat3d(dS) + A*mat3d(s);
+				}
 				for (int i = 0; i<neln; ++i)
 				{
-					vec3d f = (dS*G[i] + A*(s*G[i]))*dv;
+					vec3d f = (T*G[i])*dv;
 					ke[3*i  ][3*j + k] += f.x;
 					ke[3*i+1][3*j + k] += f.y;
 					ke[3*i+2][3*j + k] += f.z;
@@ -257,10 +319,27 @@ void FE3FieldElasticSolidDomain::ElementObjectiveStiffness3F(int iel, matrix& ke
 	}
 
 	// dilatational stiffness
-	double k = (mat.UJJ(ed.eJ) + ed.Lk*mat.hpp(ed.eJ))/Ve;
-	for (int i = 0; i<ndof; ++i)
-		for (int j = 0; j<ndof; ++j)
-			ke[i][j] += k*gradV[i]*dV[j];
+	if (bec)
+	{
+		// pbar = (U(eJt) - U(eJp))/(eJt - eJp), with eJ and eJt functions of the nodal dofs:
+		//   dpbar = [ U'(eJt) - pbar ]/dJ deJt,   deJt = dVt/Ve
+		// (pbar dJ = dU is the work of the pressure per unit reference volume, so there is no factor eJ)
+		if (bpbar)
+		{
+			double a = (mat.UJ(ed.eJt) - pbar)/dJ/Ve;
+			double b = 0.0;
+			for (int i = 0; i<ndof; ++i)
+				for (int j = 0; j<ndof; ++j)
+					ke[i][j] += gradV[i]*(a*dVt[j] + b*dV[j]);
+		}
+	}
+	else
+	{
+		double k = (mat.UJJ(ed.eJ) + ed.Lk*mat.hpp(ed.eJ))/Ve;
+		for (int i = 0; i<ndof; ++i)
+			for (int j = 0; j<ndof; ++j)
+				ke[i][j] += k*gradV[i]*dV[j];
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -668,13 +747,15 @@ void FE3FieldElasticSolidDomain::UpdateElementStress(int iel, const FETimeInfo& 
 			// store total strain energy density at current time
 			pt.m_Wt = Wt + eUt;
 
-			double Wp = pt.m_Wp;
+			// m_Wp is the total strain energy density at the previous time (deviatoric + volumetric);
+			// only its deviatoric part is compared to Wt here
+			double Wp = pt.m_Wp - eUp;
             mat3ds D = pt.RateOfDeformation();
             double D2 = D.dotdot(D);
             if (D2 > std::numeric_limits<double>::epsilon())
                 pt.m_s += D*(((Wt-Wp)/(dt*pt.m_J) - pt.m_s.dotdot(D))/D2);
             if (fabs(ed.eJt - ed.eJp) > std::numeric_limits<double>::epsilon())
-                pt.m_s += mat3dd((eUt-eUp)/(ed.eJ*(ed.eJt-ed.eJp)));
+                pt.m_s += mat3dd((eUt-eUp)/(ed.eJt-ed.eJp));
         }
         else
             pt.m_s += mat3dd(ed.ep);

@@ -531,6 +531,10 @@ void FEElasticEASShellDomain::StiffnessMatrix(FELinearSystem& LS)
         
         // calculate the element stiffness matrix
         ElementStiffness(iel, ke);
+        // Generalized-alpha: the element force is a function of the coordinates at the intermediate
+        // time x_a = alpha_f x_{n+1} + (1-alpha_f) x_n, so d(force)/d(u_{n+1}) = alpha_f d(force)/d(x_a).
+        // (this also scales the EAS condensation term, whose Kau block carries the same factor)
+        ke *= GetFEModel()->GetTime().alphaf;
         
         // get the element's LM vector
 		vector<int> lm;
@@ -993,7 +997,7 @@ void FEElasticEASShellDomain::UpdateEAS(vector<double>& ui)
             Dw(0,0) = (nj.m_ID[m_dofSU[0]] >=0) ? ui[nj.m_ID[m_dofSU[0]]] : 0;
             Dw(1,0) = (nj.m_ID[m_dofSU[1]] >=0) ? ui[nj.m_ID[m_dofSU[1]]] : 0;
             Dw(2,0) = (nj.m_ID[m_dofSU[2]] >=0) ? ui[nj.m_ID[m_dofSU[2]]] : 0;
-            dalpha += el.m_Kua[j].transpose()*Du + el.m_Kwa[j].transpose()*Dw;
+            dalpha += (el.m_Kua[j].transpose()*Du + el.m_Kwa[j].transpose()*Dw)*GetFEModel()->GetTime().alphaf;   // d(fa)/d(u_{n+1}) = alpha_f d(fa)/d(x_a)
         }
         dalpha = el.m_Kaai*dalpha;
         el.m_alpha = el.m_alphat + el.m_alphai - dalpha;
@@ -1030,7 +1034,7 @@ void FEElasticEASShellDomain::UpdateIncrementsEAS(vector<double>& ui, const bool
                 Dw(0,0) = (nj.m_ID[m_dofSU[0]] >=0) ? ui[nj.m_ID[m_dofSU[0]]] : 0;
                 Dw(1,0) = (nj.m_ID[m_dofSU[1]] >=0) ? ui[nj.m_ID[m_dofSU[1]]] : 0;
                 Dw(2,0) = (nj.m_ID[m_dofSU[2]] >=0) ? ui[nj.m_ID[m_dofSU[2]]] : 0;
-                dalpha += el.m_Kua[j].transpose()*Du + el.m_Kwa[j].transpose()*Dw;
+                dalpha += (el.m_Kua[j].transpose()*Du + el.m_Kwa[j].transpose()*Dw)*GetFEModel()->GetTime().alphaf;   // d(fa)/d(u_{n+1}) = alpha_f d(fa)/d(x_a)
             }
             dalpha = el.m_Kaai*dalpha;
             el.m_alphai -= dalpha;
@@ -1488,7 +1492,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         // Shear strains E13, E23
         // point A
         r = 0; s = -1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E13A = (gcov[0]*gcov[2] - Gcov[0]*Gcov[2])/2;
         vector<vec3d> hu13A(neln);
@@ -1506,7 +1510,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point B
         r = 1; s = 0; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E23B = (gcov[1]*gcov[2] - Gcov[1]*Gcov[2])/2;
         vector<vec3d> hu23B(neln);
@@ -1524,7 +1528,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point C
         r = 0; s = 1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E13C = (gcov[0]*gcov[2] - Gcov[0]*Gcov[2])/2;
         vector<vec3d> hu13C(neln);
@@ -1542,7 +1546,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point D
         r = -1; s = 0; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E23D = (gcov[1]*gcov[2] - Gcov[1]*Gcov[2])/2;
         vector<vec3d> hu23D(neln);
@@ -1561,7 +1565,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         // normal strain E33
         // point E
         r = -1; s = -1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E33E = (gcov[2]*gcov[2] - Gcov[2]*Gcov[2])/2;
         vector<vec3d> hu33E(neln);
@@ -1576,7 +1580,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point F
         r = 1; s = -1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E33F = (gcov[2]*gcov[2] - Gcov[2]*Gcov[2])/2;
         vector<vec3d> hu33F(neln);
@@ -1591,7 +1595,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point G
         r = 1; s = 1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E33G = (gcov[2]*gcov[2] - Gcov[2]*Gcov[2])/2;
         vector<vec3d> hu33G(neln);
@@ -1606,7 +1610,7 @@ void FEElasticEASShellDomain::CollocationStrainsANS(FEShellElementNew& el, vecto
         
         // point H
         r = -1; s = 1; t = 0;
-        CoBaseVectors(el, r, s, t, gcov, tp.alphaf);
+        CoBaseVectorsLinear(el, r, s, t, gcov, tp.alphaf);
         CoBaseVectors0(el, r, s, t, Gcov);
         double E33H = (gcov[2]*gcov[2] - Gcov[2]*Gcov[2])/2;
         vector<vec3d> hu33H(neln);
@@ -1710,9 +1714,20 @@ void FEElasticEASShellDomain::EvaluateEh(FEShellElementNew& el, const int n, con
     FEMaterialPoint& mp = *(el.GetMaterialPoint(n));
     FEElasticMaterialPoint& pt = *(mp.ExtractData<FEElasticMaterialPoint>());
     
-    E = pt.Strain();
-    
-    CoBaseVectors(el, n, gcov, tp.alphaf);
+    // Green-Lagrange strain from the coordinates at the intermediate time, x_a. (Do not use pt.Strain():
+    // the material point's F is the incrementally objective interpolation, which is not the F that the
+    // strain-displacement matrices below are the derivative of; mixing them breaks Newton convergence
+    // for alpha_f != 1. For alpha_f = 1 the two are identical.)
+    CoBaseVectorsLinear(el, n, gcov, tp.alphaf);
+    {
+        vec3d Gcov[3];
+        CoBaseVectors0(el, n, Gcov);
+        mat3d Em; Em.zero();
+        for (int a=0; a<3; ++a)
+            for (int b=0; b<3; ++b)
+                Em += (Gcnt[a] & Gcnt[b])*(0.5*(gcov[a]*gcov[b] - Gcov[a]*Gcov[b]));
+        E = Em.sym();
+    }
     double eta = el.gt(n);
     
     Mr = el.Hr(n);

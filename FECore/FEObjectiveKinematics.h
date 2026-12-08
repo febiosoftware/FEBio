@@ -193,3 +193,93 @@ inline mat3d FEMidpointVelocityGradientDerivative(const mat3d& Fp, const mat3d& 
 	mat3d L = (Ft - Fp)*Fmi*(1.0 / dt);
 	return (mat3d(mat3dd(1.0/dt)) - L*0.5)*dFt*Fmi;
 }
+
+//-----------------------------------------------------------------------------
+//! Total change of a Cauchy stress s under a perturbation A = dF_a.F_a^-1 of the
+//! intermediate configuration, given cA = c:sym(A) with c the spatial (Truesdell) tangent:
+//!     ds = c:sym(A) + A.s + s.A^T - tr(A) s
+inline mat3ds FEConvectedStressChange(const mat3ds& s, const mat3d& A, const mat3ds& cA)
+{
+	mat3d S(s);
+	return cA + (A*S + S*A.transpose()).sym() - s*A.trace();
+}
+
+//! Variation of the integrand s.grad(N) dv of the internal force, per unit dv, given the
+//! total change ds of the stress and the stress s itself (grad N and dv change with A):
+//!     d(s.gradN dv) = [ ds - s.A^T + tr(A) s ].gradN dv
+//! For ds = c:sym(A) + A.s + s.A^T - tr(A) s this is [ c:sym(A) + A.s ].gradN dv.
+inline mat3d FEForceIntegrandChange(const mat3ds& ds, const mat3ds& s, const mat3d& A)
+{
+	return mat3d(ds) - mat3d(s)*A.transpose() + mat3d(s)*A.trace();
+}
+
+//-----------------------------------------------------------------------------
+//! Linearization of the energy-conserving stress correction used at alpha_f = 1/2.
+//!
+//! The update adds to the stress s0 evaluated at the intermediate configuration the term
+//!     s = s0 + g D,   g = (q - s0:D)/(D:D),   q = (W_{n+1} - W_n)/(dt J_a),
+//! with D the rate of deformation of the midpoint velocity gradient, so that s:D = q (the
+//! stress power equals the change in strain energy over the step). For a perturbation dF
+//! of F_{n+1}, with A = dF_a.F_a^-1 the induced perturbation of the intermediate
+//! configuration and ds0 the corresponding change of s0, the change of s is
+//!     ds = ds0 - D (ds0:D)/(D:D) + [dq - s0:dD - 2 g D:dD]/(D:D) D + g dD,
+//!     dq = Kt:(dF.F_{n+1}^-1)/(dt J_a) - q tr(A),
+//! where Kt = J_{n+1} sigma(F_{n+1}) is the Kirchhoff stress of the hyperelastic energy W
+//! evaluated at F_{n+1} (so that dW = Kt:(dF.F_{n+1}^-1)).
+class FEEnergyConservingStress
+{
+public:
+	FEEnergyConservingStress() : m_active(false), m_dt(1.0), m_Ja(1.0), m_q(0), m_g(0), m_D2(0) {}
+
+	//! Initialize. Fp, Ft: deformation gradients at t_n and t_{n+1}; Ja: det of the intermediate
+	//! deformation gradient; Wt, Wp: strain energy density at t_{n+1}, t_n; s0: stress at the
+	//! intermediate configuration before correction; Kt: Kirchhoff stress at F_{n+1}.
+	//! eps is the threshold on D:D below which the update does not apply the correction.
+	void Init(const mat3d& Fp, const mat3d& Ft, double dt, double Ja,
+	          double Wt, double Wp, const mat3ds& s0, const mat3ds& Kt, double eps)
+	{
+		m_Fp = Fp; m_Ft = Ft; m_dt = dt; m_Ja = Ja; m_s0 = s0; m_Kt = Kt;
+		m_Fti = Ft.inverse();
+		m_D = FEMidpointVelocityGradient(Fp, Ft, dt).sym();
+		m_D2 = m_D.dotdot(m_D);
+		m_active = (m_D2 > eps);
+		m_q = (Wt - Wp)/(dt*Ja);
+		m_g = (m_active ? (m_q - s0.dotdot(m_D))/m_D2 : 0.0);
+	}
+
+	//! true if the correction is applied (D:D above threshold)
+	bool active() const { return m_active; }
+
+	//! the corrected stress
+	mat3ds stress() const { return (m_active ? m_s0 + m_D*m_g : m_s0); }
+
+	//! rate of deformation
+	const mat3ds& D() const { return m_D; }
+
+	//! response of the corrected stress to a change ds0 of the uncorrected stress alone
+	mat3ds respond(const mat3ds& ds0) const
+	{
+		if (!m_active) return ds0;
+		return ds0 - m_D*(ds0.dotdot(m_D)/m_D2);
+	}
+
+	//! change of the corrected stress for a perturbation dFt of F_{n+1}.
+	//! A = dF_a.F_a^-1 (intermediate configuration), ds0 = total change of the uncorrected
+	//! stress s0 at the integration point, including the convective terms
+	//! (see FEConvectedStressChange); do not pass c:sym(A) alone.
+	mat3ds derivative(const mat3d& dFt, const mat3d& A, const mat3ds& ds0) const
+	{
+		if (!m_active) return ds0;
+		mat3ds dD = FEMidpointVelocityGradientDerivative(m_Fp, m_Ft, m_dt, dFt).sym();
+		double dW = m_Kt.dotdot((dFt*m_Fti).sym());
+		double dq = dW/(m_dt*m_Ja) - m_q*A.trace();
+		double dg = (dq - m_s0.dotdot(dD) - 2.0*m_g*m_D.dotdot(dD))/m_D2;
+		return respond(ds0) + m_D*dg + dD*m_g;
+	}
+
+private:
+	bool	m_active;
+	double	m_dt, m_Ja, m_q, m_g, m_D2;
+	mat3d	m_Fp, m_Ft, m_Fti;
+	mat3ds	m_s0, m_Kt, m_D;
+};

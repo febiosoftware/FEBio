@@ -100,6 +100,10 @@ public:
     
     //! calculates covariant basis vectors at an integration point at intermediate time
     void CoBaseVectors(FEShellElement& el, int n, vec3d g[3], const double alpha);
+
+    //! covariant basis vectors of the linearly interpolated configuration x_a = alpha x_t + (1-alpha) x_p
+    void CoBaseVectorsLinear(FEShellElement& el, int n, vec3d g[3], const double alpha);
+    void CoBaseVectorsLinear(FEShellElement& el, double r, double s, double t, vec3d g[3], const double alpha);
     
     //! calculates contravariant basis vectors at an integration point
     void ContraBaseVectors(FEShellElement& el, int n, vec3d g[3]);

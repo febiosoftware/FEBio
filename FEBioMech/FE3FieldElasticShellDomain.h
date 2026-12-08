@@ -42,6 +42,8 @@ protected:
         double    eJ;        // average element jacobian
         double    ep;        // average pressure
         double    Lk;        // Lagrangian multiplier
+        double    eJp;       // average element jacobian at the previous time (mid-point energy-conserving scheme)
+        double    eJa;       // average element jacobian at the intermediate time
 
 		void Serialize(DumpStream& ar);
     };
@@ -58,6 +60,9 @@ public:
     
     //! Reset data
     void Reset() override;
+
+    //! store the previous-time element dilatation
+    void PreSolveUpdate(const FETimeInfo& timeInfo) override;
     
     //! augmentation
     bool Augment(int naug) override;
