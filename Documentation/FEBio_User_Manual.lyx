@@ -65907,7 +65907,10 @@ are material coefficients and
 \end_inset
 
  ranges from 1 to 6.
- Any material parameters that are not specified by the user are assumed to be zero.
+ The c[n] material parameters that are not specified by the user are assumed to be zero.
+ The m[n] material parameters that are not specified are initialized to 1.
+ Also,
+ all m[n] parameters must be non-zero.
 \end_layout
 
 \begin_layout Standard
