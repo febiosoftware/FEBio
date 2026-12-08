@@ -25,6 +25,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
 #include "stdafx.h"
 #include "FEMassDamping.h"
+#include <FECore/FEModel.h>
 #include <FEBioMech/FEElasticMaterialPoint.h>
 
 BEGIN_FECORE_CLASS(FEMassDamping, FEBodyForce)
@@ -54,5 +55,8 @@ double FEMassDamping::divforce(FEMaterialPoint& mp)
 mat3d FEMassDamping::stiffness(FEMaterialPoint& pt)
 {
 	double dt = CurrentTimeIncrement();
-	return mat3dd(-m_C / dt);
+	FETimeInfo ti = GetFEModel()->GetTime();
+	double gamma = ti.gamma;
+	double beta = ti.beta;
+	return mat3dd(-gamma* m_C / (beta*dt));
 }

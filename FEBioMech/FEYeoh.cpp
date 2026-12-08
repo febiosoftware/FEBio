@@ -107,7 +107,7 @@ tens4ds FEYeoh::DevTangent(FEMaterialPoint& mp)
     
 	tens4ds BxB = dyad1s(B);
 
-	tens4ds C = BxB*(csum*2.0/J);
+	tens4ds C = BxB*(csum*4.0/J);
 
     C += - 1./3.*(ddots(C,IxI) - IxI*(C.tr()/3.))
     + 2./3.*((I4-IxI/3.)*sd.tr()-dyad1s(sd.dev(),I));

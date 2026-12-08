@@ -47,10 +47,15 @@ public:
 	MKL_INT sym = MKL_DSS_SYMMETRIC;
 
 	int msglvl = 0;
+	int precision = 0; // 0 = double precision (default), 1 = single precision
+	std::vector<float> Af; // single precision values for A (only allocated if needed)
+	std::vector<float> xf; // single precision values for x (only allocated if needed)
+	std::vector<float> bf; // single precision values for b (only allocated if needed)
 };
 
 BEGIN_FECORE_CLASS(MKLDSSolver, LinearSolver)
 	ADD_PARAMETER(m->msglvl, "msglvl");
+	ADD_PARAMETER(m->precision, "precision")->setEnums("double\0single\0");
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------
@@ -100,6 +105,8 @@ bool MKLDSSolver::PreProcess()
 	if (m->handle == nullptr)
 	{
 		m->opt = MKL_DSS_DEFAULTS;
+		if (m->precision == 1) m->opt |= MKL_DSS_SINGLE_PRECISION;
+
 		MKL_INT error = dss_create(m->handle, m->opt);
 		if (error != MKL_DSS_SUCCESS) return false;
 	}
@@ -140,8 +147,20 @@ bool MKLDSSolver::Factor()
 	SparseMatrix& A = *m->A;
 //	MKL_INT type = MKL_DSS_POSITIVE_DEFINITE;
 	MKL_INT type = MKL_DSS_INDEFINITE;
-	MKL_INT error = dss_factor_real(m->handle, type, A.Values());
-	if (error != MKL_DSS_SUCCESS) return false;
+	if (m->precision == 1)
+	{
+		// convert A to single precision
+		m->Af.resize(A.NonZeroes());
+		const double* Ad = A.Values();
+		for (size_t i = 0; i < m->Af.size(); ++i) m->Af[i] = static_cast<float>(Ad[i]);
+		MKL_INT error = dss_factor_real(m->handle, type, m->Af.data());
+		if (error != MKL_DSS_SUCCESS) return false;
+	}
+	else
+	{
+		MKL_INT error = dss_factor_real(m->handle, type, A.Values());
+		if (error != MKL_DSS_SUCCESS) return false;
+	}
 
 	return true;
 }
@@ -154,8 +173,24 @@ bool MKLDSSolver::BackSolve(double* x, double* b)
 
 	int nRhs = 1;
 	m->opt = MKL_DSS_DEFAULTS;
-	MKL_INT error = dss_solve_real(m->handle, m->opt, b, nRhs, x);
-	if (error != MKL_DSS_SUCCESS) return false;
+
+	if (m->precision == 1)
+	{
+		// convert b to single precision
+		m->bf.resize(m->A->Rows());
+		for (size_t i = 0; i < m->bf.size(); ++i) m->bf[i] = static_cast<float>(b[i]);
+		// solve for x in single precision
+		m->xf.resize(m->A->Rows());
+		MKL_INT error = dss_solve_real(m->handle, m->opt, m->bf.data(), nRhs, m->xf.data());
+		if (error != MKL_DSS_SUCCESS) return false;
+		// convert x back to double precision
+		for (size_t i = 0; i < m->xf.size(); ++i) x[i] = static_cast<double>(m->xf[i]);
+	}
+	else
+	{
+		MKL_INT error = dss_solve_real(m->handle, m->opt, b, nRhs, x);
+		if (error != MKL_DSS_SUCCESS) return false;
+	}
 
 	// update stats
 	UpdateStats(1);
@@ -182,10 +217,12 @@ public:
     CompactMatrix* A = nullptr;
     
     int msglvl = 0;
+	int precision = 0; // 0 = double precision (default), 1 = single precision
 };
 
 BEGIN_FECORE_CLASS(MKLDSSolver, LinearSolver)
 ADD_PARAMETER(m->msglvl, "msglvl");
+ADD_PARAMETER(m->precision, "precision");
 END_FECORE_CLASS();
 
 MKLDSSolver::MKLDSSolver(FEModel* fem) : LinearSolver(fem), m(new MKLDSSolver::Imp) {}

@@ -88,12 +88,13 @@ double ad::Evaluate(std::function<ad::number(ad::mat3ds& C)> W, const ::mat3ds& 
 		::mat3ds Si = S(dC).partials();
 		dC[n].dr = 0;
 
-		D[0][i] = Si.xx();
-		D[1][i] = Si.yy();
-		D[2][i] = Si.zz();
-		D[3][i] = 0.5 * Si.xy();
-		D[4][i] = 0.5 * Si.yz();
-		D[5][i] = 0.5 * Si.xz();
+		double scale = (i < 3 ? 1.0 : 0.5);
+		D[0][i] = scale * Si.xx();
+		D[1][i] = scale * Si.yy();
+		D[2][i] = scale * Si.zz();
+		D[3][i] = scale * Si.xy();
+		D[4][i] = scale * Si.yz();
+		D[5][i] = scale * Si.xz();
 	}
 
 	return tens4ds(D);

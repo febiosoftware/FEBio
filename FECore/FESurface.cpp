@@ -335,6 +335,8 @@ bool FESurface::Init()
 			pt->dxr = dxr;
 			pt->dxs = dxs;
 
+			pt->m_J0 = jac0(el, n);
+
 			// initialize the other material point data
 			pt->Init();
 		}

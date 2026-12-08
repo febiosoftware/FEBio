@@ -461,16 +461,18 @@ void FEElasticEASShellDomain::ElementBodyForceStiffness(FEBodyForce& BF, FEShell
     mat3d K;
     
     double Mu[FEElement::MAX_NODES], Md[FEElement::MAX_NODES];
+
+	double alpha_f = GetFEModel()->GetTime().alphaf;
     
     // loop over integration points
     int nint = el.GaussPoints();
     for (int n=0; n<nint; ++n)
     {
         FEMaterialPoint& mp = *el.GetMaterialPoint(n);
-        detJ = detJ0(el, n)*gw[n];
+        detJ = detJ0(el, n)*gw[n] * alpha_f;
 		double dens = m_pMat->Density(mp);
         // get the stiffness
-        K = BF.stiffness(mp)*dens*detJ;
+        K = -BF.stiffness(mp)*dens*detJ;
         
         M = el.H(n);
         

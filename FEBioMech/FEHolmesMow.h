@@ -39,9 +39,6 @@ public:
 	double	m_E;	//!< Young's modulus
 	double	m_v;	//!< Poisson's ratio
 	double	m_b;	//!< Exponential stiffening coefficient
-	double	lam;	//!< first Lame coefficient
-	double	mu;		//!< second Lame coefficient
-	double	Ha;		//!< aggregate modulus
 		
 public:
 	//! calculate stress at material point
@@ -53,9 +50,6 @@ public:
 	//! calculate strain energy density at material point
 	virtual double StrainEnergyDensity(FEMaterialPoint& pt) override;
     
-	//! data initialization and checking
-	bool Validate() override;
-		
 	// declare the parameter list
 	DECLARE_FECORE_CLASS();
 };

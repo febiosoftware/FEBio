@@ -28,27 +28,15 @@ SOFTWARE.*/
 
 #include "stdafx.h"
 #include "FEHolmesMow.h"
+#include <cmath>
 
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEHolmesMow, FEElasticMaterial)
 	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E")->setUnits(UNIT_PRESSURE)->setLongName("Young's modulus");
-	ADD_PARAMETER(m_v, FE_RANGE_RIGHT_OPEN(-1.0, 0.5), "v")->setLongName("Poisson's ratio");
+	ADD_PARAMETER(m_v, FE_RANGE_OPEN(-1.0, 0.5), "v")->setLongName("Poisson's ratio");
 	ADD_PARAMETER(m_b, FE_RANGE_GREATER_OR_EQUAL(0.0), "beta")->setLongName("power exponent");
 END_FECORE_CLASS();
-
-//-----------------------------------------------------------------------------
-bool FEHolmesMow::Validate()
-{
-	if (FEElasticMaterial::Validate() == false) return false;
-	
-	// Lame coefficients
-	lam = m_v*m_E/((1+m_v)*(1-2*m_v));
-	mu  = 0.5*m_E/(1+m_v);
-	Ha = lam + 2*mu;	
-
-	return true;
-}
 
 //-----------------------------------------------------------------------------
 mat3ds FEHolmesMow::Stress(FEMaterialPoint& mp)
@@ -67,6 +55,11 @@ mat3ds FEHolmesMow::Stress(FEMaterialPoint& mp)
 	double I1 = b.tr();
 	double I2 = (I1*I1 - b2.tr())/2.;
 	double I3 = b.det();
+
+	// Lame coefficients
+	double lam = m_v * m_E / ((1 + m_v) * (1 - 2 * m_v));
+	double mu = 0.5 * m_E / (1 + m_v);
+	double Ha = lam + 2 * mu;
 
 	// Exponential term
 	double eQ = exp(m_b*((2*mu-lam)*(I1-3) + lam*(I2-3))/Ha)/pow(I3,m_b);
@@ -94,6 +87,11 @@ tens4ds FEHolmesMow::Tangent(FEMaterialPoint& mp)
 	double I1 = b.tr();
 	double I2 = (I1*I1 - b2.tr())*0.5;
 	double I3 = b.det();
+
+	// Lame coefficients
+	double lam = m_v * m_E / ((1 + m_v) * (1 - 2 * m_v));
+	double mu = 0.5 * m_E / (1 + m_v);
+	double Ha = lam + 2 * mu;
 	
 	// Exponential term
 	double eQ = exp(m_b*((2*mu-lam)*(I1-3) + lam*(I2-3))/Ha)/pow(I3,m_b);
@@ -121,12 +119,17 @@ double FEHolmesMow::StrainEnergyDensity(FEMaterialPoint& mp)
 	double I1 = b.tr();
 	double I2 = (I1*I1 - b2.tr())/2.;
 	double I3 = b.det();
-    
+
+	// Lame coefficients
+	double lam = m_v * m_E / ((1 + m_v) * (1 - 2 * m_v));
+	double mu = 0.5 * m_E / (1 + m_v);
+	double Ha = lam + 2 * mu;
+
 	// Exponential term
-	double eQ = exp(m_b*((2*mu-lam)*(I1-3) + lam*(I2-3))/Ha)/pow(I3,m_b);
+	double A = ((2 * mu - lam) * (I1 - 3) + lam * (I2 - 3)) - Ha * log(I3);
+	double Q = m_b*A/Ha;
 	
 	// calculate strain energy density
-	double sed = Ha/(4*m_b)*(eQ - 1);
-	
-	return sed;
+	if (m_b == 0) return 0.25 * A;
+	else return Ha/(4*m_b)*(std::expm1(Q));
 }

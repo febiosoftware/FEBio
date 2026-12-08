@@ -29,6 +29,7 @@ SOFTWARE.*/
 #include <FECore/FEGlobalMatrix.h>
 #include <FECore/FELinearSystem.h>
 #include <FECore/FEBox.h>
+#include <FECore/log.h>
 #include <stdexcept>
 
 void FEE2SCPSurface::Update()
@@ -369,6 +370,11 @@ bool FEEdgeToSurfaceContactPotential::Init()
 {
 	if (FESurfaceConstraint::Init() == false) return false;
 
+	if (m_wtol != 0.0)
+	{
+		feLogWarning("nonzero wtol is not supported for edge-to-surface contact. This parameter will be ignored.");
+	}
+
 	for (int i = 0; i < m_edge.Elements(); ++i)
 	{
 		FELineElement& el = m_edge.Element(i);
@@ -376,11 +382,14 @@ bool FEEdgeToSurfaceContactPotential::Init()
 		vec3d r0[FEElement::MAX_NODES];
 		m_edge.GetReferenceNodalCoordinates(el, r0);
 
+		double J = (r0[1] - r0[0]).Length() / 2.0;
+
 		int nint = el.GaussPoints();
 		for (int n = 0; n < nint; ++n)
 		{
 			FEMaterialPoint& mp = *el.GetMaterialPoint(n);
 			mp.m_r0 = el.Evaluate(r0, n);
+			mp.m_J0 = J;
 		}
 	}
 
@@ -466,7 +475,7 @@ void FEEdgeToSurfaceContactPotential::Update()
 							{
 								double L12 = (R2 - R1).norm2();
 								double l12 = r12.unit();
-								if (L12 >= m_Rmin)
+								if (L12 >= m_Rmin*m_Rmin)
 								{
 									// we found one, so insert it to the list of active elements
 									activeElems.insert(el2);
@@ -487,6 +496,34 @@ void FEEdgeToSurfaceContactPotential::Update()
 							}
 						}
 					}
+				}
+			}
+		}
+	}
+
+	// check for any zero gaps in the active element list and throw if any are found.
+	for (int i = 0; i < m_edge.Elements(); ++i)
+	{
+		FELineElement& el1 = m_edge.Element(i);
+		set<FESurfaceElement*>& activeElems = m_activeElements[i];
+		for (FESurfaceElement* el2 : activeElems)
+		{
+			for (int n = 0; n < el1.GaussPoints(); ++n)
+			{
+				FEE2SCPPoint& mp1 = static_cast<FEE2SCPPoint&>(*el1.GetMaterialPoint(n));
+				vec3d r1 = mp1.m_rt;
+
+				for (int m = 0; m < el2->GaussPoints(); ++m)
+				{
+					FESurfaceMaterialPoint& mp2 = static_cast<FESurfaceMaterialPoint&>(*el2->GetMaterialPoint(m));
+
+					// get the position of the integration point
+					vec3d r2 = mp2.m_rt;
+
+					// get the normalized direction vector
+					vec3d e12 = r1 - r2;
+					double r12 = e12.unit();
+					if (r12 == 0.0) throw NegativeJacobianDetected();
 				}
 			}
 		}
@@ -642,14 +679,14 @@ void FEEdgeToSurfaceContactPotential::ElementForce(FELineElement& el1, FESurface
 	{
 		const double* H1 = el1.H(n);
 		FEE2SCPPoint& mp1 = static_cast<FEE2SCPPoint&>(*el1.GetMaterialPoint(n));
-		double Jw1 = mp1.m_Jt*w1[n];
+		double Jw1 = mp1.m_J0*w1[n];
 		vec3d r1 = mp1.m_rt;
 
 		for (int m = 0; m < el2.GaussPoints(); ++m)
 		{
 			const double* H2 = el2.H(m);
 			FESurfaceMaterialPoint& mp2 = static_cast<FESurfaceMaterialPoint&>(*el2.GetMaterialPoint(m));
-			double Jw2 = mp2.m_Jt*w2[m];
+			double Jw2 = mp2.m_J0*w2[m];
 
 			double Jw12 = Jw1 * Jw2;
 
@@ -667,7 +704,7 @@ void FEEdgeToSurfaceContactPotential::ElementForce(FELineElement& el1, FESurface
 			if (df != 0.0)
 			{
 				vec3d F = e12 * df;
-				mp1.m_tc += F * Jw2;
+				mp1.m_tc += F * Jw2 * (mp1.m_J0 / mp1.m_Jt);
 
 				for (int a = 0; a < na; ++a)
 				{
@@ -748,7 +785,7 @@ void FEEdgeToSurfaceContactPotential::ElementStiffness(FELineElement& el1, FESur
 	{
 		const double* H1 = el1.H(n);
 		FEE2SCPPoint& mp1 = static_cast<FEE2SCPPoint&>(*el1.GetMaterialPoint(n));
-		double Jw1 = mp1.m_Jt*w1[n];
+		double Jw1 = mp1.m_J0*w1[n];
 
 		vec3d r1 = mp1.m_rt;
 
@@ -756,7 +793,7 @@ void FEEdgeToSurfaceContactPotential::ElementStiffness(FELineElement& el1, FESur
 		{
 			const double* H2 = el2.H(m);
 			FESurfaceMaterialPoint& mp2 = static_cast<FESurfaceMaterialPoint&>(*el2.GetMaterialPoint(m));
-			double Jw2 = mp2.m_Jt*w2[m];
+			double Jw2 = mp2.m_J0*w2[m];
 
 			vec3d r2 = mp2.m_rt;
 

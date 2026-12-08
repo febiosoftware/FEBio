@@ -29,6 +29,8 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEArrudaBoyce.h"
 
+const double FEArrudaBoyce::a[5] = { 0.5, 1.0 / 20.0, 11.0 / 1050.0, 19.0 / 7000.0, 519.0 / 673750.0 };
+
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEArrudaBoyce, FEUncoupledMaterial)
@@ -46,8 +48,6 @@ FEArrudaBoyce::FEArrudaBoyce(FEModel* pfem) : FEUncoupledMaterial(pfem)
 mat3ds FEArrudaBoyce::DevStress(FEMaterialPoint& mp)
 {
 	FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
-
-	const double a[] = {0.5, 0.1, 11.0/350.0, 19.0/1750.0, 519.0/134750.0};
 
 	// deformation gradient
 	double J = pt.m_J;
@@ -74,8 +74,6 @@ mat3ds FEArrudaBoyce::DevStress(FEMaterialPoint& mp)
 tens4ds FEArrudaBoyce::DevTangent(FEMaterialPoint& mp)
 {
 	FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
-
-	const double a[] = {0.5, 0.1, 11.0/350.0, 19.0/1750.0, 519.0/134750.0};
 
 	// deformation gradient
 	double J = pt.m_J;
@@ -128,8 +126,6 @@ tens4ds FEArrudaBoyce::DevTangent(FEMaterialPoint& mp)
 double FEArrudaBoyce::DevStrainEnergyDensity(FEMaterialPoint& mp)
 {
 	FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
-    
-	const double a[] = {0.5, 0.1, 11.0/350.0, 19.0/1750.0, 519.0/134750.0};
     
 	// left Cauchy-Green tensor and its square
 	mat3ds B = pt.DevLeftCauchyGreen();
