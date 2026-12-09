@@ -564,7 +564,7 @@ void FEBioMeshDataSection3::ParseModelParameter(XMLTag& tag, FEParamValue param)
 	{
 		FESurfaceLoad* psl = dynamic_cast<FESurfaceLoad*>(pc);
 
-		FESurface* set = &psl->GetSurface();
+		FESurface* set = psl->GetSurface();
 
 		// create a new domain map
 		FESurfaceMap* map = new FESurfaceMap(dataType);

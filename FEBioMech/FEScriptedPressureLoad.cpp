@@ -47,7 +47,7 @@ void FEScriptedPressureLoad::LoadVector(FEGlobalVector& R)
 	double t = GetTimeInfo().currentTime;
 
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadVector(R, m_dof, false, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 
 		vec3d normal = (pt.dxr ^ pt.dxs).normalized();
@@ -77,7 +77,7 @@ void FEScriptedPressureLoad::StiffnessMatrix(FELinearSystem& LS)
 	double t = GetTimeInfo().currentTime;
 
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadStiffness(LS, m_dof, m_dof, [&](FESurfaceMaterialPoint& mp, const FESurfaceDofShape& dof_a, const FESurfaceDofShape& dof_b, matrix& Kab) {
 
 		vec3d normal = (mp.dxr ^ mp.dxs).normalized();

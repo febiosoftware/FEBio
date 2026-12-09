@@ -53,7 +53,7 @@ void FEPressureStabilization::SetSurface(FESurface* ps)
 //-----------------------------------------------------------------------------
 bool FEPressureStabilization::Init()
 {
-    FESurface& ps = GetSurface();
+    FESurface& ps = *GetSurface();
     ps.Init();
     
     return true;
@@ -62,7 +62,7 @@ bool FEPressureStabilization::Init()
 //-----------------------------------------------------------------------------
 void FEPressureStabilization::Activate()
 {
-    FESurface& ps = GetSurface();
+    FESurface& ps = *GetSurface();
     
     // get the mesh
     FEMesh& m = GetFEModel()->GetMesh();

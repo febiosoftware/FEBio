@@ -84,7 +84,7 @@ bool FEFluidVelocity::Init()
 //! Activate the degrees of freedom for this BC
 void FEFluidVelocity::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -103,7 +103,7 @@ void FEFluidVelocity::Activate()
 void FEFluidVelocity::Update()
 {
     // evaluate nodal velocities from boundary cards
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     vector<vec3d> VN(ps->Nodes(), vec3d(0, 0, 0));
     vector<int> nf(ps->Nodes(), 0);
 

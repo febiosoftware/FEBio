@@ -68,7 +68,7 @@ bool FESoluteBackflowStabilization::Init()
     m_dof.AddDofs(m_dofW);
 	m_dof.AddVariable(FEBioFluidSolutes::GetVariableName(FEBioFluidSolutes::FLUID_CONCENTRATION));
 
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     ps->UpdateNodeNormals();
     
     return FESurfaceLoad::Init();
@@ -78,7 +78,7 @@ bool FESoluteBackflowStabilization::Init()
 //! Activate the degrees of freedom for this BC
 void FESoluteBackflowStabilization::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     int dofc = m_dofC + m_isol - 1;
     
@@ -109,7 +109,7 @@ void FESoluteBackflowStabilization::Update()
     }
     
     // prescribe solute backflow constraint at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     int dofc = m_dofC + m_isol - 1;
     
@@ -130,7 +130,7 @@ void FESoluteBackflowStabilization::MarkBackFlow()
     const FETimeInfo& tp = GetTimeInfo();
     
     // Mark all nodes on this surface to have open concentration DOF
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     int dofc = m_dofC + m_isol - 1;
     for (int i=0; i<ps->Nodes(); ++i)
     {

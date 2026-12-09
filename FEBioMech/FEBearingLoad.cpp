@@ -78,7 +78,7 @@ bool FEBearingLoad::Init()
     
     std::vector<vec3d> pc;
     
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     FENodeList nl = surf.GetNodeList();
     FEMesh* mesh = surf.GetMesh();
@@ -192,7 +192,7 @@ bool FEBearingLoad::Init()
 void FEBearingLoad::Update()
 {
     if (m_blinear == false) {
-        FESurface& surf = GetSurface();
+        FESurface& surf = *GetSurface();
         surf.SetShellBottom(m_bshellb);
         int m = m_pc->MaxNodes();
 
@@ -275,7 +275,7 @@ double FEBearingLoad::ScalarLoad(FESurfaceMaterialPoint& mp)
 //-----------------------------------------------------------------------------
 void FEBearingLoad::LoadVector(FEGlobalVector& R)
 {
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     
     // evaluate the integral
@@ -305,7 +305,7 @@ void FEBearingLoad::StiffnessMatrix(FELinearSystem& LS)
     // Don't calculate stiffness for a linear load
     if (m_blinear) return;
     
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     
     // evaluate the integral

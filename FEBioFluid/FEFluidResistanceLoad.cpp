@@ -93,7 +93,7 @@ void FEFluidResistanceLoad::Serialize(DumpStream& ar)
 //! Activate the degrees of freedom for this BC
 void FEFluidResistanceLoad::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -121,7 +121,7 @@ void FEFluidResistanceLoad::Update()
     assert(good);
     
     // prescribe this dilatation at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
 
     for (int i=0; i<ps->Nodes(); ++i)
     {

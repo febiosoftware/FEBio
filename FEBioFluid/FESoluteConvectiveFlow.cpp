@@ -65,7 +65,7 @@ bool FESoluteConvectiveFlow::Init()
     m_octree = new FEOctreeSearch(&mesh);
     m_octree->Init();
     
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     m_np = new FENormalProjection(*ps);
     m_np->SetTolerance(0.01);
     m_np->SetSearchRadius(1.0);

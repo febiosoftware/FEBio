@@ -61,7 +61,7 @@ void FETractionLoad::SetSurface(FESurface* ps)
 // initialization
 bool FETractionLoad::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.SetShellBottom(m_bshellb);
 
 	// get the degrees of freedom
@@ -83,7 +83,7 @@ bool FETractionLoad::Init()
 void FETractionLoad::LoadVector(FEGlobalVector& R)
 {
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	FETractionLoad* load = this;
 	surf.LoadVector(R, m_dof, m_blinear, [=](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 

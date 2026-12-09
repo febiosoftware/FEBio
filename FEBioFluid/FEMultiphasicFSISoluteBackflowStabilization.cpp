@@ -64,7 +64,7 @@ bool FEMultiphasicFSISoluteBackflowStabilization::Init()
     m_dof.AddDofs(m_dofW);
     m_dof.AddVariable(FEBioMultiphasicFSI::GetVariableName(FEBioMultiphasicFSI::FLUID_CONCENTRATION));
     
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     m_backflow.assign(ps->Nodes(), false);
     
     m_nnlist.Create(fem.GetMesh());
@@ -76,7 +76,7 @@ bool FEMultiphasicFSISoluteBackflowStabilization::Init()
 //! Activate the degrees of freedom for this BC
 void FEMultiphasicFSISoluteBackflowStabilization::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     int dofc = m_dofC + m_sol - 1;
     
@@ -95,7 +95,7 @@ void FEMultiphasicFSISoluteBackflowStabilization::Activate()
 void FEMultiphasicFSISoluteBackflowStabilization::Update()
 {
     // prescribe solute backflow constraint at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     int dofc = m_dofC + m_sol - 1;
 
@@ -181,7 +181,7 @@ void FEMultiphasicFSISoluteBackflowStabilization::Update()
 void FEMultiphasicFSISoluteBackflowStabilization::MarkBackFlow()
 {
     // Mark all nodes on this surface to have open concentration DOF
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     int dofc = m_dofC + m_sol - 1;
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -270,7 +270,7 @@ void FEMultiphasicFSISoluteBackflowStabilization::Serialize(DumpStream& ar)
 {
     FESurfaceLoad::Serialize(ar);
     if (ar.IsLoading()) {
-        m_backflow.assign(GetSurface().Nodes(), false);
+        m_backflow.assign(GetSurface()->Nodes(), false);
     }
     ar & m_backflow;
     if (ar.IsShallow()) return;

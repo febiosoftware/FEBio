@@ -47,7 +47,7 @@ void FEScriptedTractionLoad::LoadVector(FEGlobalVector& R)
 	double t = GetTimeInfo().currentTime;
 
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadVector(R, m_dof, false, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 
 		vec3d N = (pt.dxr ^ pt.dxs);
@@ -74,7 +74,7 @@ void FEScriptedTractionLoad::StiffnessMatrix(FELinearSystem& LS)
 	double t = GetTimeInfo().currentTime;
 
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadStiffness(LS, m_dof, m_dof, [&](FESurfaceMaterialPoint& mp, const FESurfaceDofShape& dof_a, const FESurfaceDofShape& dof_b, matrix& Kab) {
 
 		vec3d N = (mp.dxr ^ mp.dxs);

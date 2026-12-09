@@ -47,10 +47,10 @@ public:
 	//! Set the surface to apply the load to
 	virtual void SetSurface(FESurface* ps);
 
-	bool Init() override;
-
 	//! Get the surface
-	FESurface& GetSurface() { return *m_psurf; }
+	FESurface* GetSurface() { return m_psurf; }
+
+	bool Init() override;
 
 	void Serialize(DumpStream& ar) override;
 

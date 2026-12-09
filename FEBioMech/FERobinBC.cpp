@@ -89,7 +89,7 @@ void FERobinBC::SetSurface(FESurface* ps)
 //-----------------------------------------------------------------------------
 bool FERobinBC::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.SetShellBottom(m_bshellb);
 
 	m_dof.Clear();
@@ -180,7 +180,7 @@ int FERobinBC::PointIndex(FESurfaceMaterialPoint& pt)
 //-----------------------------------------------------------------------------
 void FERobinBC::EvalKinematics(FESurfaceElement& el, int n, Kinematics& k)
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	vec3d r0[FEElement::MAX_NODES], rt[FEElement::MAX_NODES], rp[FEElement::MAX_NODES];
 	surf.GetReferenceNodalCoordinates(el, r0);
 	surf.GetNodalCoordinates(el, rt);
@@ -208,7 +208,7 @@ void FERobinBC::EvalKinematics(FESurfaceElement& el, int n, Kinematics& k)
 //-----------------------------------------------------------------------------
 void FERobinBC::EvalAnchor(std::vector<vec3d>& y)
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	mat3d R = AnchorRotation();
 	y.resize(m_offset.back());
 	for (int i = 0; i < surf.Elements(); ++i)
@@ -229,7 +229,7 @@ void FERobinBC::EvalAnchor(std::vector<vec3d>& y)
 // is assumed to start at rest relative to the anchor (Zdot = Zddot = 0).
 void FERobinBC::InitCommitted()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	mat3d Ra = AnchorRotation();
 	mat3d RaT = Ra.transpose();
 	for (int i = 0; i < surf.Elements(); ++i)
@@ -358,7 +358,7 @@ void FERobinBC::LoadVector(FEGlobalVector& R)
 	mat3d Ra = AnchorRotation();
 	double alpha = (IsDynamic() ? tp.alphaf : 1.0);
 
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadVector(R, m_dof, false, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 
 		FESurfaceElement& el = *pt.SurfaceElement();
@@ -399,7 +399,7 @@ void FERobinBC::StiffnessMatrix(FELinearSystem& LS)
 	double alpha = (IsDynamic() ? tp.alphaf : 1.0);
 	double r = RateFactor();	// d(gdot)/d(x)
 
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadStiffness(LS, m_dof, m_dof, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, const FESurfaceDofShape& dof_b, matrix& kab) {
 
 		FESurfaceElement& el = *pt.SurfaceElement();

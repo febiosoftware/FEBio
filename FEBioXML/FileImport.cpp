@@ -818,7 +818,7 @@ bool FEFileSection::ReadParameter(XMLTag& tag, FEParameterList& pl, const char* 
 			if (dynamic_cast<FESurfaceLoad*>(pc))
 			{
 				FESurfaceLoad* psl = dynamic_cast<FESurfaceLoad*>(pc);
-				itemList = psl->GetSurface().GetFacetSet();
+				itemList = psl->GetSurface()->GetFacetSet();
 			}
 
 			p.SetItemList(itemList);
@@ -1024,7 +1024,7 @@ bool FEFileSection::ReadParameter(XMLTag& tag, FEParameterList& pl, const char* 
 						if (dynamic_cast<FESurfaceLoad*>(pc))
 						{
 							FESurfaceLoad* psl = dynamic_cast<FESurfaceLoad*>(pc);
-							itemList = psl->GetSurface().GetFacetSet();
+							itemList = psl->GetSurface()->GetFacetSet();
 						}
 						pi.SetItemList(itemList);
 

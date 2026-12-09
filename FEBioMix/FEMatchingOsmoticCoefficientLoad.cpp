@@ -59,7 +59,7 @@ bool FEMatchingOsmoticCoefficientLoad::Init()
 //! Activate the degrees of freedom for this BC
 void FEMatchingOsmoticCoefficientLoad::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
 
     FEModel* fem = GetFEModel();
 
@@ -88,7 +88,7 @@ void FEMatchingOsmoticCoefficientLoad::Activate()
 //! Evaluate and prescribe the ambient effective fluid pressure, using the multiphasic osmotic coefficient
 void FEMatchingOsmoticCoefficientLoad::Update()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
 
     FEModel* fem = GetFEModel();
 

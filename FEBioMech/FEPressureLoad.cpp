@@ -53,7 +53,7 @@ FEPressureLoad::FEPressureLoad(FEModel* pfem) : FESurfaceLoad(pfem)
 //-----------------------------------------------------------------------------
 bool FEPressureLoad::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.SetShellBottom(m_bshellb);
 
 	// get the degrees of freedom
@@ -75,7 +75,7 @@ bool FEPressureLoad::Init()
 void FEPressureLoad::LoadVector(FEGlobalVector& R)
 {
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadVector(R, m_dof, m_blinear, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 		
 		// evaluate pressure at this material point
@@ -103,7 +103,7 @@ void FEPressureLoad::StiffnessMatrix(FELinearSystem& LS)
 	if (m_blinear) return;
 
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadStiffness(LS, m_dof, m_dof, [&](FESurfaceMaterialPoint& mp, const FESurfaceDofShape& dof_a, const FESurfaceDofShape& dof_b, matrix& kab) {
 
 		// evaluate pressure at this material point

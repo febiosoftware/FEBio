@@ -66,7 +66,7 @@ FEFluidFSITraction::FEFluidFSITraction(FEModel* pfem) : FESurfaceLoad(pfem), m_d
 //! initialize
 bool FEFluidFSITraction::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
 	surf.SetInterfaceStatus(true);
 	if (FESurfaceLoad::Init() == false) return false;
@@ -81,7 +81,7 @@ bool FEFluidFSITraction::Init()
 
 void FEFluidFSITraction::Activate()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 
 	// get the list of fluid-FSI elements connected to this interface
 	FEModel* fem = GetFEModel();
@@ -199,7 +199,7 @@ void FEFluidFSITraction::LoadVector(FEGlobalVector& R)
 void FEFluidFSITraction::StiffnessMatrix(FELinearSystem& LS)
 {
 	FEModel* fem = GetFEModel();
-	FESurface* ps = &GetSurface();
+	FESurface* ps = GetSurface();
 
 	const FETimeInfo& tp = GetTimeInfo();
 

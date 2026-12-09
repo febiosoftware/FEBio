@@ -128,7 +128,7 @@ bool FEFluidNormalVelocity::Init()
 //! Activate the degrees of freedom for this BC
 void FEFluidNormalVelocity::Activate()
 {
-	FESurface& surface = GetSurface();
+	FESurface& surface = *GetSurface();
 
     // This is needed to reproduce the same behavior as feb3. 
     FESurfaceMap VC(FE_DOUBLE); 
@@ -265,7 +265,7 @@ void FEFluidNormalVelocity::Activate()
 void FEFluidNormalVelocity::Update()
 {
     // prescribe this velocity at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
 
     // The velocity map is read in as surface data with MULT format. 
     // However, we need to have (unique) values at the nodes
@@ -315,7 +315,7 @@ void FEFluidNormalVelocity::Update()
 //! Evaluate normal velocities by solving Poiseuille flow across the surface
 bool FEFluidNormalVelocity::SetParabolicVelocity()
 {
-	FEFacetSet* surf = GetSurface().GetFacetSet(); assert(surf);
+	FEFacetSet* surf = GetSurface()->GetFacetSet(); assert(surf);
 	if (surf == nullptr) return false;
 
 	FEParabolicMap gen(GetFEModel());
@@ -348,7 +348,7 @@ bool FEFluidNormalVelocity::SetParabolicVelocity()
 //! Evaluate and prescribe rim pressure
 bool FEFluidNormalVelocity::SetRimPressure()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     // evaluate dilatation everywhere but rim
     double es = 0;

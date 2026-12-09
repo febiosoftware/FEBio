@@ -72,7 +72,7 @@ bool FEFluidPressureLoad::Init()
 //! Activate the degrees of freedom for this BC
 void FEFluidPressureLoad::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -89,7 +89,7 @@ void FEFluidPressureLoad::Activate()
 void FEFluidPressureLoad::Update()
 {
     // prescribe this dilatation at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {

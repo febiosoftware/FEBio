@@ -59,7 +59,7 @@ bool FETemperatureBackFlowStabilization::Init()
     m_dof.AddDofs(m_dofW);
     m_dof.AddDof(m_dofT);
 
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
 
     m_nnlist.Create(fem.GetMesh());
 
@@ -70,7 +70,7 @@ bool FETemperatureBackFlowStabilization::Init()
 //! Activate the degrees of freedom for this BC
 void FETemperatureBackFlowStabilization::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -90,7 +90,7 @@ void FETemperatureBackFlowStabilization::Update()
     MarkBackFlow();
     
     // prescribe solute backflow constraint at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -155,7 +155,7 @@ void FETemperatureBackFlowStabilization::Update()
 void FETemperatureBackFlowStabilization::MarkBackFlow()
 {
     // Mark all nodes on this surface to have open concentration DOF
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     for (int i=0; i<ps->Nodes(); ++i)
     {
         FENode& node = ps->Node(i);

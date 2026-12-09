@@ -64,7 +64,7 @@ FEBiphasicFSITraction::FEBiphasicFSITraction(FEModel* pfem) : FESurfaceLoad(pfem
 //! initialize
 bool FEBiphasicFSITraction::Init()
 {
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     surf.SetInterfaceStatus(true);
     if (FESurfaceLoad::Init() == false) return false;
@@ -198,7 +198,7 @@ void FEBiphasicFSITraction::StiffnessMatrix(FELinearSystem& LS)
     const FETimeInfo& tp = GetTimeInfo();
 
     FEModel* fem = GetFEModel();
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     // build dof list
     // TODO: If surface is bottom of shell, we should take shell displacement dofs (i.e. m_dofSU).

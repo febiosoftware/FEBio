@@ -73,7 +73,7 @@ bool FESurfaceForceUniform::Init()
     if (FESurfaceLoad::Init() == false) return false;
     
     // evaluate uniform traction based on applied force
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     double area = 0;
     for (int i=0; i<surf.Elements(); ++i) {
@@ -88,7 +88,7 @@ bool FESurfaceForceUniform::Init()
 //-----------------------------------------------------------------------------
 void FESurfaceForceUniform::LoadVector(FEGlobalVector& R)
 {
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
     surf.SetShellBottom(m_bshellb);
     
     // evaluate the integral

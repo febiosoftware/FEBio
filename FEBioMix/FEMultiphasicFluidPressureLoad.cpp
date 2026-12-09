@@ -64,7 +64,7 @@ bool FEMultiphasicFluidPressureLoad::Init()
 //! Activate the degrees of freedom for this BC
 void FEMultiphasicFluidPressureLoad::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -79,7 +79,7 @@ void FEMultiphasicFluidPressureLoad::Activate()
 void FEMultiphasicFluidPressureLoad::Update()
 {
     // prescribe this pressure at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     int N = ps->Nodes();
     vector<double> posm(N,0);
     vector<int> nosm(N,0);

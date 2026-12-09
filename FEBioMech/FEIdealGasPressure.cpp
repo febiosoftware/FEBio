@@ -45,7 +45,7 @@ FEIdealGasPressure::FEIdealGasPressure(FEModel* pfem) : FESurfaceLoad(pfem)
 
 bool FEIdealGasPressure::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.SetShellBottom(m_bshellb);
 
 	// get the degrees of freedom
@@ -65,7 +65,7 @@ bool FEIdealGasPressure::Init()
 
 void FEIdealGasPressure::Activate()
 {
-	m_initialVolume = CalculateSurfaceVolume(GetSurface());
+	m_initialVolume = CalculateSurfaceVolume(*GetSurface());
 	m_currentVolume = m_initialVolume;
 	
 	m_currentPressure = m_initialPressure;
@@ -77,7 +77,7 @@ void FEIdealGasPressure::Activate()
 
 void FEIdealGasPressure::Update()
 {
-	m_currentVolume = CalculateSurfaceVolume(GetSurface());
+	m_currentVolume = CalculateSurfaceVolume(*GetSurface());
 	m_currentPressure = m_initialPressure * (m_initialVolume / m_currentVolume);
 
 	feLogDebug("volume: %lg, pressure: %lg\n", m_currentVolume, m_currentPressure);
@@ -88,7 +88,7 @@ void FEIdealGasPressure::Update()
 void FEIdealGasPressure::LoadVector(FEGlobalVector& R)
 {
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadVector(R, m_dof, false, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {
 
 		// evaluate pressure at this material point
@@ -112,7 +112,7 @@ void FEIdealGasPressure::LoadVector(FEGlobalVector& R)
 void FEIdealGasPressure::StiffnessMatrix(FELinearSystem& LS)
 {
 	// evaluate the integral
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
 	surf.LoadStiffness(LS, m_dof, m_dof, [&](FESurfaceMaterialPoint& mp, const FESurfaceDofShape& dof_a, const FESurfaceDofShape& dof_b, matrix& kab) {
 
 		// evaluate pressure at this material point

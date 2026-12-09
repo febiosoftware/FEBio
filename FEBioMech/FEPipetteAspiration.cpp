@@ -58,7 +58,7 @@ FEPipetteAspiration::FEPipetteAspiration(FEModel* pfem) : FESurfaceLoad(pfem)
 //-----------------------------------------------------------------------------
 bool FEPipetteAspiration::Init()
 {
-	FESurface& surf = GetSurface();
+	FESurface& surf = *GetSurface();
     // check if this surface is a contact surface (primary)
     FEModel& fem = *GetFEModel();
     if (fem.SurfacePairConstraints() > 0)

@@ -200,7 +200,7 @@ bool FEPlotParameter::SetFilter(const char* sz)
 			FESurfaceLoad* psl = dynamic_cast<FESurfaceLoad*>(pc);
 			SetRegionType(FE_REGION_SURFACE);
 			SetStorageFormat(FMT_REGION);
-			m_surf = psl->GetSurface().GetFacetSet();
+			m_surf = psl->GetSurface()->GetFacetSet();
 		}
 		else return false;
 	}
@@ -224,7 +224,7 @@ bool FEPlotParameter::SetFilter(const char* sz)
 			FESurfaceLoad* psl = dynamic_cast<FESurfaceLoad*>(pc);
 			SetRegionType(FE_REGION_SURFACE);
 			SetStorageFormat(FMT_REGION);
-			m_surf = psl->GetSurface().GetFacetSet();
+			m_surf = psl->GetSurface()->GetFacetSet();
 		}
 		else return false;
 

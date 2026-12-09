@@ -63,7 +63,7 @@ bool FEFluidNormalHeatFlux::Init()
 //! Calculate the residual for the prescribed normal velocity
 void FEFluidNormalHeatFlux::LoadVector(FEGlobalVector& R)
 {
-    FESurface& surf = GetSurface();
+    FESurface& surf = *GetSurface();
 
     // evaluate the integral
     surf.LoadVector(R, m_dof, false, [&](FESurfaceMaterialPoint& pt, const FESurfaceDofShape& dof_a, std::vector<double>& val) {

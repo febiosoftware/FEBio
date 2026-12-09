@@ -789,7 +789,7 @@ bool FEPlotScalarSurfaceLoad::Save(FESurface &surf, FEDataStream& a)
     for (int i = 0; i<nsl; ++i)
     {
         psl = dynamic_cast<FESurfaceLoad*>(fem->ModelLoad(i));
-        if (psl && (&psl->GetSurface() == &surf)) break;
+        if (psl && (psl->GetSurface() == &surf)) break;
     }
 
     if (psl == nullptr) return false;
@@ -5131,7 +5131,7 @@ bool FEPlotIdealGasPressure::Save(FESurface& surf, FEDataStream& a)
 	}
 	if (m_load == nullptr) return false;
 
-	if (m_load->GetSurface().GetFacetSet() == surf.GetFacetSet())
+	if (m_load->GetSurface()->GetFacetSet() == surf.GetFacetSet())
 	{
 		a << m_load->GetCurrentPressure();
 		return true;

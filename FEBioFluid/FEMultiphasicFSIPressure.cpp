@@ -57,7 +57,7 @@ bool FEMultiphasicFSIPressure::Init()
 //! Activate the degrees of freedom for this BC
 void FEMultiphasicFSIPressure::Activate()
 {
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     
     for (int i=0; i<ps->Nodes(); ++i)
     {
@@ -74,7 +74,7 @@ void FEMultiphasicFSIPressure::Activate()
 void FEMultiphasicFSIPressure::Update()
 {
     // prescribe this dilatation at the nodes
-    FESurface* ps = &GetSurface();
+    FESurface* ps = GetSurface();
     int nsol = 0;
     double T = 0;
     double R = 0;
