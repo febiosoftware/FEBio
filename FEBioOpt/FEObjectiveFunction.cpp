@@ -120,13 +120,12 @@ double FEObjectiveFunction::RegressionCoefficient(const std::vector<double>& y0,
 //----------------------------------------------------------------------------
 FEDataFitObjective::FEDataFitObjective(FEModel* fem) : FEObjectiveFunction(fem)
 {
-	m_src = 0;
 }
 
 FEDataFitObjective::~FEDataFitObjective()
 {
-	if (m_src) delete m_src;
-	m_src = 0;
+	for (DataSet& ds : m_data) delete ds.src;
+	m_data.clear();
 }
 
 //----------------------------------------------------------------------------
@@ -134,34 +133,57 @@ bool FEDataFitObjective::Init()
 {
 	if (FEObjectiveFunction::Init() == false) return false;
 
-	// get the FE model
-	FEModel& fem = *GetFEModel();
-
-	// initialize data source
-	if (m_src == 0) return false;
-	if (m_src->Init() == false) return false;
+	// initialize data sources
+	if (m_data.empty()) return false;
+	for (DataSet& ds : m_data)
+	{
+		if (ds.src == nullptr) return false;
+		if (ds.src->Init() == false) return false;
+	}
 
 	return true;
 }
 
 //----------------------------------------------------------------------------
-// set the data source
-void FEDataFitObjective::SetDataSource(FEDataSource* src)
+// add a new data set
+void FEDataFitObjective::AddDataSet(FEDataSource* src, double w)
 {
-	if (m_src) delete m_src;
-	m_src = src;
+	// if the measurements were defined before the data source, complete that data set
+	if (!m_data.empty() && (m_data.back().src == nullptr))
+	{
+		m_data.back().src = src;
+		m_data.back().w = w;
+		return;
+	}
+
+	DataSet ds;
+	ds.src = src;
+	ds.w = w;
+	m_data.push_back(ds);
 }
 
 //----------------------------------------------------------------------------
-// set the data measurements
+// set the data source of the last data set
+void FEDataFitObjective::SetDataSource(FEDataSource* src)
+{
+	if (m_data.empty()) { AddDataSet(src); return; }
+	DataSet& ds = m_data.back();
+	if (ds.src) delete ds.src;
+	ds.src = src;
+}
+
+//----------------------------------------------------------------------------
+// set the data measurements of the last data set
 void FEDataFitObjective::SetMeasurements(const vector<pair<double, double> >& data)
 {
-	m_lc.Clear();
+	if (m_data.empty()) AddDataSet(nullptr);
+	PointCurve& lc = m_data.back().lc;
+	lc.Clear();
 	int n = (int)data.size();
 	for (int i=0; i<n; ++i)
 	{
 		const pair<double,double>& pt = data[i];
-		m_lc.Add(pt.first, pt.second);
+		lc.Add(pt.first, pt.second);
 	}
 }
 
@@ -171,23 +193,31 @@ void FEDataFitObjective::Reset()
 	// call base class first
 	FEObjectiveFunction::Reset();
 
-	m_src->Reset();
+	for (DataSet& ds : m_data) ds.src->Reset();
 }
 
 //----------------------------------------------------------------------------
 // return the number of measurements. I.e. the size of the measurement vector
 int FEDataFitObjective::Measurements()
 {
-	return m_lc.Points();
+	int n = 0;
+	for (DataSet& ds : m_data) n += ds.lc.Points();
+	return n;
 }
 
 //----------------------------------------------------------------------------
-// Evaluate the measurement vector and return in y0
+// Evaluate the measurement vector and return in y0.
+// Values are scaled by sqrt(w) so that the sum of squared differences is weighted by w.
 void FEDataFitObjective::GetMeasurements(vector<double>& y0)
 {
-	int ndata = m_lc.Points();
-	y0.resize(ndata);
-	for (int i = 0; i<ndata; ++i) y0[i] = m_lc.Point(i).y;
+	y0.resize(Measurements());
+	int m = 0;
+	for (DataSet& ds : m_data)
+	{
+		double sw = sqrt(ds.w);
+		int ndata = ds.lc.Points();
+		for (int i = 0; i<ndata; ++i) y0[m++] = sw*ds.lc.Point(i).y;
+	}
 }
 
 void FEDataFitObjective::GetXValues(std::vector<double>& x)
@@ -198,13 +228,20 @@ void FEDataFitObjective::GetXValues(std::vector<double>& x)
 //----------------------------------------------------------------------------
 void FEDataFitObjective::EvaluateFunctions(vector<double>& f)
 {
-	int ndata = m_lc.Points();
-	m_x.resize(ndata);
-	for (int i = 0; i<ndata; ++i)
+	int N = Measurements();
+	f.resize(N);
+	m_x.resize(N);
+	int m = 0;
+	for (DataSet& ds : m_data)
 	{
-		double xi = m_lc.Point(i).x;
-		m_x[i] = xi;
-		f[i] = m_src->Evaluate(xi);
+		double sw = sqrt(ds.w);
+		int ndata = ds.lc.Points();
+		for (int i = 0; i<ndata; ++i, ++m)
+		{
+			double xi = ds.lc.Point(i).x;
+			m_x[m] = xi;
+			f[m] = sw*ds.src->Evaluate(xi);
+		}
 	}
 }
 

@@ -199,8 +199,13 @@ void FEOptimizeInput::ParseObjectiveDataFit(XMLTag& tag)
 	{
 		if (tag == "fnc")
 		{
+			// each fnc tag defines a new data set, with optional weight
+			double w = 1.0;
+			const char* szw = tag.AttributeValue("weight", true);
+			if (szw) w = atof(szw);
+			if (w < 0) throw XMLReader::InvalidAttributeValue(tag, "weight", szw);
 			FEDataSource* src = ParseDataSource(tag);
-			obj->SetDataSource(src);
+			obj->AddDataSet(src, w);
 		}
 		else if (tag == "data")
 		{

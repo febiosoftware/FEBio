@@ -104,8 +104,18 @@ private:
 // In this case the nonlinear functions are defined as:
 // f_i(a) = F(t_i; a)
 // where t_i is the time for time step i, and F is the function that will be fitted to the measurement vector.
+// Several data sets can be fitted simultaneously. Each data set k has its own data source F_k,
+// measurements, and weight w_k. The objective function is then
+// sum_k w_k sum_i [F_k(t_ki; a) - y_ki]^2
 class FEDataFitObjective : public FEObjectiveFunction
 {
+	struct DataSet
+	{
+		FEDataSource*		src = nullptr;	//!< source for evaluating functions
+		PointCurve			lc;				//!< data load curve for evaluating measurements
+		double				w = 1.0;		//!< weight of this data set
+	};
+
 public:
 	FEDataFitObjective(FEModel* fem);
 	~FEDataFitObjective();
@@ -117,17 +127,29 @@ public:
 	// and should be used by derived classes to reset any data
 	void Reset();
 
-	// set the data source
+	// add a new data set with the given data source and weight
+	void AddDataSet(FEDataSource* src, double w = 1.0);
+
+	// set the data source of the last data set (creates a data set if there is none)
 	void SetDataSource(FEDataSource* src);
 
-	// get the data source
-	const FEDataSource* GetDataSource() const { return m_src; }
-
-	// set the data measurements
+	// set the data measurements of the last data set
 	void SetMeasurements(const std::vector<pair<double, double> >& data);
 
+	// number of data sets
+	int DataSets() const { return (int)m_data.size(); }
+
+	// get the data source of data set n
+	const FEDataSource* GetDataSource(int n = 0) const { return m_data[n].src; }
+
+	// get the weight of data set n
+	double GetWeight(int n) const { return m_data[n].w; }
+
+	// number of measurements in data set n
+	int Measurements(int n) const { return m_data[n].lc.Points(); }
+
 public:
-	// return number of measurements
+	// return number of measurements (all data sets)
 	int Measurements();
 
 	// evaluate the function values
@@ -139,13 +161,10 @@ public:
 	void GetXValues(std::vector<double>& x);
 
 private:
-	PointCurve			m_lc;		//!< data load curve for evaluating measurements
-	FEDataSource*		m_src;		//!< source for evaluating functions
-	std::vector<double>	m_x;
+	std::vector<DataSet>	m_data;	//!< the data sets
+	std::vector<double>		m_x;
 };
 
-//=============================================================================
-// Objective function for minimization of model parameters
 class FEMinimizeObjective : public FEObjectiveFunction
 {
 	class Function

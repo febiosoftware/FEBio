@@ -127,38 +127,55 @@ void FEOptimize::BuildReport()
 	if (obj)
 	{
 		int n = obj->Measurements();
-		std::vector<double> x(n), y(n), d(n), e(n);
+		std::vector<double> x(n), y(n), d(n);
+		obj->EvaluateFunctions(y);
 		obj->GetXValues(x);
 		obj->GetMeasurements(d);
-		obj->EvaluateFunctions(y);
-		for (int i = 0; i < n; ++i) e[i] = y[i] - d[i];
 
-		std::string x_name = "x";
-		std::string y_name = "y";
-		std::string d_name = "data"; // "data" from options file
-		std::string e_name = "error";
-
-		const FEDataParameter* src = dynamic_cast<const FEDataParameter*>(obj->GetDataSource());
-		if (src)
+		// one table and chart per data set
+		int m = 0;
+		int nsets = obj->DataSets();
+		for (int k = 0; k < nsets; ++k)
 		{
-			x_name = src->GetOrdinateName();
-			y_name = src->GetParameterName();
+			int nk = obj->Measurements(k);
+			double sw = sqrt(obj->GetWeight(k));
+			std::vector<double> xk(nk), yk(nk), dk(nk), ek(nk);
+			for (int i = 0; i < nk; ++i, ++m)
+			{
+				// undo the weight scaling so that values are reported in their own units
+				xk[i] = x[m];
+				yk[i] = (sw > 0 ? y[m] / sw : 0);
+				dk[i] = (sw > 0 ? d[m] / sw : 0);
+				ek[i] = yk[i] - dk[i];
+			}
+
+			std::string x_name = "x";
+			std::string y_name = "y";
+			std::string d_name = "data"; // "data" from options file
+			std::string e_name = "error";
+
+			const FEDataParameter* src = dynamic_cast<const FEDataParameter*>(obj->GetDataSource(k));
+			if (src)
+			{
+				x_name = src->GetOrdinateName();
+				y_name = src->GetParameterName();
+			}
+
+			FEReportTable& table = section.AddTable();
+			table.AddColumn(x_name, xk);
+			table.AddColumn(y_name, yk);
+			table.AddColumn(d_name, dk);
+			table.AddColumn(e_name, ek);
+
+			FEReportChart& chart = section.AddChart(FEReportChart::Line);
+			chart.AddDataSeries("fit")
+				.AddData(FEReportChart::X, table.id, x_name)
+				.AddData(FEReportChart::Y, table.id, y_name)
+				.AddData(FEReportChart::Y, table.id, d_name);
+			chart.SetCaption("Comparison of fitted values and measurements.");
+
+			section.AddTableView(table).SetCaption("Table of fitted values and measurements.");
 		}
-
-		FEReportTable& table = section.AddTable();
-		table.AddColumn(x_name, x);
-		table.AddColumn(y_name, y);
-		table.AddColumn(d_name, d);
-		table.AddColumn(e_name, e);
-
-		FEReportChart& chart = section.AddChart(FEReportChart::Line);
-		chart.AddDataSeries("fit")
-			.AddData(FEReportChart::X, table.id, x_name)
-			.AddData(FEReportChart::Y, table.id, y_name)
-			.AddData(FEReportChart::Y, table.id, d_name);
-		chart.SetCaption("Comparison of fitted values and measurements.");
-
-		section.AddTableView(table).SetCaption("Table of fitted values and measurements.");
 	}
 
 	// create the report's file name from the options file name (change the extension to .febr)
