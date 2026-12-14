@@ -105,7 +105,21 @@ bool FEBioTestSuiteTask::Init(const char* szfile)
 
 	// See if the model defines any data records
 	DataStore& data = fem->GetDataStore();
-	if (data.Size() == 0)
+	
+	// Make sure the "soltion_norm" data is not already defined.
+	bool bfound = false;
+	for (int i = 0; i < data.Size(); ++i)
+	{
+		DataRecord* rec = data.GetDataRecord(i);
+		if (rec && rec->GetName() == "solution_norm")
+		{
+			bfound = true;
+			break;
+		}
+	}
+
+	// If it is not, we add it to the data store.
+	if (bfound == false)
 	{
 		FEModelDataRecord* rec = new FEModelDataRecord(fem);
 		rec->SetData("solution_norm");
