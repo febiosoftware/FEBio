@@ -36,6 +36,8 @@ SOFTWARE.*/
 
 //-----------------------------------------------------------------------------
 class FELinearSystem;
+class LinearSolver;
+class FEBlockSplitSolver;
 
 //-----------------------------------------------------------------------------
 //! The FEThermoFluidSolver class solves thermo-fluid mechanics problems
@@ -47,6 +49,13 @@ public:
     enum SOLVE_STRATEGY {
         SOLVE_COUPLED,          // monolithic solution approach
         SOLVE_SEQUENTIAL        // first solve velocity+dilatation, then temperature
+    };
+
+    // policy for factoring the temperature block in a block-split sequential solve
+    enum TEMPERATURE_REFORM {
+        TEMP_REFORM_STEP,       // K_TT is factored whenever the stiffness matrix is reformed
+        TEMP_REFORM_PASS,       // K_TT is factored at the start of each temperature pass
+        TEMP_REFORM_ADAPTIVE    // K_TT factorization is reused (lagged) across time steps until a trigger fires
     };
     
     //! constructor
@@ -96,6 +105,10 @@ public:
     //{ --- Stiffness matrix routines ---
     
     //! calculates the global stiffness matrix
+    //! (overridden so that a block-triangular matrix can be assembled for sequential solves)
+    bool StiffnessMatrix() override;
+
+    //! calculates the global stiffness matrix
     bool StiffnessMatrix(FELinearSystem& LS) override;
     
     //! contact stiffness
@@ -122,6 +135,9 @@ protected:
     void GetVelocityData(vector<double>& vi, vector<double>& ui);
     void GetDilatationData(vector<double>& ei, vector<double>& ui);
     void GetTemperatureData(vector<double>& ti, vector<double>& ui);
+
+    //! build the flags identifying temperature equations (free and prescribed)
+    void BuildTemperatureEquationFlags();
 
 public:
     // convergence tolerances
@@ -165,7 +181,24 @@ protected:
     int         m_dofAT;
 
     int                m_solve_strategy;
-    
+    int                m_maxSeqPasses;      //!< max number of velocity/temperature passes per time step in sequential solves
+    vector<bool>       m_btempeq;           //!< flags identifying temperature equations
+
+protected:
+    // block-split sequential solve: the velocity/dilatation and temperature systems are factored
+    // and solved separately, each with only its own degrees of freedom
+    bool               m_blockSplit;        //!< split the sequential linear system into flow and temperature blocks
+    int                m_tempReform;        //!< policy for factoring the temperature block
+    int                m_maxTempLag;        //!< adaptive: max nr of time steps a K_TT factorization is reused
+    int                m_tempLagIters;      //!< adaptive: refactor when the last temperature pass needed more iterations
+    double             m_tempLagDtTol;      //!< adaptive: refactor when dt changed by more than this fraction
+    FEBlockSplitSolver* m_blk;              //!< the block-split linear solver (null if not used)
+    LinearSolver*      m_origSolver;        //!< the linear solver wrapped by m_blk
+
+    //! install/remove the block-split linear solver
+    bool InstallBlockSplit();
+    void RemoveBlockSplit();
+
 private:
     bool            m_sudden_T_change;
     

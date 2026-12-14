@@ -52,6 +52,8 @@ SOFTWARE.*/
 #include <FECore/FELinearSystem.h>
 #include <FECore/FENLConstraint.h>
 #include "FEThermoFluidAnalysis.h"
+#include <algorithm>
+#include <FEBioMix/FEBlockSplitSolver.h>
 
 //-----------------------------------------------------------------------------
 // define the parameter list
@@ -66,6 +68,12 @@ BEGIN_FECORE_CLASS(FEThermoFluidSolver, FENewtonSolver)
     ADD_PARAMETER(m_minJf, "min_volume_ratio");
     ADD_PARAMETER(m_minT , "min_abs_temperature");
     ADD_PARAMETER(m_solve_strategy, "solve_strategy")->setEnums("coupled\0sequential\0");
+    ADD_PARAMETER(m_maxSeqPasses, "max_sequential_passes")->SetFlags(FEParamFlag::FE_PARAM_HIDDEN);
+    ADD_PARAMETER(m_blockSplit, "split_sequential_system");
+    ADD_PARAMETER(m_tempReform, "temperature_reform")->setEnums("step\0pass\0adaptive\0");
+    ADD_PARAMETER(m_maxTempLag, FE_RANGE_GREATER_OR_EQUAL(0), "temperature_max_lag");
+    ADD_PARAMETER(m_tempLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "temperature_lag_iters");
+    ADD_PARAMETER(m_tempLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "temperature_lag_dt_tol");
     ADD_PARAMETER(m_Tmin , "min_T_drop");
     ADD_PARAMETER(m_Tmax , "min_T_rise");
     ADD_PARAMETER(m_Tnum , "min_T_num");
@@ -99,6 +107,14 @@ FEThermoFluidSolver::FEThermoFluidSolver(FEModel* pfem) : FENewtonSolver(pfem), 
     m_msymm = REAL_UNSYMMETRIC;
 
     m_solve_strategy = SOLVE_COUPLED;
+    m_maxSeqPasses = 10;
+    m_blockSplit = true;
+    m_tempReform = TEMP_REFORM_STEP;
+    m_maxTempLag = 10;
+    m_tempLagIters = 6;
+    m_tempLagDtTol = 0.01;
+    m_blk = nullptr;
+    m_origSolver = nullptr;
     
     m_rhoi = 0;
     m_pred = 0;
@@ -127,7 +143,78 @@ FEThermoFluidSolver::FEThermoFluidSolver(FEModel* pfem) : FENewtonSolver(pfem), 
 //-----------------------------------------------------------------------------
 FEThermoFluidSolver::~FEThermoFluidSolver()
 {
+    // restore the original linear solver, which is owned by the base class
+    RemoveBlockSplit();
+}
 
+//-----------------------------------------------------------------------------
+//! Replace the linear solver by one that factors and solves the flow and temperature
+//! systems separately (sequential solve strategy only). If this is not possible
+//! (e.g. symmetric matrix, iterative solver), the solver falls back to the
+//! full-size system in which the inactive block is masked out.
+bool FEThermoFluidSolver::InstallBlockSplit()
+{
+    if (m_blk) return true;
+    if ((m_solve_strategy != SOLVE_SEQUENTIAL) || (m_blockSplit == false)) return true;
+
+    if (m_plinsolve == nullptr || m_pK == nullptr) return true;
+    if (m_msymm == REAL_SYMMETRIC)
+    {
+        feLogWarning("Block-split sequential solve requires a non-symmetric matrix. Using the full system instead.");
+        return true;
+    }
+    if (m_plinsolve->IsIterative())
+    {
+        feLogWarning("Block-split sequential solve requires a direct linear solver. Using the full system instead.");
+        return true;
+    }
+    CompactMatrix* pC = dynamic_cast<CompactMatrix*>(m_pK->GetSparseMatrixPtr());
+    if ((pC == nullptr) || pC->isSymmetric())
+    {
+        feLogWarning("Block-split sequential solve requires a compact non-symmetric matrix. Using the full system instead.");
+        return true;
+    }
+    const char* sztype = m_plinsolve->GetTypeStr();
+    if (sztype == nullptr)
+    {
+        feLogWarning("Block-split sequential solve: unknown linear solver type. Using the full system instead.");
+        return true;
+    }
+    LinearSolver* test = fecore_new<LinearSolver>(sztype, GetFEModel());
+    if (test == nullptr)
+    {
+        feLogWarning("Block-split sequential solve: cannot create additional %s solvers. Using the full system instead.", sztype);
+        return true;
+    }
+    delete test;
+
+    if ((int)m_btempeq.size() != m_neq) BuildTemperatureEquationFlags();
+
+    m_origSolver = m_plinsolve;
+    m_blk = new FEBlockSplitSolver(GetFEModel(), m_origSolver, m_pK->GetSparseMatrixPtr(), m_btempeq);
+    m_blk->SetPolicy(m_tempReform == TEMP_REFORM_PASS ? FEBlockSplitSolver::PASS :
+                     (m_tempReform == TEMP_REFORM_ADAPTIVE ? FEBlockSplitSolver::ADAPTIVE : FEBlockSplitSolver::STEP));
+    m_blk->SetMaxLag(m_maxTempLag);
+    m_blk->SetMaxIterations(m_tempLagIters);
+    m_blk->SetTimeStepTolerance(m_tempLagDtTol);
+    m_plinsolve = m_blk;
+
+    // the quasi-Newton strategy caches the linear solver, so make it pick up the new one
+    if (m_qnstrategy) m_qnstrategy->Init();
+
+    static const char* szpol[] = { "step", "pass", "adaptive" };
+    feLogInfo("Sequential solve: flow and temperature systems are factored separately (temperature_reform = %s)", szpol[m_tempReform]);
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+void FEThermoFluidSolver::RemoveBlockSplit()
+{
+    if (m_blk == nullptr) return;
+    m_plinsolve = m_origSolver;
+    delete m_blk;
+    m_blk = nullptr;
+    m_origSolver = nullptr;
 }
 
 //-----------------------------------------------------------------------------
@@ -135,8 +222,14 @@ FEThermoFluidSolver::~FEThermoFluidSolver()
 //
 bool FEThermoFluidSolver::Init()
 {
+    // remove the block-split solver of a previous initialization (the matrix will be recreated)
+    RemoveBlockSplit();
+
     // initialize base class
     if (FENewtonSolver::Init() == false) return false;
+
+    // use separate linear systems for the flow and the temperature in a sequential solve
+    if (InstallBlockSplit() == false) return false;
 
     // check parameters
     if (m_Vtol <  0.0) { feLogError("vtol must be nonnegative."); return false; }
@@ -259,6 +352,9 @@ bool FEThermoFluidSolver::InitEquations()
         vector<int> p = { nfeq, m_nteq };
         SetPartitions(p);
     }
+
+    // identify the temperature equations
+    BuildTemperatureEquationFlags();
     
     return true;
 }
@@ -307,8 +403,27 @@ bool FEThermoFluidSolver::InitEquations2()
             m_neq += spc->InitEquations(m_neq);
         }
     }
+
+    // identify the temperature equations
+    BuildTemperatureEquationFlags();
     
     return true;
+}
+
+//-----------------------------------------------------------------------------
+//! Flag all equations (free or prescribed) associated with temperature
+void FEThermoFluidSolver::BuildTemperatureEquationFlags()
+{
+    FEModel& fem = *GetFEModel();
+    FEMesh& mesh = fem.GetMesh();
+    m_btempeq.assign(m_neq, false);
+    for (int i = 0; i < mesh.Nodes(); ++i)
+    {
+        FENode& node = mesh.Node(i);
+        int id = node.m_ID[m_dofT[0]];
+        int eq = (id >= 0 ? id : (id < -1 ? -id - 2 : -1));
+        if ((eq >= 0) && (eq < m_neq)) m_btempeq[eq] = true;
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -803,13 +918,30 @@ bool FEThermoFluidSolver::Quasin()
     const FETimeInfo& tp = fem.GetTime();
     PrepStep();
     
+    // tell the block-split solver that a new time step starts. (m_bforceReform is set at the
+    // first step and after a failed step; in that case the temperature factorization is refreshed.)
+    if (m_blk)
+    {
+        m_blk->SetMode(FEBlockSplitSolver::MIXTURE);
+        m_blk->BeginStep(tp.timeIncrement, m_bforceReform);
+    }
+    
     // Init QN method
     if (QNInit() == false) return false;
     
     // this flag indicates whether the velocity has converged for a sequential solve
     // (This is not used for a coupled solve.)
     bool vel_converged = false;
-    
+
+    // data for the staggered (velocity <-> temperature) passes of a sequential solve
+    const bool bseq = (m_solve_strategy == SOLVE_SEQUENTIAL);
+    int niterPrev = 0;          // iterations of previous passes (sequential solve)
+    if (bseq && ((int)m_btempeq.size() != m_neq)) BuildTemperatureEquationFlags();
+    int nvelPass = 1;           // number of velocity passes in this time step
+    double normRvi = 0.0;       // (squared) velocity residual norm at the start of the first velocity pass
+    double normRv0 = 0.0;       // (squared) velocity residual norm at the start of the temperature pass
+    double normRv = 0.0;        // (squared) velocity residual norm during the temperature pass
+
     // loop until converged or when max nr of reformations reached
     bool bconv = false; // convergence flag
     do
@@ -820,43 +952,47 @@ bool FEThermoFluidSolver::Quasin()
         bconv = true;
         
         // for sequential solve, we set one of the residual components to zero
-        if (m_solve_strategy == SOLVE_SEQUENTIAL)
+        if (bseq)
         {
-            int veq = m_neq - m_nteq;
-            if (vel_converged == false)
+            for (int i = 0; i < m_neq; ++i)
             {
-                // zero the solute residual
-                for (int i = veq; i < m_neq; ++i) m_R0[i] = 0.0;
-            }
-            else
-            {
-                // zero the velocity residual
-                for (int i = 0; i < veq; ++i) m_R0[i] = 0.0;
+                // velocity pass: zero the temperature residual; temperature pass: zero the velocity residual
+                if (m_btempeq[i] != vel_converged) m_R0[i] = 0.0;
             }
         }
         
-        // solve the equations
+        // solve the equations (solution stored in m_ui)
         SolveEquations(m_ui, m_R0);
+
+        // For a sequential solve, zero the increments of the inactive block before the
+        // line search, so that the state at which the residual is evaluated only reflects
+        // the unknowns being solved for in this pass.
+        if (bseq)
+        {
+            for (int i = 0; i < m_neq; ++i)
+                if (m_btempeq[i] != vel_converged) m_ui[i] = 0.0;
+        }
 
         // do the line search
         double s = DoLineSearch();
 
         // for sequential solve, we set one of the residual components to zero
-        if (m_solve_strategy == SOLVE_SEQUENTIAL)
+        if (bseq)
         {
-            int veq = m_neq - m_nteq;
             if (vel_converged == false)
             {
-                // zero the solute residual
-                for (int i = veq; i < m_neq; ++i) m_R1[i] = 0.0;
-                
-                // zero the solute solution
-                for (int i = veq; i < m_neq; ++i) m_ui[i] = 0.0;
+                // zero the temperature residual
+                for (int i = 0; i < m_neq; ++i) if (m_btempeq[i]) m_R1[i] = 0.0;
             }
             else
             {
+                // keep track of the velocity residual, which may change during the
+                // temperature pass since the flow depends on the temperature
+                normRv = 0.0;
+                for (int i = 0; i < m_neq; ++i) if (!m_btempeq[i]) normRv += m_R1[i] * m_R1[i];
+
                 // zero the velocity residual
-                for (int i = 0; i < veq; ++i) m_R1[i] = 0.0;
+                for (int i = 0; i < m_neq; ++i) if (!m_btempeq[i]) m_R1[i] = 0.0;
             }
         }
         
@@ -869,6 +1005,7 @@ bool FEThermoFluidSolver::Quasin()
             normDi = fabs(m_di*m_di);
             normTi = fabs(m_ti*m_ti);
             normEm = normEi;
+            if (bseq && !vel_converged && (nvelPass == 1)) normRvi = normRi;
         }
         
         // calculate actual increment
@@ -978,16 +1115,71 @@ bool FEThermoFluidSolver::Quasin()
             bconv = DoAugmentations();
         }
         
-        if (bconv && (m_solve_strategy == SOLVE_SEQUENTIAL))
+        if (bconv && bseq)
         {
             if (vel_converged == false)
             {
-                vel_converged = true;
-                bconv = false;
-                m_qnstrategy->m_nups = 0;
-                m_niter = -1;
-                Residual(m_R0);
-                feLog("\n*** Velocity converged. Now solving for temperature.\n");
+                // If this is a repeated velocity pass that converged on its first iteration,
+                // the flow was not altered appreciably by the last temperature pass, so the
+                // staggered scheme has converged.
+                if ((nvelPass > 1) && (m_niter == 0))
+                {
+                    feLog("\n*** Velocity unchanged after temperature update. Sequential solve converged.\n");
+                }
+                else
+                {
+                    vel_converged = true;
+                    bconv = false;
+                    m_qnstrategy->m_nups = 0;
+                    niterPrev += m_niter + 1;
+                    m_niter = -1;
+                    Residual(m_R0);
+                    normRv0 = 0.0;
+                    for (int i = 0; i < m_neq; ++i) if (!m_btempeq[i]) normRv0 += m_R0[i] * m_R0[i];
+                    normRv = normRv0;
+                    feLog("\n*** Velocity converged. Now solving for temperature.\n");
+                    if (m_blk)
+                    {
+                        // from now on, only the temperature system is solved
+                        m_blk->SetMode(FEBlockSplitSolver::SOLUTE);
+
+                        // evaluate the temperature tangent at the converged flow state
+                        if (m_tempReform == TEMP_REFORM_PASS)
+                        {
+                            if (ReformStiffness() == false) return false;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                // The temperature has converged. Since the flow depends on the temperature
+                // (pressure, density, viscosity), check whether the temperature update has altered
+                // the velocity residual. If so, the velocity must be solved for again.
+                // The velocity is deemed altered if its residual has grown beyond round-off and
+                // no longer satisfies the residual tolerance of the velocity pass.
+                const double rtolv = 1e-6;
+                if (m_blk) m_blk->NoteSoluteIterations(m_niter + 1);
+                bool bflowAltered = (normRv > normRv0*(1.0 + rtolv) + m_Rmin);
+                if (bflowAltered && (m_Rtol > 0)) bflowAltered = (normRv > m_Rtol*normRvi);
+                if (bflowAltered)
+                {
+                    if (nvelPass >= m_maxSeqPasses)
+                    {
+                        feLogWarning("Sequential solve: velocity and temperature failed to converge after %d passes.", nvelPass);
+                        bconv = false;
+                        break;
+                    }
+                    vel_converged = false;
+                    if (m_blk) m_blk->SetMode(FEBlockSplitSolver::MIXTURE);
+                    bconv = false;
+                    m_qnstrategy->m_nups = 0;
+                    niterPrev += m_niter + 1;
+                    m_niter = -1;
+                    nvelPass++;
+                    Residual(m_R0);
+                    feLog("\n*** Temperature update altered the flow. Solving for velocity again (pass %d).\n", nvelPass);
+                }
             }
         }
         
@@ -1006,6 +1198,12 @@ bool FEThermoFluidSolver::Quasin()
     }
     while (bconv == false);
     
+    // include the iterations of all the passes of a sequential solve in the iteration count
+    m_niter += niterPrev;
+
+    // notify that the quasi-Newton loop has finished
+    fem.DoCallback(CB_QUASIN_CONVERGED);
+    
     // if converged we update the total velocities
     if (bconv)
     {
@@ -1015,6 +1213,74 @@ bool FEThermoFluidSolver::Quasin()
     }
     
     return bconv;
+}
+
+//-----------------------------------------------------------------------------
+//! Linear system used for sequential solves. It drops the coupling block that
+//! links the velocity/dilatation equations to the temperature unknowns, so that the
+//! assembled matrix is block lower-triangular:
+//!   [ K_vv   0   ] [dv]   [R_v]
+//!   [ K_Tv  K_TT ] [dT] = [R_T]
+//! The velocity phase (R_T = 0) then yields dv = K_vv^-1 R_v exactly, and the temperature
+//! phase (R_v = 0) yields dv = 0 and dT = K_TT^-1 R_T. The dependence of the flow on the
+//! temperature (pressure, density, viscosity) is resolved by the outer staggered
+//! iterations in Quasin().
+class FEThermoFluidSequentialLinearSystem : public FELinearSystem
+{
+public:
+    FEThermoFluidSequentialLinearSystem(FEModel* fem, FEGlobalMatrix& K, vector<double>& F, vector<double>& u, bool bsymm, const vector<bool>& btempeq)
+    : FELinearSystem(fem, K, F, u, bsymm), m_btempeq(btempeq) {}
+
+    void Assemble(const FEElementMatrix& ke) override
+    {
+        const vector<int>& lmi = ke.RowIndices();
+        const vector<int>& lmj = ke.ColumnsIndices();
+        const int nr = (int)lmi.size();
+        const int nc = (int)lmj.size();
+
+        // check if this element matrix has any velocity-temperature coupling terms
+        bool bcoupled = false;
+        for (int i = 0; (i < nr) && !bcoupled; ++i) {
+            int I = Equation(lmi[i]);
+            if ((I < 0) || IsTemperature(I)) continue;
+            for (int j = 0; j < nc; ++j) {
+                int J = Equation(lmj[j]);
+                if ((J >= 0) && IsTemperature(J) && (ke[i][j] != 0.0)) { bcoupled = true; break; }
+            }
+        }
+        if (!bcoupled) { FELinearSystem::Assemble(ke); return; }
+
+        // zero the coupling terms and assemble
+        FEElementMatrix kf(ke);
+        for (int i = 0; i < nr; ++i) {
+            int I = Equation(lmi[i]);
+            if ((I < 0) || IsTemperature(I)) continue;
+            for (int j = 0; j < nc; ++j) {
+                int J = Equation(lmj[j]);
+                if ((J >= 0) && IsTemperature(J)) kf[i][j] = 0.0;
+            }
+        }
+        FELinearSystem::Assemble(kf);
+    }
+
+private:
+    static int Equation(int id) { return (id >= 0 ? id : (id < -1 ? -id - 2 : -1)); }
+    bool IsTemperature(int eq) const { return (eq < (int)m_btempeq.size()) && m_btempeq[eq]; }
+
+private:
+    const vector<bool>& m_btempeq;
+};
+
+//-----------------------------------------------------------------------------
+bool FEThermoFluidSolver::StiffnessMatrix()
+{
+    if (m_solve_strategy == SOLVE_SEQUENTIAL)
+    {
+        if ((int)m_btempeq.size() != m_neq) BuildTemperatureEquationFlags();
+        FEThermoFluidSequentialLinearSystem LS(GetFEModel(), *m_pK, m_Fd, m_ui, (m_msymm == REAL_SYMMETRIC), m_btempeq);
+        return StiffnessMatrix(LS);
+    }
+    return FENewtonSolver::StiffnessMatrix();
 }
 
 //-----------------------------------------------------------------------------
@@ -1253,7 +1519,19 @@ void FEThermoFluidSolver::NonLinearConstraintForces(FEGlobalVector& R, const FET
 //! Serialization
 void FEThermoFluidSolver::Serialize(DumpStream& ar)
 {
+    // (the block-split solver is not a registered class, so the original linear solver is serialized)
+    if (m_blk) m_plinsolve = m_origSolver;
     FENewtonSolver::Serialize(ar);
+    if (m_blk)
+    {
+        if (ar.IsLoading())
+        {
+            m_origSolver = m_plinsolve;
+            m_blk->SetFull(m_origSolver);
+            m_blk->Invalidate();
+        }
+        m_plinsolve = m_blk;
+    }
 
     ar & m_nrhs;
     ar & m_niter;

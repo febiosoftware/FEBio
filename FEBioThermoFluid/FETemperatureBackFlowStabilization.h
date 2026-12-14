@@ -25,13 +25,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
 #pragma once
 #include <FECore/FESurfaceLoad.h>
-#include <FECore/FENodeNodeList.h>
 #include "febiothermofluid_api.h"
 
 //-----------------------------------------------------------------------------
 //! FETemperatureBackflowStabilization is a fluid surface where temperature
-//! is maintained constant when the fluid velocity normal to the surface is
-//! inward.
+//! is maintained constant (at its value from the previous time step) when the
+//! fluid velocity normal to the surface is inward. Nodes whose temperature was
+//! already prescribed by the user are left untouched.
 //!
 class FEBIOTHERMOFLUID_API FETemperatureBackFlowStabilization : public FESurfaceLoad
 {
@@ -66,6 +66,7 @@ public:
 private:
     FEDofList   m_dofW;
     int         m_dofT;
-    FENodeNodeList m_nnlist;
+    vector<int> m_ndof;     //!< original BC state of the temperature dof at each surface node
+    double      m_tlast;    //!< time at which backflow status was last evaluated
 
 };
