@@ -211,6 +211,10 @@ foreach(name IN LISTS STATIC_FEBIO_LIBS)
 	addLib(${name} STATIC)
 endforeach(name)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_link_options(fecore PRIVATE -fopenmp)
+endif()
+
 ##### Set up executable compilation #####
 file(GLOB HEADERS "FEBio/*.h")
 file(GLOB SOURCES "FEBio/*.cpp")
