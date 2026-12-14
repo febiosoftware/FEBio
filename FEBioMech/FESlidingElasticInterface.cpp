@@ -33,6 +33,7 @@ SOFTWARE.*/
 #include "FECore/FEAnalysis.h"
 #include <FECore/FELinearSystem.h>
 #include <FECore/log.h>
+#include <set>
 
 //-----------------------------------------------------------------------------
 // Define sliding interface parameters
@@ -321,6 +322,7 @@ FESlidingElasticInterface::FESlidingElasticInterface(FEModel* pfem) : FEContactI
     m_naugmax = 10;
     
     m_bfreeze = false;
+    m_bwarnaug = false;
     m_bflipm = m_bflips = false;
     m_bshellbm = m_bshellbs = false;
 
@@ -341,6 +343,39 @@ FESlidingElasticInterface::FESlidingElasticInterface(FEModel* pfem) : FEContactI
 //-----------------------------------------------------------------------------
 FESlidingElasticInterface::~FESlidingElasticInterface()
 {
+}
+
+//-----------------------------------------------------------------------------
+// RAII helper for generalized-alpha time integration. While alive, the current
+// position of the given nodes is replaced by x(n+1-alphaf) = alphaf*x(n+1) + (1-alphaf)*x(n),
+// so that the gap, projection, tractions and multiplier updates are all evaluated at the
+// generalized-alpha configuration. The original positions are restored on destruction.
+// For alphaf = 1 this does nothing.
+namespace {
+class MidConfig
+{
+public:
+    MidConfig(const std::vector<FENode*>& nodes, double alphaf) : m_nodes(nodes), m_active(alphaf != 1.0)
+    {
+        if (!m_active) return;
+        m_rt.resize(m_nodes.size());
+        for (size_t i=0; i<m_nodes.size(); ++i)
+        {
+            FENode& n = *m_nodes[i];
+            m_rt[i] = n.m_rt;
+            n.m_rt = n.m_rt*alphaf + n.m_rp*(1.0 - alphaf);
+        }
+    }
+    ~MidConfig()
+    {
+        if (!m_active) return;
+        for (size_t i=0; i<m_nodes.size(); ++i) m_nodes[i]->m_rt = m_rt[i];
+    }
+private:
+    const std::vector<FENode*>& m_nodes;
+    std::vector<vec3d> m_rt;
+    bool m_active;
+};
 }
 
 //-----------------------------------------------------------------------------
@@ -370,6 +405,15 @@ bool FESlidingElasticInterface::Init()
 	if (m_bflipm) { m_ms.Invert(); m_bflipm = false; }
     if (m_bshellbs) { m_ss.SetShellBottom(m_bshellbs); m_bshellbs = false; }
     if (m_bshellbm) { m_ms.SetShellBottom(m_bshellbm); m_bshellbm = false; }
+
+    // unique list of nodes on both surfaces; used to evaluate the contact at the
+    // generalized-alpha configuration x(n+1-alphaf)
+    {
+        std::set<FENode*> nodeset;
+        for (int i=0; i<m_ss.Nodes(); ++i) nodeset.insert(&m_ss.Node(i));
+        for (int i=0; i<m_ms.Nodes(); ++i) nodeset.insert(&m_ms.Node(i));
+        m_midnodes.assign(nodeset.begin(), nodeset.end());
+    }
 
     return true;
 }
@@ -717,6 +761,9 @@ void FESlidingElasticInterface::ProjectSurface(FESlidingElasticSurface& ss, FESl
 void FESlidingElasticInterface::Update()
 {
     FEModel& fem = *GetFEModel();
+
+    // generalized-alpha: evaluate the contact at x(n+1-alphaf)
+    MidConfig midcfg(m_midnodes, fem.GetTime().alphaf);
 
     // get the iteration number
     // we need this number to see if we can do segment updates or not
@@ -1068,6 +1115,9 @@ void FESlidingElasticInterface::LoadVector(FEGlobalVector& R, const FETimeInfo& 
     
     m_ss.m_Ft = vec3d(0,0,0);
     m_ms.m_Ft = vec3d(0,0,0);
+
+    // generalized-alpha: evaluate the contact at x(n+1-alphaf)
+    MidConfig midcfg(m_midnodes, tp.alphaf);
     
     // loop over the nr of passes
     int npass = (m_btwo_pass?2:1);
@@ -1210,6 +1260,7 @@ void FESlidingElasticInterface::LoadVector(FEGlobalVector& R, const FETimeInfo& 
 //-----------------------------------------------------------------------------
 void FESlidingElasticInterface::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
 {
+    MidConfig midcfg(m_midnodes, tp.alphaf);
     // see how many reformations we've had to do so far
     int nref = GetSolver()->m_nref;
     
@@ -1410,6 +1461,8 @@ void FESlidingElasticInterface::StiffnessMatrix(FELinearSystem& LS, const FETime
 								{
 									ke.SetNodes(en);
 									ke.SetIndices(LM);
+									// generalized-alpha: d x(n+1-alphaf)/d u(n+1) = alphaf
+									if (tp.alphaf != 1.0) ke *= tp.alphaf;
 									LS.Assemble(ke);
 								}
 							}
@@ -1643,6 +1696,8 @@ void FESlidingElasticInterface::StiffnessMatrix(FELinearSystem& LS, const FETime
 								{
 									ke.SetNodes(en);
 									ke.SetIndices(LM);
+									// generalized-alpha: d x(n+1-alphaf)/d u(n+1) = alphaf
+									if (tp.alphaf != 1.0) ke *= tp.alphaf;
 									LS.Assemble(ke);
 								}
 							}
@@ -1766,8 +1821,17 @@ void FESlidingElasticInterface::UpdateContactPressures()
 //-----------------------------------------------------------------------------
 bool FESlidingElasticInterface::Augment(int naug, const FETimeInfo& tp)
 {
+    // generalized-alpha: evaluate the contact at x(n+1-alphaf)
+    MidConfig midcfg(m_midnodes, tp.alphaf);
     // make sure we need to augment
     if (m_laugon != FECore::AUGLAG_METHOD) return true;
+
+    if ((tp.alphaf != 1.0) && !m_bwarnaug)
+    {
+        feLogWarning("Sliding-elastic interface %d: augmented Lagrangian contact with the generalized-alpha method (alphaf != 1) is experimental; "
+                     "hard impacts can gain energy. The penalty method (laugon=0) is recommended.", GetID());
+        m_bwarnaug = true;
+    }
 
 	// don't augment if tolerance is zero (or negative)
 	if ((m_atol <= 0.0) && (m_gtol <= 0.0))
@@ -1842,6 +1906,7 @@ bool FESlidingElasticInterface::Augment(int naug, const FETimeInfo& tp)
 					}
 					else {
 						double eps = m_epsn * data.m_epsn * psf;
+						eps *= tp.alphaf; // the contact tangent is scaled by alphaf, so scale the multiplier update too (Uzawa step)
 						data.m_Lmt += data.m_dg * eps;
 					}
 					// then derive normal component
@@ -1871,6 +1936,7 @@ bool FESlidingElasticInterface::Augment(int naug, const FETimeInfo& tp)
 					}
 					else {
 						double eps = m_epsn * data.m_epsn * psf;
+						eps *= tp.alphaf; // the contact tangent is scaled by alphaf, so scale the multiplier update too (Uzawa step)
 						Ln = data.m_Lmd + eps * data.m_gap;
 						data.m_Lmd = m_btension ? Ln : MBRACKET(Ln);
 					}
@@ -1906,6 +1972,7 @@ bool FESlidingElasticInterface::Augment(int naug, const FETimeInfo& tp)
 					}
 					else {
 						double eps = m_epsn * data.m_epsn * psf;
+						eps *= tp.alphaf; // the contact tangent is scaled by alphaf, so scale the multiplier update too (Uzawa step)
 						data.m_Lmt += data.m_dg * eps;
 					}
 					// then derive normal component
@@ -1930,6 +1997,7 @@ bool FESlidingElasticInterface::Augment(int naug, const FETimeInfo& tp)
 					}
 					else {
 						double eps = m_epsn * data.m_epsn * psf;
+						eps *= tp.alphaf; // the contact tangent is scaled by alphaf, so scale the multiplier update too (Uzawa step)
 						Ln = data.m_Lmd + eps * data.m_gap;
 						data.m_Lmd = m_btension ? Ln : MBRACKET(Ln);
 					}

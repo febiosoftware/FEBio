@@ -197,6 +197,9 @@ public:
                                     //!< 0 (default) reproduces the unregularized formulation.
 
     bool            m_bfreeze;      //!< freeze stick/slip status
+
+    std::vector<FENode*> m_midnodes;   //!< unique surface nodes (for generalized-alpha evaluation)
+	bool	m_bwarnaug;	//!< AUGLAG + generalized-alpha warning already issued
 	bool            m_bflips;       //!< flip primary surface normal
 	bool            m_bflipm;       //!< flip secondary surface normal
 	bool            m_bshellbs;     //!< flag for prescribing pressure on shell bottom for primary surface

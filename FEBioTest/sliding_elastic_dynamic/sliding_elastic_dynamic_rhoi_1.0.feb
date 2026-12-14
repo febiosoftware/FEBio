@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<febio_spec version="4.0">
+	<Module type="solid"/>
+	<Control>
+		<analysis>DYNAMIC</analysis>
+		<time_steps>300</time_steps>
+		<step_size>0.01</step_size>
+		<solver type="solid">
+			<symmetric_stiffness>non-symmetric</symmetric_stiffness>
+			<rhoi>1</rhoi>
+			<dtol>0.001</dtol>
+			<etol>0.01</etol>
+			<rtol>0</rtol>
+			<lstol>0.9</lstol>
+			<max_refs>15</max_refs>
+		</solver>
+		<time_stepper type="default">
+			<max_retries>5</max_retries>
+			<opt_iter>10</opt_iter>
+			<dtmin>0.0001</dtmin>
+			<dtmax>0.01</dtmax>
+		</time_stepper>
+	</Control>
+	<Globals>
+		<Constants>
+			<T>0</T>
+			<R>0</R>
+			<Fc>0</Fc>
+		</Constants>
+	</Globals>
+	<Material>
+		<material id="1" name="Mat1" type="neo-Hookean">
+			<density>1</density>
+			<E>100</E>
+			<v>0.3</v>
+		</material>
+	</Material>
+	<Mesh>
+		<Nodes name="AllNodes">
+			<node id="1">0,0,0</node>
+			<node id="2">1,0,0</node>
+			<node id="3">1,1,0</node>
+			<node id="4">0,1,0</node>
+			<node id="5">0,0,0.5</node>
+			<node id="6">1,0,0.5</node>
+			<node id="7">1,1,0.5</node>
+			<node id="8">0,1,0.5</node>
+			<node id="9">0,0,0.5</node>
+			<node id="10">1,0,0.5</node>
+			<node id="11">1,1,0.5</node>
+			<node id="12">0,1,0.5</node>
+			<node id="13">0,0,1</node>
+			<node id="14">1,0,1</node>
+			<node id="15">1,1,1</node>
+			<node id="16">0,1,1</node>
+		</Nodes>
+		<Elements type="hex8" name="Bottom">
+			<elem id="1">1,2,3,4,5,6,7,8</elem>
+		</Elements>
+		<Elements type="hex8" name="Top">
+			<elem id="2">9,10,11,12,13,14,15,16</elem>
+		</Elements>
+		<NodeSet name="FixedBase">1,2,3,4</NodeSet>
+		<NodeSet name="ConfinedNodes">1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16</NodeSet>
+		<NodeSet name="TopCorner">13</NodeSet>
+		<Surface name="BottomBlockTopFace">
+			<quad4 id="1">5,6,7,8</quad4>
+		</Surface>
+		<Surface name="TopBlockBottomFace">
+			<quad4 id="1">9,12,11,10</quad4>
+		</Surface>
+		<SurfacePair name="Interface">
+			<primary>TopBlockBottomFace</primary>
+			<secondary>BottomBlockTopFace</secondary>
+		</SurfacePair>
+	</Mesh>
+	<MeshDomains>
+		<SolidDomain name="Bottom" mat="Mat1"/>
+		<SolidDomain name="Top" mat="Mat1"/>
+	</MeshDomains>
+	<Boundary>
+		<bc name="FixBase" node_set="FixedBase" type="zero displacement">
+			<x_dof>1</x_dof>
+			<y_dof>1</y_dof>
+			<z_dof>1</z_dof>
+		</bc>
+		<bc name="Confine" node_set="ConfinedNodes" type="zero displacement">
+			<x_dof>1</x_dof>
+			<y_dof>1</y_dof>
+			<z_dof>0</z_dof>
+		</bc>
+	</Boundary>
+	<Loads>
+		<body_load type="const">
+			<z lc="1">10</z>
+		</body_load>
+	</Loads>
+	<Contact>
+		<contact type="sliding-elastic" surface_pair="Interface">
+			<laugon>PENALTY</laugon>
+			<penalty>1000</penalty>
+			<auto_penalty>0</auto_penalty>
+			<two_pass>1</two_pass>
+			<tension>0</tension>
+			<search_radius>0.5</search_radius>
+		</contact>
+	</Contact>
+	<LoadData>
+		<load_controller id="1" name="LC1" type="loadcurve">
+			<interpolate>LINEAR</interpolate>
+			<extend>CONSTANT</extend>
+			<points>
+				<pt>0,1</pt>
+				<pt>3,1</pt>
+			</points>
+		</load_controller>
+	</LoadData>
+	<Output>
+		<plotfile type="febio">
+			<var type="displacement"/>
+			<var type="contact pressure"/>
+		</plotfile>
+		<logfile>
+			<node_data data="uz" file="sed_rhoi_1.0_uz_top.txt" delim=" ">13</node_data>
+		</logfile>
+	</Output>
+</febio_spec>
