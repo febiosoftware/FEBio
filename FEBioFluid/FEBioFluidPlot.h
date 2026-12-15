@@ -215,6 +215,15 @@ public:
 };
 
 //-----------------------------------------------------------------------------
+//! Element elastic fluid temperature
+class FEPlotElasticFluidTemperature : public FEPlotDomainData
+{
+public:
+    FEPlotElasticFluidTemperature(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_TEMPERATURE); }
+    bool Save(FEDomain& dom, FEDataStream& a);
+};
+
+//-----------------------------------------------------------------------------
 //! Element fluid volume ratio
 class FEPlotFluidVolumeRatio : public FEPlotDomainData
 {
@@ -512,29 +521,20 @@ public:
 };
 
 //-----------------------------------------------------------------------------
+//! Specific enthalpy
+class FEPlotFluidSpecificEnthalpy : public FEPlotDomainData
+{
+public:
+    FEPlotFluidSpecificEnthalpy(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_SPECIFIC_ENERGY); }
+    bool Save(FEDomain& dom, FEDataStream& a);
+};
+
+//-----------------------------------------------------------------------------
 //! Specific internal energy
 class FEPlotFluidSpecificInternalEnergy : public FEPlotDomainData
 {
 public:
     FEPlotFluidSpecificInternalEnergy(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_SPECIFIC_ENERGY); }
-    bool Save(FEDomain& dom, FEDataStream& a);
-};
-
-//-----------------------------------------------------------------------------
-//! Specific gauge enthalpy
-class FEPlotFluidSpecificGaugeEnthalpy : public FEPlotDomainData
-{
-public:
-    FEPlotFluidSpecificGaugeEnthalpy(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_SPECIFIC_ENERGY); }
-    bool Save(FEDomain& dom, FEDataStream& a);
-};
-
-//-----------------------------------------------------------------------------
-//! Specific free enthalpy
-class FEPlotFluidSpecificFreeEnthalpy : public FEPlotDomainData
-{
-public:
-    FEPlotFluidSpecificFreeEnthalpy(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_SPECIFIC_ENERGY); }
     bool Save(FEDomain& dom, FEDataStream& a);
 };
 

@@ -14614,6 +14614,223 @@ As a final note,
  Use at your own risk and please report any problems you may encounter to the FEBio developers.
 \end_layout
 
+\begin_layout Subsection
+Solver Parameters for Thermo-Fluid Analyses
+\end_layout
+
+\begin_layout Standard
+A thermo-fluid analysis is defined by using the 
+\emph on
+thermo-fluid
+\emph default
+ type in the Module section (see Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Module-Section"
+nolink "false"
+
+\end_inset
+
+).
+ The solver solves for the nodal fluid velocity,
+ the nodal fluid dilatation and the nodal fluid temperature.
+ In addition to the common parameters,
+ the following parameters can be specified in the 
+\emph on
+solver
+\emph default
+ element (default values are given in parentheses):
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+vtol
+\emph default
+,
+ 
+\emph on
+ftol
+\emph default
+,
+ 
+\emph on
+ttol
+\emph default
+:
+ convergence tolerances on the velocity,
+ dilatation and temperature (0.001 each).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+etol
+\emph default
+:
+ convergence tolerance on the energy (0.01).
+ 
+\emph on
+rtol
+\emph default
+:
+ convergence tolerance on the residual (0.001).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+rhoi
+\emph default
+:
+ spectral radius of the time integrator (0),
+ and 
+\emph on
+predictor
+\emph default
+:
+ predictor type for the solution at the start of each time step (0).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+min_volume_ratio
+\emph default
+:
+ minimum fluid volume ratio allowed in the solution (0,
+ not used) and 
+\emph on
+min_abs_temperature
+\emph default
+:
+ minimum absolute temperature allowed in the solution (0,
+ not used).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+solve_strategy
+\emph default
+:
+ either 
+\emph on
+coupled
+\emph default
+ (default) or 
+\emph on
+sequential
+\emph default
+.
+ The coupled strategy solves for velocity,
+ dilatation and temperature simultaneously in each Newton iteration.
+ The sequential strategy alternates between a flow pass (velocity and dilatation,
+ with temperature held fixed) and a temperature pass (with the flow held fixed) until both converge.
+ Use the sequential strategy for convection-dominated heat transfer (see Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Guidelines-Fluid-Analyses"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+split_sequential_system
+\emph default
+:
+ when 
+\emph on
+solve_strategy=sequential
+\emph default
+,
+ factor the flow and temperature blocks of the stiffness matrix separately,
+ so that each pass only solves its own degrees of freedom (1,
+ i.e.,
+ true).
+ Set to 0 to solve the full matrix in every pass.
+ This option requires an unsymmetric,
+ sparse,
+ direct linear solver;
+ if the matrix is symmetric or an iterative solver is selected,
+ FEBio issues a warning and reverts to using the full matrix.
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+temperature_reform
+\emph default
+:
+ policy for refactoring the temperature block in a split sequential solve.
+ Choose 
+\emph on
+step
+\emph default
+ (default) to refactor whenever the stiffness matrix is reformed,
+ 
+\emph on
+pass
+\emph default
+ to refactor at the start of every temperature pass,
+ or 
+\emph on
+adaptive
+\emph default
+ to reuse (lag) a factorization across time steps.
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+temperature_max_lag
+\emph default
+,
+ 
+\emph on
+temperature_lag_iters
+\emph default
+,
+ 
+\emph on
+temperature_lag_dt_tol
+\emph default
+:
+ used only with 
+\emph on
+temperature_reform=adaptive
+\emph default
+.
+ A factorization is reused for at most 
+\emph on
+temperature_max_lag
+\emph default
+ time steps (10).
+ It is refactored sooner if the last temperature pass needed more than 
+\emph on
+temperature_lag_iters
+\emph default
+ iterations (6),
+ or if the time step size changed by more than the fraction 
+\emph on
+temperature_lag_dt_tol
+\emph default
+ (0.01).
+\end_layout
+
 \begin_layout Standard
 \begin_inset Newpage newpage
 \end_inset
@@ -126032,6 +126249,111 @@ phi0
 \family default
  to 0 and the permeability to 0 for domains that behave as a fluid with a regularizing solid,
  as in fluid-FSI domains.
+\end_layout
+
+\begin_layout Subsection
+Thermo-Fluid Analyses
+\end_layout
+
+\begin_layout Standard
+The thermo-fluid solver solves the fluid momentum,
+ mass and energy balance equations.
+ The energy equation is written in non-conservative form:
+ the convective term is evaluated in the interior of each element,
+ and the only boundary term is the conductive heat flux.
+ Consequently,
+ an outflow boundary on which no temperature condition is prescribed is a natural boundary condition with zero conductive heat flux,
+ and no additional outflow flux term is needed.
+\end_layout
+
+\begin_layout Standard
+Like the fluid-solutes solver,
+ the thermo-fluid solver does not use upwinding or other stabilization of the convective term in the interior of the domain.
+ When the thermal Peclet number is large,
+ the temperature solution can overshoot and undershoot,
+ producing values outside the range set by the boundary and initial conditions (for example,
+ below the coldest or above the hottest prescribed temperature).
+ This occurs when the element Peclet number,
+ U h / alpha (with U the fluid speed,
+ h the element size in the flow direction and alpha = Kr/(rho cv) the thermal diffusivity),
+ exceeds approximately 2.
+ These oscillations are numerical artifacts,
+ not physical effects.
+ They decrease in amplitude as the mesh is refined near thermal fronts,
+ boundary layers and wakes,
+ and they are not removed by tightening the convergence tolerances.
+ Plotting the 
+\emph on
+fluid relative thermal Peclet number
+\emph default
+ helps identify where the mesh is too coarse.
+\end_layout
+
+\begin_layout Standard
+To solve strongly convective problems,
+ use 
+\emph on
+equation_scheme=block
+\emph default
+ and 
+\emph on
+solve_strategy=sequential
+\emph default
+.
+ The sequential strategy is particularly well suited when the temperature has little effect on the flow (for example,
+ constant viscosity and a linear liquid),
+ because the flow equations can then be solved independently of the temperature.
+ The split of the linear system (
+\emph on
+split_sequential_system
+\emph default
+,
+ on by default) allows the flow block and temperature block to be factored separately.
+ For problems where the matrix changes slowly,
+ consider 
+\emph on
+temperature_reform=adaptive
+\emph default
+ to reuse the temperature block factorization over several time steps.
+\end_layout
+
+\begin_layout Standard
+To prevent artificial energy sources at outflow boundaries where fluid re-enters the domain,
+ apply the 
+\emph on
+temperature backflow stabilization
+\emph default
+ surface load to the outflow surface.
+ This load has no parameters.
+ At each time step,
+ nodes of the surface where the fluid velocity normal to the surface points into the domain have their temperature held at its value from the previous time step.
+ Nodes whose temperature is prescribed by the user are left unchanged.
+ Use it together with the 
+\emph on
+fluid backflow stabilization
+\emph default
+ surface load for the fluid velocity.
+ Do not apply it on a surface where the inflow temperature is known,
+ since that temperature should be prescribed instead.
+\end_layout
+
+\begin_layout Standard
+Several practical points apply when setting up a thermo-fluid analysis.
+ First,
+ the heat capacity must be physically consistent with the units:
+ an unrealistically small heat capacity makes viscous dissipation (the Eckert number) large,
+ and can produce extreme temperatures near high-shear regions such as inlet corners.
+ For example,
+ in CGS units water has a heat capacity of about 4.18e7 erg/g/K.
+ Second,
+ do not start an analysis with a steady-state step at zero flow,
+ because the stiffness matrix is singular in that state (zero diagonal entries in the dilatation equations and no transient term in the temperature equations),
+ and some direct linear solvers return NaN.
+ Use a dynamic step instead,
+ optionally followed by a steady-state step.
+ Third,
+ there is no solid deformation in a thermo-fluid analysis,
+ so boundary conditions on solid displacements should not be specified.
 \end_layout
 
 \begin_layout Section

@@ -90,6 +90,16 @@ double FEIdealGasIsentropic::Pressure(FEMaterialPoint& mp)
 }
 
 //-----------------------------------------------------------------------------
+//! return gauge temperature
+double FEIdealGasIsentropic::Temperature(FEMaterialPoint& mp)
+{
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    double J = 1 + fp.m_ef;
+    double T = m_Tr*pow(J,1-m_gamma);
+    return T - m_Tr;
+}
+
+//-----------------------------------------------------------------------------
 //! tangent of pressure with respect to strain J
 double FEIdealGasIsentropic::Tangent_Strain(FEMaterialPoint& mp)
 {

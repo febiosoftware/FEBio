@@ -23,16 +23,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
-
-
-
 #pragma once
-#include "FEFluid.h"
+#include "FEElasticFluid.h"
+#include "febiofluid_api.h"
 
 //-----------------------------------------------------------------------------
 //! Ideal gas under isothermal conditions.
 
-class FEBIOFLUID_API FEIdealGasIsothermal : public FEFluid
+class FEBIOFLUID_API FEIdealGasIsothermal : public FEElasticFluid
 {
 public:
     FEIdealGasIsothermal(FEModel* pfem);
@@ -46,16 +44,16 @@ public:
 
     //! elastic pressure
     double Pressure(FEMaterialPoint& mp) override;
-    double Pressure(const double e, const double T = 0) override;
+    double Pressure(const double e, const double T = 0);
     
     //! tangent of elastic pressure with respect to strain J
-    double Tangent_Pressure_Strain(FEMaterialPoint& mp) override;
+    double Tangent_Strain(FEMaterialPoint& mp) override;
     
     //! 2nd tangent of elastic pressure with respect to strain J
-    double Tangent_Pressure_Strain_Strain(FEMaterialPoint& mp) override;
+    double Tangent_Strain_Strain(FEMaterialPoint& mp) override;
     
-    //! strain energy density
-    double StrainEnergyDensity(FEMaterialPoint& mp) override;
+    //! specific free energy
+    double SpecificFreeEnergy(FEMaterialPoint& mp) override;
     
     //! invert effective pressure-dilatation relation
     bool Dilatation(const double T, const double p, double& e) override;
@@ -68,6 +66,9 @@ public:
     double      m_Pr;       //!< ambient pressure
     double      m_Tr;       //!< ambient temperature
     double      m_R;        //!< universal gas constant
+
+private:
+    double  m_rhor;         //!< calculated referential mass density
     
     // declare parameter list
     DECLARE_FECORE_CLASS();

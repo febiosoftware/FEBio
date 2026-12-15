@@ -38,11 +38,15 @@ SOFTWARE.*/
 #include "FEQuemadaFluid.h"
 #include "FEFluidFSI.h"
 #include "FEBiphasicFSI.h"
-#include "FEIdealGasIsentropic.h"
-#include "FEIdealGasIsothermal.h"
 #include "FELinearElasticFluid.h"
 #include "FENonlinearElasticFluid.h"
 #include "FELogNonlinearElasticFluid.h"
+#include "FEIdealGasIsentropic.h"
+#include "FEIdealGasIsothermal.h"
+#include "FEViscConst.h"
+#include "FEViscBarus.h"
+#include "FEVisclnJ.h"
+
 #include "FEFluidSolver.h"
 #include "FEFluidDomain3D.h"
 
@@ -144,11 +148,16 @@ REGISTER_FECORE_CLASS(FECrossFluid        , "Cross"         );
 REGISTER_FECORE_CLASS(FEQuemadaFluid      , "Quemada"       );
 
 // elastic fluids
-REGISTER_FECORE_CLASS(FEIdealGasIsentropic, "ideal gas isentropic");
-//REGISTER_FECORE_CLASS(FEIdealGasIsothermal, "ideal gas isothermal");
-REGISTER_FECORE_CLASS(FELinearElasticFluid, "linear"        );
-REGISTER_FECORE_CLASS(FENonlinearElasticFluid, "nonlinear"  );
+REGISTER_FECORE_CLASS(FELinearElasticFluid      , "linear"       );
+REGISTER_FECORE_CLASS(FENonlinearElasticFluid   , "nonlinear"    );
 REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");
+REGISTER_FECORE_CLASS(FEIdealGasIsentropic      , "IG-isentropic");
+REGISTER_FECORE_CLASS(FEIdealGasIsothermal      , "IG-isothermal");
+
+// viscosity matrials
+REGISTER_FECORE_CLASS(FEViscConst, "constant viscosity");
+REGISTER_FECORE_CLASS(FEViscBarus, "Barus viscosity");
+REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
 
 //-----------------------------------------------------------------------------
 // Domain classes
@@ -212,6 +221,7 @@ REGISTER_FECORE_CLASS(FEPlotNodalRelativeFluidVelocity , "nodal fluid flux"     
 REGISTER_FECORE_CLASS(FEPlotFluidDilatation            , "fluid dilatation"         );
 REGISTER_FECORE_CLASS(FEPlotFluidEffectivePressure     , "effective fluid pressure" );
 REGISTER_FECORE_CLASS(FEPlotElasticFluidPressure	   , "elastic fluid pressure"   );
+REGISTER_FECORE_CLASS(FEPlotElasticFluidTemperature    , "elastic fluid temperature");
 REGISTER_FECORE_CLASS(FEPlotFluidBodyForce             , "fluid body force"         );
 REGISTER_FECORE_CLASS(FEPlotFluidVolumeRatio		   , "fluid volume ratio"       );
 REGISTER_FECORE_CLASS(FEPlotFluidDensity               , "fluid density"            );
@@ -250,10 +260,6 @@ REGISTER_FECORE_CLASS(FEPlotFluidPressure              , "fluid pressure"       
 REGISTER_FECORE_CLASS(FEPlotFluidPressureTangentStrain , "fluid pressure tangent strain" );
 REGISTER_FECORE_CLASS(FEPlotFluidRelativeReynoldsNumber, "fluid relative Reynolds number");
 REGISTER_FECORE_CLASS(FEPlotFluidSpecificFreeEnergy    , "fluid specific free energy"    );
-REGISTER_FECORE_CLASS(FEPlotFluidSpecificEntropy       , "fluid specific entropy"        );
-REGISTER_FECORE_CLASS(FEPlotFluidSpecificInternalEnergy, "fluid specific internal energy");
-REGISTER_FECORE_CLASS(FEPlotFluidSpecificGaugeEnthalpy , "fluid specific gauge enthalpy" );
-REGISTER_FECORE_CLASS(FEPlotFluidSpecificFreeEnthalpy  , "fluid specific free enthalpy"  );
 REGISTER_FECORE_CLASS(FEPlotFluidSpecificStrainEnergy  , "fluid specific strain energy"  );
 REGISTER_FECORE_CLASS(FEPlotBFSIPorosity               , "porosity"                 );
 REGISTER_FECORE_CLASS(FEPlotFSISolidStress             , "solid stress"             );
@@ -296,6 +302,14 @@ REGISTER_FECORE_CLASS(FELogFluidRateOfDefXY    , "fdxy");
 REGISTER_FECORE_CLASS(FELogFluidRateOfDefYZ    , "fdyz");
 REGISTER_FECORE_CLASS(FELogFluidRateOfDefXZ    , "fdxz");
 REGISTER_FECORE_CLASS(FELogFluidSurfaceForce   , "fsf" );
+REGISTER_FECORE_CLASS(FELogFluidSpecificFreeEnergy, "af");
+REGISTER_FECORE_CLASS(FELogFluidSpecificEntropy,    "sf");
+REGISTER_FECORE_CLASS(FELogFluidSpecificInternalEnergy, "uf");
+REGISTER_FECORE_CLASS(FELogFluidSpecificStrainEnergy, "wf");
+REGISTER_FECORE_CLASS(FELogFluidSpecificEnthalpy, "hf");
+REGISTER_FECORE_CLASS(FELogFluidIsochoricSpecificHeatCapacity, "cvf");
+REGISTER_FECORE_CLASS(FELogFluidIsobaricSpecificHeatCapacity, "cpf");
+REGISTER_FECORE_CLASS(FELogFluidTemperature, "Tf");
 
 //-----------------------------------------------------------------------------
 // Derived from FEMeshAdaptor

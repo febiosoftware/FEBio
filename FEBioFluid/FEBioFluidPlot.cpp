@@ -44,6 +44,8 @@ SOFTWARE.*/
 #include <FECore/FESurface.h>
 #include <FECore/writeplot.h>
 #include <FECore/FEDomainParameter.h>
+#include <FEBioThermoFluid/FEThermoFluidMaterial.h>
+#include <FEBioThermoFluid/FEThermoElasticFluid.h>
 
 //=============================================================================
 //                            N O D E   D A T A
@@ -639,6 +641,19 @@ bool FEPlotElasticFluidPressure::Save(FEDomain &dom, FEDataStream& a)
 		const FEFluidMaterialPoint* pt = (mp.ExtractData<FEFluidMaterialPoint>());
 		return (pt ? pt->m_pf : 0.0);
 	});
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+bool FEPlotElasticFluidTemperature::Save(FEDomain &dom, FEDataStream& a)
+{
+    FEFluidMaterial* pfluid = dom.GetMaterial()->ExtractProperty<FEFluidMaterial>();
+    if (pfluid == 0) return false;
+    
+    writeAverageElementValue<double>(dom, a, [](const FEMaterialPoint& mp) {
+        const FEFluidMaterialPoint* pt = (mp.ExtractData<FEFluidMaterialPoint>());
+        return (pt ? pt->m_Tf : 0.0);
+    });
     return true;
 }
 
@@ -1304,6 +1319,20 @@ bool FEPlotFluidSpecificEntropy::Save(FEDomain &dom, FEDataStream& a)
 }
 
 //-----------------------------------------------------------------------------
+bool FEPlotFluidSpecificEnthalpy::Save(FEDomain &dom, FEDataStream& a)
+{
+    FEElasticFluid* pfluid = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
+    if (pfluid == 0) return false;
+
+    writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+        FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+        return pfluid->SpecificEnthalpy(mp_noconst);
+    });
+
+    return true;
+}
+
+//-----------------------------------------------------------------------------
 bool FEPlotFluidSpecificInternalEnergy::Save(FEDomain &dom, FEDataStream& a)
 {
     FEElasticFluid* pfluid = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
@@ -1318,34 +1347,6 @@ bool FEPlotFluidSpecificInternalEnergy::Save(FEDomain &dom, FEDataStream& a)
 }
 
 //-----------------------------------------------------------------------------
-bool FEPlotFluidSpecificGaugeEnthalpy::Save(FEDomain &dom, FEDataStream& a)
-{
-    FEElasticFluid* pfluid = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
-    if (pfluid == 0) return false;
-
-    writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
-        FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
-        return pfluid->SpecificGaugeEnthalpy(mp_noconst);
-    });
-
-    return true;
-}
-
-//-----------------------------------------------------------------------------
-bool FEPlotFluidSpecificFreeEnthalpy::Save(FEDomain &dom, FEDataStream& a)
-{
-    FEElasticFluid* pfluid = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
-    if (pfluid == 0) return false;
-
-    writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
-        FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
-        return pfluid->SpecificFreeEnthalpy(mp_noconst);
-    });
-
-    return true;
-}
-
-//-----------------------------------------------------------------------------
 bool FEPlotFluidSpecificStrainEnergy::Save(FEDomain &dom, FEDataStream& a)
 {
     FEElasticFluid* pfluid = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
@@ -1353,7 +1354,7 @@ bool FEPlotFluidSpecificStrainEnergy::Save(FEDomain &dom, FEDataStream& a)
 
     writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
         FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
-        return pfluid->SpecificStrainEnergy(mp_noconst);
+        return pfluid->SpecificFreeEnergy(mp_noconst);
     });
 
     return true;

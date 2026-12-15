@@ -64,12 +64,16 @@ public:
     //! strain energy density
     virtual double StrainEnergyDensity(FEMaterialPoint& mp) = 0;
     
-    //! invert effective pressure-dilatation relation
-    virtual bool Dilatation(const double T, const double p, double& e) = 0;
-    
     //! evaluate temperature
     virtual double Temperature(FEMaterialPoint& mp) = 0;
     
+    //! invert effective pressure-dilatation relation
+    virtual bool Dilatation(const double T, const double p, double& e) = 0;
+    
+    //! fluid pressure from state variables
+    virtual double Pressure(const double ef, const double T) = 0;
+    
+public:
     //! return viscous part
     FEViscousFluid* GetViscous() { return m_pViscous; }
 
@@ -94,14 +98,12 @@ public:
     //! strain + kinetic energy density
     double EnergyDensity(FEMaterialPoint& mp);
     
-    //! fluid pressure from state variables
-    virtual double Pressure(const double ef, const double T) = 0;
-    
 private: // material properties
     FEViscousFluid*         m_pViscous; //!< pointer to viscous part of fluid material
 
 public:
-    double      m_rhor;     //!< referential fluid density
+	double      m_k;        //!< bulk modulus at J=1
+	double      m_rhor;     //!< referential fluid density
     
     // declare parameter list
     DECLARE_FECORE_CLASS();

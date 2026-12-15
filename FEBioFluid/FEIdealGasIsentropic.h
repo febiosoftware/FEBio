@@ -28,6 +28,7 @@ SOFTWARE.*/
 
 #pragma once
 #include "FEElasticFluid.h"
+#include "febiofluid_api.h"
 
 //-----------------------------------------------------------------------------
 //! Ideal gas under isentropic conditions.
@@ -46,6 +47,9 @@ public:
 
     //! elastic pressure
     double Pressure(FEMaterialPoint& mp) override;
+    
+    //! temperature in isentropic process
+    double Temperature(FEMaterialPoint& mp) override;
 
     //! tangent of pressure with respect to strain J
     double Tangent_Strain(FEMaterialPoint& mp) override;

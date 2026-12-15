@@ -43,11 +43,11 @@ BEGIN_FECORE_CLASS(FEFluidMaterial, FEMaterial)
 END_FECORE_CLASS();
 
 //============================================================================
-// FEFluid
+// FEFluidMaterial
 //============================================================================
 
 //-----------------------------------------------------------------------------
-//! FEFluid constructor
+//! FEFluidMaterial constructor
 
 FEFluidMaterial::FEFluidMaterial(FEModel* pfem) : FEMaterial(pfem)
 {
@@ -68,6 +68,14 @@ double FEFluidMaterial::Density(FEMaterialPoint& pt)
 double FEFluidMaterial::KinematicViscosity(FEMaterialPoint& mp)
 {
     return m_pViscous->ShearViscosity(mp)/Density(mp);
+}
+
+//-----------------------------------------------------------------------------
+//! bulk modulus
+double FEFluidMaterial::BulkModulus(FEMaterialPoint& mp)
+{
+    FEFluidMaterialPoint& vt = *mp.ExtractData<FEFluidMaterialPoint>();
+    return -(vt.m_ef+1)*Tangent_Pressure_Strain(mp);
 }
 
 //-----------------------------------------------------------------------------
