@@ -13308,6 +13308,71 @@ Force the concentration values always to be positive.
 
 \end_layout
 
+\begin_layout Standard
+The flow block of the sequential solve can be lagged in the same way as the solute block.
+ The parameters 
+\family typewriter
+flow_reform
+\family default
+ (
+\family typewriter
+step
+\family default
+ or 
+\family typewriter
+adaptive
+\family default
+,
+ default 
+\family typewriter
+step
+\family default
+),
+ 
+\family typewriter
+flow_max_lag
+\family default
+ (10),
+ 
+\family typewriter
+flow_lag_iters
+\family default
+ (6) and 
+\family typewriter
+flow_lag_dt_tol
+\family default
+ (0.01) have the same meaning as for the thermo-fluid solver:
+ with 
+\family typewriter
+flow_reform=adaptive
+\family default
+,
+ the factorization of the flow (velocity and dilatation,
+ or mixture) block is reused across time steps until it is older than 
+\family typewriter
+flow_max_lag
+\family default
+ steps,
+ the last flow pass needed more than 
+\family typewriter
+flow_lag_iters
+\family default
+ iterations,
+ the time step size changed by more than the fraction 
+\family typewriter
+flow_lag_dt_tol
+\family default
+,
+ or the stiffness matrix is reformed in the middle of a time step.
+ Only the factorization is lagged;
+ the matrix is still assembled according to 
+\family typewriter
+reform_each_time_step
+\family default
+.
+ These parameters apply to fluid-solutes and multiphasic-FSI analyses and require the split sequential system.
+\end_layout
+
 \begin_layout Subsubsection
 Sequential Solution Strategy
 \begin_inset CommandInset label
@@ -14616,6 +14681,13 @@ As a final note,
 
 \begin_layout Subsection
 Solver Parameters for Thermo-Fluid Analyses
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Solver-Parameters-Thermo-Fluids"
+
+\end_inset
+
+
 \end_layout
 
 \begin_layout Standard
@@ -14829,6 +14901,67 @@ temperature_lag_iters
 temperature_lag_dt_tol
 \emph default
  (0.01).
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+flow_reform
+\emph default
+:
+ policy for refactoring the flow (velocity and dilatation) block in a split sequential solve.
+ Choose 
+\emph on
+step
+\emph default
+ (default) to refactor it whenever the stiffness matrix is reformed,
+ or 
+\emph on
+adaptive
+\emph default
+ to reuse (lag) its factorization across time steps.
+ The stiffness matrix is still assembled at each reform;
+ only the factorization is reused.
+ A reform in the middle of a time step (for example after a line-search failure or when the quasi-Newton update buffer is full) always refactors the flow block while the flow is being solved.
+\end_layout
+
+\begin_layout Itemize
+
+\emph on
+flow_max_lag
+\emph default
+,
+ 
+\emph on
+flow_lag_iters
+\emph default
+,
+ 
+\emph on
+flow_lag_dt_tol
+\emph default
+:
+ used only with 
+\emph on
+flow_reform=adaptive
+\emph default
+.
+ A factorization is reused for at most 
+\emph on
+flow_max_lag
+\emph default
+ time steps (10).
+ It is refactored sooner if the last flow pass needed more than 
+\emph on
+flow_lag_iters
+\emph default
+ iterations (6),
+ if the time step size changed by more than the fraction 
+\emph on
+flow_lag_dt_tol
+\emph default
+ (0.01),
+ or after a failed time step.
 \end_layout
 
 \begin_layout Standard
@@ -126354,6 +126487,41 @@ Several practical points apply when setting up a thermo-fluid analysis.
  Third,
  there is no solid deformation in a thermo-fluid analysis,
  so boundary conditions on solid displacements should not be specified.
+\end_layout
+
+\begin_layout Standard
+The two blocks of a split sequential solve can be lagged independently.
+ A common choice is 
+\emph on
+reform_each_time_step=1
+\emph default
+ with 
+\emph on
+flow_reform=adaptive
+\emph default
+ and 
+\emph on
+temperature_reform=adaptive
+\emph default
+,
+ which reassembles the stiffness matrix at every time step but refactors the flow and temperature blocks only when needed.
+ This is most effective after the flow has become steady and the time step is constant,
+ because both blocks are then nearly unchanged from one step to the next.
+ If the number of iterations per time step increases,
+ reduce 
+\emph on
+flow_max_lag
+\emph default
+ and 
+\emph on
+temperature_max_lag
+\emph default
+,
+ or use the default policy (
+\emph on
+step
+\emph default
+) for the block that is causing the extra iterations.
 \end_layout
 
 \begin_layout Section

@@ -57,6 +57,12 @@ public:
         TEMP_REFORM_PASS,       // K_TT is factored at the start of each temperature pass
         TEMP_REFORM_ADAPTIVE    // K_TT factorization is reused (lagged) across time steps until a trigger fires
     };
+
+    // policy for factoring the flow (velocity and dilatation) block in a block-split sequential solve
+    enum FLOW_REFORM {
+        FLOW_REFORM_STEP,       // K_vv is factored whenever the stiffness matrix is reformed
+        FLOW_REFORM_ADAPTIVE    // K_vv factorization is reused (lagged) across time steps until a trigger fires
+    };
     
     //! constructor
     FEThermoFluidSolver(FEModel* pfem);
@@ -192,6 +198,10 @@ protected:
     int                m_maxTempLag;        //!< adaptive: max nr of time steps a K_TT factorization is reused
     int                m_tempLagIters;      //!< adaptive: refactor when the last temperature pass needed more iterations
     double             m_tempLagDtTol;      //!< adaptive: refactor when dt changed by more than this fraction
+    int                m_flowReform;        //!< policy for factoring the flow block
+    int                m_maxFlowLag;        //!< adaptive: max nr of time steps a K_vv factorization is reused
+    int                m_flowLagIters;      //!< adaptive: refactor when the last flow pass needed more iterations
+    double             m_flowLagDtTol;      //!< adaptive: refactor when dt changed by more than this fraction
     FEBlockSplitSolver* m_blk;              //!< the block-split linear solver (null if not used)
     LinearSolver*      m_origSolver;        //!< the linear solver wrapped by m_blk
 

@@ -74,6 +74,10 @@ BEGIN_FECORE_CLASS(FEThermoFluidSolver, FENewtonSolver)
     ADD_PARAMETER(m_maxTempLag, FE_RANGE_GREATER_OR_EQUAL(0), "temperature_max_lag");
     ADD_PARAMETER(m_tempLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "temperature_lag_iters");
     ADD_PARAMETER(m_tempLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "temperature_lag_dt_tol");
+    ADD_PARAMETER(m_flowReform, "flow_reform")->setEnums("step\0adaptive\0");
+    ADD_PARAMETER(m_maxFlowLag, FE_RANGE_GREATER_OR_EQUAL(0), "flow_max_lag");
+    ADD_PARAMETER(m_flowLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "flow_lag_iters");
+    ADD_PARAMETER(m_flowLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "flow_lag_dt_tol");
     ADD_PARAMETER(m_Tmin , "min_T_drop");
     ADD_PARAMETER(m_Tmax , "min_T_rise");
     ADD_PARAMETER(m_Tnum , "min_T_num");
@@ -113,6 +117,10 @@ FEThermoFluidSolver::FEThermoFluidSolver(FEModel* pfem) : FENewtonSolver(pfem), 
     m_maxTempLag = 10;
     m_tempLagIters = 6;
     m_tempLagDtTol = 0.01;
+    m_flowReform = FLOW_REFORM_STEP;
+    m_maxFlowLag = 10;
+    m_flowLagIters = 6;
+    m_flowLagDtTol = 0.01;
     m_blk = nullptr;
     m_origSolver = nullptr;
     
@@ -197,13 +205,18 @@ bool FEThermoFluidSolver::InstallBlockSplit()
     m_blk->SetMaxLag(m_maxTempLag);
     m_blk->SetMaxIterations(m_tempLagIters);
     m_blk->SetTimeStepTolerance(m_tempLagDtTol);
+    m_blk->SetMixturePolicy(m_flowReform == FLOW_REFORM_ADAPTIVE ? FEBlockSplitSolver::ADAPTIVE : FEBlockSplitSolver::STEP);
+    m_blk->SetMixtureMaxLag(m_maxFlowLag);
+    m_blk->SetMixtureMaxIterations(m_flowLagIters);
+    m_blk->SetMixtureTimeStepTolerance(m_flowLagDtTol);
     m_plinsolve = m_blk;
 
     // the quasi-Newton strategy caches the linear solver, so make it pick up the new one
     if (m_qnstrategy) m_qnstrategy->Init();
 
     static const char* szpol[] = { "step", "pass", "adaptive" };
-    feLogInfo("Sequential solve: flow and temperature systems are factored separately (temperature_reform = %s)", szpol[m_tempReform]);
+    static const char* szfpol[] = { "step", "adaptive" };
+    feLogInfo("Sequential solve: flow and temperature systems are factored separately (flow_reform = %s, temperature_reform = %s)", szfpol[m_flowReform], szpol[m_tempReform]);
     return true;
 }
 
@@ -230,6 +243,10 @@ bool FEThermoFluidSolver::Init()
 
     // use separate linear systems for the flow and the temperature in a sequential solve
     if (InstallBlockSplit() == false) return false;
+    if ((m_blk == nullptr) && (m_flowReform == FLOW_REFORM_ADAPTIVE))
+    {
+        feLogWarning("flow_reform=adaptive is ignored because the flow and temperature systems are not factored separately.\n(This requires solve_strategy=sequential with split_sequential_system=1 and a direct, non-symmetric linear solver.)");
+    }
 
     // check parameters
     if (m_Vtol <  0.0) { feLogError("vtol must be nonnegative."); return false; }
@@ -928,6 +945,9 @@ bool FEThermoFluidSolver::Quasin()
     
     // Init QN method
     if (QNInit() == false) return false;
+
+    // reforms of the stiffness matrix from here on are reforms in the middle of the time step
+    if (m_blk) m_blk->BeginIterations();
     
     // this flag indicates whether the velocity has converged for a sequential solve
     // (This is not used for a coupled solve.)
@@ -1128,6 +1148,8 @@ bool FEThermoFluidSolver::Quasin()
                 }
                 else
                 {
+                    // report the number of iterations of this flow pass (used by flow_reform=adaptive)
+                    if (m_blk) m_blk->NoteMixtureIterations(m_niter + 1);
                     vel_converged = true;
                     bconv = false;
                     m_qnstrategy->m_nups = 0;

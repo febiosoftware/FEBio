@@ -193,6 +193,14 @@ protected:
     int             m_maxSoluteLag;     //!< adaptive: max nr of time steps a K_cc factorization is reused
     int             m_soluteLagIters;   //!< adaptive: refactor when the last solute pass needed more iterations
     double          m_soluteLagDtTol;   //!< adaptive: refactor when dt changed by more than this fraction
+    enum FLOW_REFORM {
+        FLOW_REFORM_STEP,           // flow block is factored whenever the stiffness matrix is reformed
+        FLOW_REFORM_ADAPTIVE        // flow block factorization is reused (lagged) across time steps until a trigger fires
+    };
+    int             m_flowReform;       //!< policy for factoring the flow block
+    int             m_maxFlowLag;       //!< adaptive: max nr of time steps a flow block factorization is reused
+    int             m_flowLagIters;     //!< adaptive: refactor when the last flow pass needed more iterations
+    double          m_flowLagDtTol;     //!< adaptive: refactor when dt changed by more than this fraction
     FEBlockSplitSolver* m_blk;          //!< the block-split linear solver (null if not used)
     LinearSolver*   m_origSolver;       //!< the linear solver wrapped by m_blk
 

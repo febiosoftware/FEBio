@@ -85,6 +85,10 @@ BEGIN_FECORE_CLASS(FEMultiphasicFSISolver, FENewtonSolver)
     ADD_PARAMETER(m_soluteLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "solute_lag_iters");
     ADD_PARAMETER(m_activeAsm, "active_block_assembly");
     ADD_PARAMETER(m_soluteLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "solute_lag_dt_tol");
+    ADD_PARAMETER(m_flowReform, "flow_reform")->setEnums("step\0adaptive\0");
+    ADD_PARAMETER(m_maxFlowLag, FE_RANGE_GREATER_OR_EQUAL(0), "flow_max_lag");
+    ADD_PARAMETER(m_flowLagIters, FE_RANGE_GREATER_OR_EQUAL(1), "flow_lag_iters");
+    ADD_PARAMETER(m_flowLagDtTol, FE_RANGE_GREATER_OR_EQUAL(0.0), "flow_lag_dt_tol");
     ADD_PARAMETER(m_minJf, "min_volume_ratio");
     ADD_PARAMETER(m_order, "order"      );
     ADD_PARAMETER(m_forcePositive, "force_positive_concentrations");
@@ -155,6 +159,10 @@ m_dofU(pfem), m_dofV(pfem), m_dofSU(pfem), m_dofSV(pfem), m_dofSA(pfem),m_dofR(p
     m_maxSoluteLag = 10;
     m_soluteLagIters = 6;
     m_soluteLagDtTol = 0.01;
+    m_flowReform = FLOW_REFORM_STEP;
+    m_maxFlowLag = 10;
+    m_flowLagIters = 6;
+    m_flowLagDtTol = 0.01;
     m_activeAsm = false;
     m_blk = nullptr;
     m_origSolver = nullptr;
@@ -250,6 +258,10 @@ bool FEMultiphasicFSISolver::InstallBlockSplit()
     m_blk->SetMaxLag(m_maxSoluteLag);
     m_blk->SetMaxIterations(m_soluteLagIters);
     m_blk->SetTimeStepTolerance(m_soluteLagDtTol);
+    m_blk->SetMixturePolicy(m_flowReform == FLOW_REFORM_ADAPTIVE ? FEBlockSplitSolver::ADAPTIVE : FEBlockSplitSolver::STEP);
+    m_blk->SetMixtureMaxLag(m_maxFlowLag);
+    m_blk->SetMixtureMaxIterations(m_flowLagIters);
+    m_blk->SetMixtureTimeStepTolerance(m_flowLagDtTol);
     if (m_activeAsm)
     {
         if (m_chkStep > 0) feLogWarning("active_block_assembly is ignored while the tangent check is enabled.");
@@ -261,7 +273,8 @@ bool FEMultiphasicFSISolver::InstallBlockSplit()
     if (m_qnstrategy) m_qnstrategy->Init();
 
     static const char* szpol[] = { "step", "pass", "adaptive" };
-    feLogInfo("Sequential solve: mixture and solute systems are factored separately (solute_reform = %s)", szpol[m_soluteReform]);
+    static const char* szfpol[] = { "step", "adaptive" };
+    feLogInfo("Sequential solve: mixture and solute systems are factored separately (flow_reform = %s, solute_reform = %s)", szfpol[m_flowReform], szpol[m_soluteReform]);
     if (m_blk->ActiveAssembly()) feLogInfo("Sequential solve: only the stiffness block of the active pass is evaluated (active_block_assembly)");
     return true;
 }
@@ -1647,6 +1660,9 @@ bool FEMultiphasicFSISolver::Quasin()
     // init QN method
     if (QNInit() == false) return false;
 
+    // reforms of the stiffness matrix from here on are reforms in the middle of the time step
+    if (m_blk) m_blk->BeginIterations();
+
     // optional verification of the tangent against finite differences of the residual
     if (m_chkStep > 0)
     {
@@ -1905,6 +1921,8 @@ bool FEMultiphasicFSISolver::Quasin()
                 }
                 else
                 {
+                    // report the number of iterations of this mixture pass (used by flow_reform=adaptive)
+                    if (m_blk) m_blk->NoteMixtureIterations(m_niter + 1);
                     mix_converged = true;
                     bconv = false;
                     m_qnstrategy->m_nups = 0;
