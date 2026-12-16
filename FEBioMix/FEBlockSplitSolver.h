@@ -55,6 +55,10 @@
 //!
 //! The solute block can optionally be "lagged": the factorization of K_cc is then reused
 //! until a refactorization is requested (see Policy).
+//! Likewise, the mixture block can optionally be lagged (see SetMixturePolicy): the factorization
+//! of K_mm is then reused across time steps until a trigger fires (age, iterations of the last
+//! mixture pass, or a change of the time step size), or until the stiffness matrix is reformed
+//! in the middle of a time step (which signals that the quasi-Newton iterations need a fresh tangent).
 //!
 //! NOTE: The original (full) linear solver is not owned by this class. It is only used to
 //! allocate the sparse matrix, and it is never factored.
@@ -102,6 +106,15 @@ public:
         m_solAge = 0;
         m_lastIters = 0;
         m_needSol = true;
+        m_mixPolicy = STEP;
+        m_mixMaxLag = 10;
+        m_mixMaxIters = 6;
+        m_mixDtTol = 0.01;
+        m_mixDt = 0.0;
+        m_mixAge = 0;
+        m_mixLastIters = 0;
+        m_needMix = true;
+        m_inIter = false;
         m_type = (full ? (full->GetTypeStr() ? full->GetTypeStr() : "") : "");
     }
 
@@ -123,6 +136,14 @@ public: // configuration
     void SetMaxIterations(int n) { m_maxIters = n; }
     void SetTimeStepTolerance(double d) { m_dtTol = d; }
 
+    //! policy for the mixture block: STEP (default; the block is factored as dictated by the solute policy)
+    //! or ADAPTIVE (the K_mm factorization is lagged across time steps until a trigger fires)
+    void SetMixturePolicy(int p) { m_mixPolicy = (p == ADAPTIVE ? ADAPTIVE : STEP); }
+    int  GetMixturePolicy() const { return m_mixPolicy; }
+    void SetMixtureMaxLag(int n) { m_mixMaxLag = n; }
+    void SetMixtureMaxIterations(int n) { m_mixMaxIters = n; }
+    void SetMixtureTimeStepTolerance(double d) { m_mixDtTol = d; }
+
     //! With active-block assembly the global matrix only holds the block of the active pass
     //! (K_mm in the mixture pass, K_cc in the solute pass), so each block is factored only in its own pass.
     void SetActiveAssembly(bool b) { m_active = b; }
@@ -140,6 +161,15 @@ public: // configuration
     void BeginStep(double dt, bool force)
     {
         m_curDt = dt;
+        m_inIter = false;
+        if (m_blk[MIXTURE].factored) m_mixAge++;
+        if (m_mixPolicy == ADAPTIVE)
+        {
+            m_needMix = force || !m_blk[MIXTURE].factored
+                     || (m_mixAge > m_mixMaxLag)
+                     || (m_mixLastIters > m_mixMaxIters)
+                     || (std::fabs(dt - m_mixDt) > m_mixDtTol*std::fabs(m_mixDt));
+        }
         if (m_blk[SOLUTE].factored) m_solAge++;
         if (m_policy == ADAPTIVE)
         {
@@ -153,6 +183,20 @@ public: // configuration
     //! Report the number of iterations of the last solute pass (used by the ADAPTIVE policy)
     void NoteSoluteIterations(int n) { m_lastIters = n; }
 
+    //! Report the number of iterations of the last mixture pass (used by the ADAPTIVE mixture policy)
+    void NoteMixtureIterations(int n) { m_mixLastIters = n; }
+
+    //! Call right after the stiffness matrix of the start of the time step was handled (i.e. after QNInit).
+    //! A reform that happens after this call is a reform in the middle of a time step.
+    void BeginIterations() { m_inIter = true; }
+
+    //! force a refactorization of the mixture block at the next opportunity
+    void ForceMixtureRefactor() { m_needMix = true; }
+
+    //! is the mixture factorization currently reused from an earlier time step?
+    bool MixtureIsLagged() const { return (m_mixPolicy == ADAPTIVE) && !m_needMix; }
+    int  MixtureAge() const { return m_mixAge; }
+
     //! force a refactorization of the solute block at the next opportunity
     void ForceSoluteRefactor() { m_needSol = true; }
 
@@ -162,6 +206,7 @@ public: // configuration
         m_blk[MIXTURE].factored = false;
         m_blk[SOLUTE].factored = false;
         m_needSol = true;
+        m_needMix = true;
     }
 
     //! statistics
@@ -233,7 +278,22 @@ public: // overloaded from LinearSolver
             fs = (m_mode == SOLUTE);
         }
 
-        if (fm && FactorBlock(M) == false) return false;
+        if (m_mixPolicy == ADAPTIVE)
+        {
+            // The mixture factorization is reused unless a refactorization is needed: it was not factored yet,
+            // a trigger fired at the start of the time step, or the matrix is reformed in the middle of a time step
+            // while the mixture unknowns are being solved for.
+            bool need = !M.factored || m_needMix || (m_inIter && (m_mode == MIXTURE));
+            fm = need && (!m_active || (m_mode == MIXTURE));
+        }
+
+        if (fm)
+        {
+            if (FactorBlock(M) == false) return false;
+            m_mixAge = 0;
+            m_mixDt = m_curDt;
+            m_needMix = false;
+        }
         if (fs)
         {
             if (FactorBlock(C) == false) return false;
@@ -287,6 +347,7 @@ private:
             B.factored = false;
         }
         m_needSol = true;
+        m_needMix = true;
     }
 
     //! build the profile and the matrix of a block, and the map to the entries of K
@@ -420,4 +481,15 @@ private:
     int     m_lastIters;    //!< iterations of the last solute pass
     bool    m_active = false;   //!< active-block assembly (see SetActiveAssembly)
     bool    m_needSol;      //!< the solute block must be factored at the next Factor() call
+
+    // lagging of the mixture block
+    int     m_mixPolicy;    //!< factorization policy for the mixture block (STEP or ADAPTIVE)
+    int     m_mixMaxLag;    //!< max nr of time steps the K_mm factorization may be reused
+    int     m_mixMaxIters;  //!< refactor when the last mixture pass needed more iterations than this
+    double  m_mixDtTol;     //!< refactor when dt changed by more than this fraction
+    double  m_mixDt;        //!< time step size at the last K_mm factorization
+    int     m_mixAge;       //!< nr of time steps since the last K_mm factorization
+    int     m_mixLastIters; //!< iterations of the last mixture pass
+    bool    m_needMix;      //!< the mixture block must be factored at the next Factor() call
+    bool    m_inIter;       //!< true after the start-of-step reform was handled (reforms are then mid-step)
 };
