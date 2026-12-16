@@ -32,7 +32,8 @@ SOFTWARE.*/
 
 bool FEViscousFluid::Init()
 {
+    // The viscous laws of the fluid module do not depend on temperature, so a temperature is not required here.
+    // Thermo-viscous fluids (FEBioThermoFluid) read and validate the global temperature in their own Init functions.
     m_Tr = GetGlobalConstant("T");
-    if (m_Tr <= 0) { feLogError("A positive ambient absolute temperature T must be defined in Globals section"); return false; }
     return true;
 }
