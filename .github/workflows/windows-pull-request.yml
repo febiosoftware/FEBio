@@ -1,17 +1,18 @@
 name: CI - Windows Pull Request
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
-      - closed
+      - reopened
 permissions:
   id-token: write # This is required for requesting the JWT
   contents: read  # This is required for actions/checkout
 jobs:
   call_workflow:
+    name: Windows Pull Request
     uses: febiosoftware/febio-workflows/.github/workflows/windows-reusable.yml@develop
     with:
       runTests: true
