@@ -1,6 +1,8 @@
 #include "bvh.h"
 #include <algorithm>
 #include <numeric>
+#include <cstdint>
+#include <cmath>
 
 namespace fecore {
 
