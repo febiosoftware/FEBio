@@ -29,6 +29,7 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEFiberIntegrationGauss.h"
 #include "gauss.h"
+#include "FEFiberMaterialPoint.h"
 #include <FECore/log.h>
 
 #ifndef SQR
@@ -52,6 +53,18 @@ public:
 			FEElasticMaterialPoint& pt = *mp->ExtractData<FEElasticMaterialPoint>();
 			// right Cauchy-Green tensor and its eigenvalues & eigenvectors
 			mat3ds C = (pt.m_buncoupled ? pt.DevRightCauchyGreen() : pt.RightCauchyGreen());
+
+			// If a fiber pre-stretch U is active (e.g., a breaking-bond generation in reactive
+			// viscoelasticity), C is the relative right Cauchy-Green tensor and the caller stretches
+			// each fiber direction n0 to a = U*n0/|U*n0|. That fiber is in tension when a.C.a > 1, i.e.,
+			// when n0.(U*C*U - U*U).n0 > 0. So, build the tension cone from Ce = I + U*C*U - U*U,
+			// for which n0.Ce.n0 > 1 identifies exactly the fibers in tension.
+			FEFiberMaterialPoint* fp = mp->ExtractData<FEFiberMaterialPoint>();
+			if (fp && fp->m_bUs)
+			{
+				mat3ds U = fp->m_Us;
+				C = (U*C*U).sym() - (U*U).sym() + mat3dd(1);
+			}
 			C.eigen(lC, vC);
 
 			// The eigenvectors are in the global frame, but the fiber directions returned
