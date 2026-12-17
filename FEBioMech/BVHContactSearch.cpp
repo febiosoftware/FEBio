@@ -37,6 +37,7 @@ BVHContactSearch::~BVHContactSearch()
 void BVHContactSearch::Init(bool excludeNeighbors)
 {
 	m_excludeNeighbors = excludeNeighbors;
+	m_NNL.Create(m_surf1);
 }
 
 bool BVHContactSearch::Build(double Rmax)
@@ -84,8 +85,52 @@ void BVHContactSearch::UpdateBoxes(double Rmax)
 
 bool BVHContactSearch::CheckIntersections()
 {
-	// BVH does not support edge-face intersection checks yet, so we return false for now.
-	return false;
+	fecore::BVHView bvh(m_bvh);
+	int intersectionCount = 0;
+#pragma omp parallel for shared(intersectionCount) schedule(dynamic, 5)
+	for (int i = 0; i < m_surf1.Nodes(); ++i)
+	{
+		int n0 = m_surf1.NodeIndex(i);
+		int nval = m_NNL.Valence(i);
+		int* nnl = m_NNL.NodeList(i);
+		vec3d r0 = m_surf1.Node(i).m_rt;
+
+		for (int j = 0; j < nval; ++j)
+		{
+			if (nnl[j] > i)
+			{
+				int n1 = m_surf1.NodeIndex(nnl[j]);
+				vec3d r1 = m_surf1.Node(nnl[j]).m_rt;
+				vec3d e = r1 - r0;
+				double l = e.unit();
+
+				auto pred = [&](const fecore::Box& box) -> bool {
+					return fecore::intersectsLine(box, fecore::Ray(r0, e));
+					};
+
+				auto cb = [&](int iel2) {
+					FESurfaceElement& el = m_surf2.Element(iel2);
+					if (!el.HasNode(n0) && !el.HasNode(n1))
+					{
+						double rs[2] = { 0 }, g(0);
+						if (m_surf2.Intersect(el, r0, e, rs, g, 1e-7, false))
+						{
+							if ((g >= 0) && (g <= l))
+							{
+# pragma omp atomic
+								intersectionCount++;
+								return false;
+							}
+						}
+					}
+					return true;
+				};
+
+				fecore::visit(bvh, pred, cb);
+			}
+		}
+	}
+	return (intersectionCount != 0);
 }
 
 void BVHContactSearch::GetContactPairs(std::vector<ContactPair>& contactPairs, std::function<bool(FEMaterialPoint* mp1, FEMaterialPoint* mp2)> callback)
