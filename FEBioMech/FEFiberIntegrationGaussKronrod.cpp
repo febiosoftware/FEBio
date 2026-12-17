@@ -39,7 +39,7 @@ SOFTWARE.*/
 class FEFiberIntegrationGaussKronrod::Iterator : public FEFiberIntegrationSchemeIterator
 {
 public:
-	Iterator(FEMaterialPoint* mp, FEFiberIntegrationGaussKronrod::GKRULE& rule)
+	Iterator(FEMaterialPoint* mp, const mat3d& Q, FEFiberIntegrationGaussKronrod::GKRULE& rule)
 	{
 		m_ncase = -1;
 		m_nth = rule.m_nth;
@@ -57,6 +57,13 @@ public:
 			mat3ds C = (pt.m_buncoupled? pt.DevRightCauchyGreen() : pt.RightCauchyGreen());
 			mat3ds E = (C - mat3dd(1)) * 0.5;
 			E.eigen2(lE, vE);//lE[2]>lE[1]>lE[0]
+
+			// The eigenvectors are in the global frame, but the fiber directions returned
+			// by this iterator are expected in the local material frame (the caller
+			// evaluates the fiber density with them and then rotates them with Q).
+			// So, transform the eigenvectors to the local frame.
+			mat3d Qt = Q.transpose();
+			for (int k = 0; k < 3; ++k) vE[k] = Qt*vE[k];
 
 			// check if there is no tension
 			if (lE[2] <= 0) return;
@@ -276,5 +283,6 @@ bool FEFiberIntegrationGaussKronrod::InitRule()
 FEFiberIntegrationSchemeIterator* FEFiberIntegrationGaussKronrod::GetIterator(FEMaterialPoint* mp)
 {
 	// create a new iterator
-	return new Iterator(mp, m_rule);
+	mat3d Q = (mp ? GetLocalCS(*mp) : mat3d::identity());
+	return new Iterator(mp, Q, m_rule);
 }

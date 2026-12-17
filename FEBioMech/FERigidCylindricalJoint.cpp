@@ -517,7 +517,7 @@ void FERigidCylindricalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeIn
 			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			Wba = A*(I*Qa.trace() - Qa) / 2;
+			Wba = (I*Qa.trace() - Qa) / 2;
 			Wab = R*(I*Qb.trace() - Qb) / 2;
 		}
 

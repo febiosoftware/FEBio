@@ -51,7 +51,9 @@ enum VTK_CELLTYPE {
 	VTK_QUADRATIC_TETRA = 24,
 	VTK_QUADRATIC_HEXAHEDRON = 25,
 	VTK_QUADRATIC_WEDGE = 26,
-	VTK_QUADRATIC_PYRAMID = 27
+	VTK_QUADRATIC_PYRAMID = 27,
+	VTK_BIQUADRATIC_QUAD = 28,
+	VTK_TRIQUADRATIC_HEXAHEDRON = 29,
 };
 
 
@@ -168,7 +170,17 @@ void VTKPlotFile::WriteCells()
     {
 		FEElement& el = *m.Element(j);
         fprintf(m_fp, "%d ", el.Nodes());
-        for (int k=0; k<el.Nodes(); ++k) fprintf(m_fp, "%d ", el.m_node[k]);
+		if (el.Shape() == ET_HEX27)
+		{
+			// This element has a different node ordering in VTK than in FEBio, so we have to write the nodes in the correct order
+			int n[27] = { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,21,20,22,24,25,26 };
+			for (int k = 0; k < el.Nodes(); ++k) fprintf(m_fp, "%d ", el.m_node[n[k]]);
+		}
+		else
+		{
+			// All other elements match VTK node ordering, so we can just write the node list
+			for (int k = 0; k < el.Nodes(); ++k) fprintf(m_fp, "%d ", el.m_node[k]);
+		}
         fprintf(m_fp, "\n");
     }
         
@@ -192,10 +204,10 @@ void VTKPlotFile::WriteCells()
             case ET_TET10  : vtk_type = VTK_QUADRATIC_TETRA; break;
             case ET_TET15  : vtk_type = VTK_QUADRATIC_TETRA; break;
             case ET_PENTA15: vtk_type = VTK_QUADRATIC_WEDGE; break;
-            case ET_HEX27  : vtk_type = VTK_QUADRATIC_HEXAHEDRON; break;
+            case ET_HEX27  : vtk_type = VTK_TRIQUADRATIC_HEXAHEDRON; break;
             case ET_PYRA13 : vtk_type = VTK_QUADRATIC_PYRAMID; break;
             case ET_TRI6   : vtk_type = VTK_QUADRATIC_TRIANGLE; break;
-            case ET_QUAD9  : vtk_type = VTK_QUADRATIC_QUAD; break;
+            case ET_QUAD9  : vtk_type = VTK_BIQUADRATIC_QUAD; break;
             default: vtk_type = -1; break;
         }
             
