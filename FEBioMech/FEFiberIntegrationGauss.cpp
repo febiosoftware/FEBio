@@ -29,6 +29,7 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEFiberIntegrationGauss.h"
 #include "gauss.h"
+#include "FEFiberMaterialPoint.h"
 #include <FECore/log.h>
 
 #ifndef SQR
@@ -38,7 +39,7 @@ SOFTWARE.*/
 class FEFiberIntegrationGauss::Iterator : public FEFiberIntegrationSchemeIterator
 {
 public:
-	Iterator(FEMaterialPoint* mp, FEFiberIntegrationGauss::GRULE& rule)
+	Iterator(FEMaterialPoint* mp, const mat3d& Q, FEFiberIntegrationGauss::GRULE& rule)
 	{
 		m_ncase = -1;
 		m_nth = rule.m_nth;
@@ -52,7 +53,26 @@ public:
 			FEElasticMaterialPoint& pt = *mp->ExtractData<FEElasticMaterialPoint>();
 			// right Cauchy-Green tensor and its eigenvalues & eigenvectors
 			mat3ds C = (pt.m_buncoupled ? pt.DevRightCauchyGreen() : pt.RightCauchyGreen());
+
+			// If a fiber pre-stretch U is active (e.g., a breaking-bond generation in reactive
+			// viscoelasticity), C is the relative right Cauchy-Green tensor and the caller stretches
+			// each fiber direction n0 to a = U*n0/|U*n0|. That fiber is in tension when a.C.a > 1, i.e.,
+			// when n0.(U*C*U - U*U).n0 > 0. So, build the tension cone from Ce = I + U*C*U - U*U,
+			// for which n0.Ce.n0 > 1 identifies exactly the fibers in tension.
+			FEFiberMaterialPoint* fp = mp->ExtractData<FEFiberMaterialPoint>();
+			if (fp && fp->m_bUs)
+			{
+				mat3ds U = fp->m_Us;
+				C = (U*C*U).sym() - (U*U).sym() + mat3dd(1);
+			}
 			C.eigen(lC, vC);
+
+			// The eigenvectors are in the global frame, but the fiber directions returned
+			// by this iterator are expected in the local material frame (the caller
+			// evaluates the fiber density with them and then rotates them with Q).
+			// So, transform the eigenvectors to the local frame.
+			mat3d Qt = Q.transpose();
+			for (int k = 0; k < 3; ++k) vC[k] = Qt*vC[k];
 
 			// check if there is no tension
 			if ((lC[0] <= 1 + eps) && (lC[1] <= 1 + eps) && (lC[2] <= 1 + eps)) {
@@ -158,7 +178,13 @@ public:
 
 			if (m_ncase == 1)
 			{
-				ksia = sqrt(1 - lC[0] * SQR(cth) - lC[1] * SQR(sth)) / sqrt(lC[2] - lC[0] * SQR(cth) - lC[1] * SQR(sth));
+				// guard against round-off: nu can be slightly negative when an eigenvalue of C
+				// equals one (e.g., simple shear or plane strain) and theta hits its eigenvector
+				double nu = 1 - lC[0] * SQR(cth) - lC[1] * SQR(sth);
+				if (nu < 0) nu = 0;
+				double de = lC[2] - lC[0] * SQR(cth) - lC[1] * SQR(sth);
+				if (de <= 0) ksia = 1;
+				else ksia = sqrt(nu) / sqrt(de);
 				ksib = 1;
 				dksi = (ksib - ksia) / 2;
 				sksi = (ksib + ksia) / 2;
@@ -166,7 +192,11 @@ public:
 			else if (m_ncase == 2)
 			{
 				ksia = 0;
-				ksib = sqrt(lC[0] * SQR(cth) + lC[1] * SQR(sth) - 1) / sqrt(lC[0] * SQR(cth) + lC[1] * SQR(sth) - lC[2]);
+				double nu = lC[0] * SQR(cth) + lC[1] * SQR(sth) - 1;
+				if (nu < 0) nu = 0;
+				double de = lC[0] * SQR(cth) + lC[1] * SQR(sth) - lC[2];
+				if (de <= 0) ksib = 0;
+				else ksib = sqrt(nu) / sqrt(de);
 				dksi = (ksib - ksia) / 2;
 				sksi = (ksib + ksia) / 2;
 			}
@@ -294,5 +324,6 @@ bool FEFiberIntegrationGauss::Init()
 //-----------------------------------------------------------------------------
 FEFiberIntegrationSchemeIterator* FEFiberIntegrationGauss::GetIterator(FEMaterialPoint* mp)
 {
-	return new Iterator(mp, m_rule);
+	mat3d Q = (mp ? GetLocalCS(*mp) : mat3d::identity());
+	return new Iterator(mp, Q, m_rule);
 }
