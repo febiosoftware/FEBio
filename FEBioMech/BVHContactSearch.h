@@ -3,6 +3,7 @@
 #include <FECore/bvh.h>
 #include <FECore/FESurface.h>
 #include <FECore/box.h>
+#include <FECore/FENodeNodeList.h>
 
 class BVHContactSearch : public ContactSearch
 {
@@ -23,6 +24,7 @@ private:
 
 private:
 	fecore::BVH m_bvh;
+	FENodeNodeList m_NNL;
 
 	bool m_excludeNeighbors = false;
 

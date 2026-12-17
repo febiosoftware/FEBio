@@ -1,5 +1,8 @@
 #pragma once
 #include "vec3d.h"
+#include <cmath>
+#include <limits>
+#include <utility>
 
 namespace fecore {
 
@@ -92,4 +95,48 @@ namespace fecore {
 			return { p - vec3d(padding, padding, padding), p + vec3d(padding, padding, padding) };
 		}
 	};
+
+	// Helper struct for representing a ray in 3D space.
+	struct Ray
+	{
+		vec3d origin;
+		vec3d direction;
+		Ray(const vec3d& origin, const vec3d& direction) : origin(origin), direction(direction) {}
+	};
+
+	// Helper function to check if a ray intersects with an axis-aligned bounding box (AABB).
+	inline bool intersectsLine(
+		const Box& box,
+		const Ray& line
+	)
+	{
+		if (!box.valid) return false;
+
+		double t_enter = -std::numeric_limits<double>::infinity();
+		double t_exit = std::numeric_limits<double>::infinity();
+
+		for (int axis = 0; axis < 3; ++axis)
+		{
+			const double o = line.origin(axis);
+			const double d = line.direction(axis);
+			const double lo = box.lo(axis);
+			const double hi = box.hi(axis);
+
+			if (d == 0.0)
+			{
+				if ((o < lo) || (o > hi)) return false;
+				continue;
+			}
+
+			double t0 = (lo - o) / d;
+			double t1 = (hi - o) / d;
+			if (t0 > t1) std::swap(t0, t1);
+
+			t_enter = std::fmax(t_enter, t0);
+			t_exit = std::fmin(t_exit, t1);
+			if (t_enter > t_exit) return false;
+		}
+
+		return true;
+	}
 }
