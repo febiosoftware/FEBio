@@ -111,9 +111,6 @@ public:
 	//! This is called by FEAnalaysis::Deactivate
 	virtual void Clean();
 
-	//! rewind the solver (This is called when the time step fails and needs to retry)
-	virtual void Rewind() {}
-
 	//! called during model reset
 	virtual void Reset();
 

@@ -461,7 +461,15 @@ void FENewtonSolver::Serialize(DumpStream& ar)
 	FESolver::Serialize(ar);
 	if (m_lineSearch) m_lineSearch->Serialize(ar);
 
-	if (ar.IsShallow()) return;
+	if (ar.IsShallow())
+	{
+		if (ar.IsLoading())
+		{
+			// reset the forceReform flag so that we reform the stiffness matrix
+			m_bforceReform = true;
+		}
+		return;
+	}
 
 	if (ar.IsSaving())
 	{
@@ -729,15 +737,6 @@ void FENewtonSolver::SolveLinearSystem(vector<double>& x, vector<double>& R)
 	// solve the equations
 	if (m_plinsolve->BackSolve(x, R) == false)
 		throw LinearSolverFailed();
-}
-
-//-----------------------------------------------------------------------------
-//! rewind solver
-//! This is called when the time step failed.
-void FENewtonSolver::Rewind()
-{
-	// reset the forceReform flag so that we reform the stiffness matrix
-	m_bforceReform = true;
 }
 
 //-----------------------------------------------------------------------------

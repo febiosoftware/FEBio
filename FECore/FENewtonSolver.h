@@ -113,9 +113,6 @@ public: // overloaded from FESolver
 	//! Solve an analysis step
 	bool SolveStep() override;
 
-	//! rewind solver
-	void Rewind() override;
-
 	//! prep the solver for the QN updates
 	virtual void PrepStep();
 
