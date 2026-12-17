@@ -11,6 +11,7 @@ permissions:
   contents: read  # This is required for actions/checkout
 jobs:
   call_workflow:
+    name: Linux Pull Request
     uses: febiosoftware/febio-workflows/.github/workflows/linux-reusable.yml@develop
     with:
       runTests: true
