@@ -2,6 +2,7 @@
 #include "vec3d.h"
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace fecore {
 
