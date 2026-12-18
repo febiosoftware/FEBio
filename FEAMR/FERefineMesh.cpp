@@ -690,9 +690,9 @@ bool FERefineMesh::BuildDomainMapData(FEDomain& dom, int domIndex)
 
 	// next, we need to figure out the datamaps for each data item
 	vector<FEDomainMap*> mapList;
-	DumpStream::DataBlock d;
 	while (ar.bytesSerialized() < bytesPerPoint)
 	{
+		DumpStream::DataBlock d;
 		ar.readBlock(d);
 
 		const char* typeStr = nullptr;
@@ -731,6 +731,7 @@ bool FERefineMesh::BuildDomainMapData(FEDomain& dom, int domIndex)
 			while (bytesRead < bytesPerPoint)
 			{
 				size_t size0 = ar.bytesSerialized();
+				DumpStream::DataBlock d;
 				bool b = ar.readBlock(d); assert(b);
 				size_t size1 = ar.bytesSerialized();
 				bytesRead += size1 - size0;
@@ -740,7 +741,7 @@ bool FERefineMesh::BuildDomainMapData(FEDomain& dom, int domIndex)
 				switch (d.dataType())
 				{
 				case TypeID::TYPE_DOUBLE: { double v = d.value<double>(); map->setValue(j, k, v); } break;
-				case TypeID::TYPE_MAT3D: { mat3d  v = d.value<mat3d >(); map->setValue(j, k, v); } break;
+				case TypeID::TYPE_MAT3D : { mat3d  v = d.value<mat3d >(); map->setValue(j, k, v); } break;
 				case TypeID::TYPE_MAT3DS: { mat3ds v = d.value<mat3ds>(); map->setValue(j, k, v); } break;
 				}
 
