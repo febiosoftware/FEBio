@@ -103,7 +103,11 @@ void FERigidDamper::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
     vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
     vec3d vb = vbt*alpha + vbp*(1-alpha);
     
-    m_F = (vb - va)*m_c;
+    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
+    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
+    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
+    // objective relative velocity: rate of rb+zb-ra-za relative to body A
+    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
     
     fa[0] = m_F.x;
     fa[1] = m_F.y;
@@ -176,11 +180,15 @@ void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
     vec3d cbi = qbi.GetVector()*(2*tan(qbi.GetAngle()/2));
     mat3d Tb = I + skew(cbi)/2 + dyad(cbi)/4;
     
-    m_F = (vb - va)*m_c;
+    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
+    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
+    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
+    // objective relative velocity: rate of rb+zb-ra-za relative to body A
+    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
     
-    mat3ds A = I*(gamma/beta/dt);
-    mat3d Ba = zathat*Ta.transpose()*(gamma/beta/dt) + skew(RBa.m_wt)*zathat;
-    mat3d Bb = zbthat*Tb.transpose()*(gamma/beta/dt) + skew(RBb.m_wt)*zbthat;
+    mat3d A = mat3d(I*(gamma/beta/dt)) - skew(wa);
+    mat3d Ba = (zathat + skew(rb + zb - ra - za))*Ta.transpose()*(gamma/beta/dt) + (skew(RBa.m_wt) - skew(wa))*zathat;
+    mat3d Bb = zbthat*Tb.transpose()*(gamma/beta/dt) + (skew(RBb.m_wt) - skew(wa))*zbthat;
     mat3da Fhat(m_F);
     
     mat3d K;
@@ -325,7 +333,13 @@ void FERigidDamper::Update()
     m_at = RBa.m_rt + zat;
     m_bt = RBb.m_rt + zbt;
     
-    m_F = (vb - va)*m_c;
+    vec3d za = zat*alpha + zap*(1-alpha);
+    vec3d zb = zbt*alpha + zbp*(1-alpha);
+    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
+    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
+    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
+    // objective relative velocity: rate of rb+zb-ra-za relative to body A
+    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
 }
 
 //-----------------------------------------------------------------------------

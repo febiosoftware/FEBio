@@ -203,10 +203,10 @@ void FERigidLock::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		vec3d vth = ((ea[0] ^ eb[0]) + (ea[1] ^ eb[1]) + (ea[2] ^ eb[2])) / 2;
 
 		vec3d c = rb + zb - ra - za;
-		if (m_laugon != FECore::LAGMULT_METHOD) m_F = m_L + c * m_eps;
+		if (m_laugon != FECore::LAGMULT_METHOD) m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 
 		vec3d ksi = vth;
-		if (m_laugon != FECore::LAGMULT_METHOD) m_M = m_U + ksi * m_ups;
+		if (m_laugon != FECore::LAGMULT_METHOD) m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 
 		fa[0] = m_F.x;
 		fa[1] = m_F.y;
@@ -341,12 +341,12 @@ void FERigidLock::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
 		ke.zero();
 
 		vec3d c = rb + zb - ra - za;
-		m_F = m_L + c * m_eps;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 
 		// incremental compound rotation of B w.r.t. A
 		vec3d vth = ((ea[0] ^ eb[0]) + (ea[1] ^ eb[1]) + (ea[2] ^ eb[2])) / 2;
 		vec3d ksi = vth;
-		m_M = m_U + ksi * m_ups;
+		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 
 		mat3da Fhat(m_F);
 
@@ -388,6 +388,9 @@ void FERigidLock::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
 
 		ke.SetIndices(LM);
 		LS.Assemble(ke);
+
+		// convected augmented Lagrangian multipliers
+		MultiplierStiffness(LS, m_L, m_U, za, zb, alpha);
 	}
 	else
 	{
@@ -487,19 +490,19 @@ bool FERigidLock::Augment(int naug, const FETimeInfo& tp)
     
     c = rb + zb - ra - za;
     
-    normF0 = sqrt(m_L*m_L);
+    normF0 = MultiplierToSpatial(m_L, alpha).norm();
     
     // calculate trial multiplier
-    Lm = m_L + c*m_eps;
+    Lm = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     normF1 = sqrt(Lm*Lm);
     
     ksi = vth;
     
-    normM0 = sqrt(m_U*m_U);
+    normM0 = MultiplierToSpatial(m_U, alpha).norm();
     
     // calculate trial multiplier
-    Um = m_U + ksi*m_ups;
+    Um = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     
     normM1 = sqrt(Um*Um);
     
@@ -530,8 +533,8 @@ bool FERigidLock::Augment(int naug, const FETimeInfo& tp)
     if (!bconv)
     {
         // update multipliers
-        m_L = Lm;
-        m_U = Um;
+        m_L = MultiplierToBodyA(Lm, alpha);
+        m_U = MultiplierToBodyA(Um, alpha);
     }
     
 	if (m_bautopen)
@@ -599,10 +602,10 @@ void FERigidLock::Update()
     vec3d vth = ((ea[0] ^ eb[0]) + (ea[1] ^ eb[1]) + (ea[2] ^ eb[2]))/2;
     
     vec3d c = rb + zb - ra - za;
-    m_F = m_L + c*m_eps;
+    m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     vec3d ksi = vth;
-    m_M = m_U + ksi*m_ups;
+    m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     
 }
 

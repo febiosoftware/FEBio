@@ -78,6 +78,18 @@ protected:
 	FERigidBody*	m_rbA;
 	FERigidBody*	m_rbB;
     
+protected:
+    //! Augmented Lagrangian multipliers are stored with components in the
+    //! frame of body A, so that they convect with body A (frame indifference).
+    //! Map such a vector to the spatial frame at n+alpha.
+    vec3d MultiplierToSpatial(const vec3d& v, double alpha) const;
+    //! Map a spatial vector at n+alpha to the frame of body A.
+    vec3d MultiplierToBodyA(const vec3d& v, double alpha) const;
+    //! Assemble the stiffness due to the convection of the multipliers Lc, Uc
+    //! (components in body A's frame), whose spatial values act on body A at za
+    //! and (with opposite sign) on body B at zb.
+    void MultiplierStiffness(FELinearSystem& LS, const vec3d& Lc, const vec3d& Uc, const vec3d& za, const vec3d& zb, double alpha);
+
 public:
     // return the helical axis of Body b relative to Body a
     void InstantaneousHelicalAxis(vec3d& omega, vec3d& s, double& tdot);

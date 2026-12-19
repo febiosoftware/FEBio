@@ -202,10 +202,10 @@ void FERigidPrismaticJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		mat3ds P = m_bd ? mat3dd(1) : mat3dd(1) - dyad(ea[0]);
 		vec3d p = m_bd ? ea[0] * m_dp : vec3d(0, 0, 0);
 		vec3d c = P * (rb + zb - ra - za) - p;
-		m_F = m_L + c * m_eps + ea[0] * m_Fp;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps + ea[0] * m_Fp;
 
 		vec3d ksi = vth;
-		m_M = m_U + ksi * m_ups;
+		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 
 		// add damping
 		if (m_cps > 0) {
@@ -219,7 +219,9 @@ void FERigidPrismaticJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 			vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
 			vec3d vb = vbt * alpha + vbp * (1 - alpha);
 
-			m_F += P * (vb - va) * m_cps;
+			// objective relative velocity: rate of rb+zb-ra-za relative to body A
+			vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
+			m_F += P * gd * m_cps;
 		}
 		if (m_rps > 0) {
 			// body A
@@ -376,10 +378,10 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		vec3d p = m_bd ? ea[0] * m_dp : vec3d(0, 0, 0);
 		vec3d d = rb + zb - ra - za;
 		vec3d c = P * d - p;
-		m_F = m_L + c * m_eps + ea[0] * m_Fp;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps + ea[0] * m_Fp;
 
 		vec3d ksi = vth;
-		m_M = m_U + ksi * m_ups;
+		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 
 		mat3d eahat[3], ebhat[3], eathat[3], ebthat[3];
 		for (int j = 0; j < 3; ++j) {
@@ -394,7 +396,7 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		mat3d K;
 
 		// add damping
-		mat3ds A;
+		mat3d A;
 		mat3d Ba, Bb, Ca, Cb;
 		A.zero(); Ba.zero(); Bb.zero(); Ca.zero(); Cb.zero();
 		if ((m_cps > 0) || (m_rps > 0)) {
@@ -418,18 +420,19 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 			mat3d Tb = I + skew(cbi) / 2 + dyad(cbi) / 4;
 			vec3d wb = RBb.m_wt * alpha + RBb.m_wp * (1 - alpha);
 
-			vec3d gd = vb - va;
+			// objective relative velocity: rate of rb+zb-ra-za relative to body A
+			vec3d gd = vb - va - (wa ^ d);
 			m_F += P * gd * m_cps;
 
 			vec3d w = wb - wa;
 
 			m_M += w * m_rps;
 
-			A = P * (gamma / beta / dt);
-			Ba = P * (zathat * Ta.transpose() * (gamma / beta / dt) + skew(RBa.m_wt) * zathat);
+			A = P * (mat3d(I * (gamma / beta / dt)) - skew(wa));
+			Ba = P * ((zathat + skew(d)) * Ta.transpose() * (gamma / beta / dt) + (skew(RBa.m_wt) - skew(wa)) * zathat);
 			// D[P].gdot (zero when P = I)
 			if (!m_bd) Ba += ((ea[0] & gd) + mat3dd(1) * (ea[0] * gd)) * eathat[0];
-			Bb = P * (zbthat * Tb.transpose() * (gamma / beta / dt) + skew(RBb.m_wt) * zbthat);
+			Bb = P * (zbthat * Tb.transpose() * (gamma / beta / dt) + (skew(RBb.m_wt) - skew(wa)) * zbthat);
 			Ca = Ta.transpose() * (gamma / beta / dt);
 			Cb = Tb.transpose() * (gamma / beta / dt);
 		}
@@ -474,6 +477,9 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 
 		ke.SetIndices(LM);
 		LS.Assemble(ke);
+
+		// convected augmented Lagrangian multipliers
+		MultiplierStiffness(LS, m_L, m_U, za, zb, alpha);
 	}
 	else
 	{
@@ -655,19 +661,19 @@ bool FERigidPrismaticJoint::Augment(int naug, const FETimeInfo& tp)
     vec3d p = m_bd ? ea[0]*m_dp : vec3d(0,0,0);
     c = P*(rb + zb - ra - za) - p;
     
-    normF0 = sqrt(m_L*m_L);
+    normF0 = MultiplierToSpatial(m_L, alpha).norm();
     
     // calculate trial multiplier
-    Lm = m_L + c*m_eps;
+    Lm = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     normF1 = sqrt(Lm*Lm);
     
     ksi = vth;
     
-    normM0 = sqrt(m_U*m_U);
+    normM0 = MultiplierToSpatial(m_U, alpha).norm();
     
     // calculate trial multiplier
-    Um = m_U + ksi*m_ups;
+    Um = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     
     normM1 = sqrt(Um*Um);
     
@@ -698,8 +704,8 @@ bool FERigidPrismaticJoint::Augment(int naug, const FETimeInfo& tp)
     if (!bconv)
     {
         // update multipliers
-        m_L = Lm;
-        m_U = Um;
+        m_L = MultiplierToBodyA(Lm, alpha);
+        m_U = MultiplierToBodyA(Um, alpha);
     }
     
     // auto-penalty update (works only with gaptol and angtol)
@@ -769,10 +775,10 @@ void FERigidPrismaticJoint::Update()
     mat3ds P = m_bd ? mat3dd(1) : mat3dd(1) - dyad(ea[0]);
     vec3d p = m_bd ? ea[0]*m_dp : vec3d(0,0,0);
     vec3d c = P*(rb + zb - ra - za) - p;
-    m_F = m_L + c*m_eps + ea[0]*m_Fp;
+    m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps + ea[0]*m_Fp;
     
     vec3d ksi = vth;
-    m_M = m_U + ksi*m_ups;
+    m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     
     // add damping
     if (m_cps > 0) {
@@ -786,7 +792,9 @@ void FERigidPrismaticJoint::Update()
         vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
         vec3d vb = vbt*alpha + vbp*(1-alpha);
         
-        m_F += P*(vb - va)*m_cps;
+        // objective relative velocity: rate of rb+zb-ra-za relative to body A
+        vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
+        m_F += P*gd*m_cps;
     }
     if (m_rps > 0) {
         // body A

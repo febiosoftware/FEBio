@@ -193,7 +193,7 @@ void FERigidRevoluteJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 	if (m_laugon != FECore::LAGMULT_METHOD)
 	{
 		vec3d c = rb + zb - ra - za;
-		m_F = m_L + c * m_eps;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 
 		vec3d ksi;
 		if (m_bq) {
@@ -205,7 +205,7 @@ void FERigidRevoluteJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		}
 		else
 			ksi = (ea[0] ^ eb[0]) / 2;
-		m_M = m_U + ksi * m_ups + ea[0] * m_Mp;
+		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups + ea[0] * m_Mp;
 
 		// add damping
 		if (m_cps > 0) {
@@ -219,7 +219,9 @@ void FERigidRevoluteJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 			vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
 			vec3d vb = vbt * alpha + vbp * (1 - alpha);
 
-			m_F += (vb - va)*m_cps;
+			// objective relative velocity: rate of rb+zb-ra-za relative to body A
+			vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
+			m_F += gd*m_cps;
 		}
 		if (m_rps > 0) {
 			// body A
@@ -392,7 +394,7 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 	if (m_laugon != FECore::LAGMULT_METHOD)
 	{
 		vec3d c = rb + zb - ra - za;
-		m_F = m_L + c * m_eps;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 		mat3dd I(1);
 
 		vec3d ksi;
@@ -406,7 +408,7 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		}
 		else
 			ksi = (ea[0] ^ eb[0]) / 2;
-		m_M = m_U + ksi * m_ups + ea[0] * m_Mp;
+		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups + ea[0] * m_Mp;
 
 		mat3d K, Wba, Wab;
 		Wba = (ebhat[0] * eathat[0]) / 2;
@@ -427,7 +429,7 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		}
 
 		// add damping
-		mat3ds A;
+		mat3d A;
 		mat3d Ba, Bb, Ca, Cb, W;
 		A.zero(); Ba.zero(); Bb.zero(); Ca.zero(); Cb.zero(); W.zero();
 		if ((m_cps > 0) || (m_rps > 0)) {
@@ -449,7 +451,8 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 			mat3d Tb = I + skew(cbi) / 2 + dyad(cbi) / 4;
 			vec3d wb = RBb.m_wt * alpha + RBb.m_wp * (1 - alpha);
 
-			m_F += (vb - va)*m_cps;
+			// objective relative velocity: rate of rb+zb-ra-za relative to body A
+			m_F += (vb - va - (wa ^ c))*m_cps;
 
 			vec3d w = wb - wa;
 
@@ -458,9 +461,9 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 
 			m_M += P*w*m_rps;
 
-			A = I*(gamma/beta/dt);
-			Ba = zathat * Ta.transpose() * (gamma / beta / dt) + skew(RBa.m_wt) * zathat;
-			Bb = zbthat * Tb.transpose() * (gamma / beta / dt) + skew(RBb.m_wt) * zbthat;
+			A = mat3d(I*(gamma/beta/dt)) - skew(wa);
+			Ba = (zathat + skew(c)) * Ta.transpose() * (gamma / beta / dt) + (skew(RBa.m_wt) - skew(wa)) * zathat;
+			Bb = zbthat * Tb.transpose() * (gamma / beta / dt) + (skew(RBb.m_wt) - skew(wa)) * zbthat;
 			Ca = P * Ta.transpose() * (gamma / beta / dt);
 			Cb = P * Tb.transpose() * (gamma / beta / dt);
 			// D[P].w (zero when P = I)
@@ -534,6 +537,9 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 
 		ke.SetIndices(LM);
 		LS.Assemble(ke);
+
+		// convected augmented Lagrangian multipliers
+		MultiplierStiffness(LS, m_L, m_U, za, zb, alpha);
 	}
 	else
 	{
@@ -667,10 +673,10 @@ bool FERigidRevoluteJoint::Augment(int naug, const FETimeInfo& tp)
     
     c = rb + zb - ra - za;
     
-    normF0 = sqrt(m_L*m_L);
+    normF0 = MultiplierToSpatial(m_L, alpha).norm();
     
     // calculate trial multiplier
-    Lm = m_L + c*m_eps;
+    Lm = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     normF1 = sqrt(Lm*Lm);
     
@@ -684,10 +690,10 @@ bool FERigidRevoluteJoint::Augment(int naug, const FETimeInfo& tp)
     else
         ksi = (ea[0] ^ eb[0])/2;
     
-    normM0 = sqrt(m_U*m_U);
+    normM0 = MultiplierToSpatial(m_U, alpha).norm();
     
     // calculate trial multiplier
-    Um = m_U + ksi*m_ups;
+    Um = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     
     normM1 = sqrt(Um*Um);
     
@@ -718,8 +724,8 @@ bool FERigidRevoluteJoint::Augment(int naug, const FETimeInfo& tp)
     if (!bconv)
     {
         // update multipliers
-        m_L = Lm;
-        m_U = Um;
+        m_L = MultiplierToBodyA(Lm, alpha);
+        m_U = MultiplierToBodyA(Um, alpha);
     }
 
     // auto-penalty update (works only with gaptol and angtol)
@@ -784,7 +790,7 @@ void FERigidRevoluteJoint::Update()
     eb[2] = ebt[2]*alpha + ebp[2]*(1-alpha);
     
     vec3d c = rb + zb - ra - za;
-    m_F = m_L + c*m_eps;
+    m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     vec3d ksi;
     if (m_bq) {
@@ -796,7 +802,7 @@ void FERigidRevoluteJoint::Update()
     }
     else
         ksi = (ea[0] ^ eb[0])/2;
-    m_M = m_U + ksi*m_ups + ea[0]*m_Mp;
+    m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups + ea[0]*m_Mp;
     
     // add damping
     if (m_cps > 0) {
@@ -810,7 +816,9 @@ void FERigidRevoluteJoint::Update()
         vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
         vec3d vb = vbt*alpha + vbp*(1-alpha);
         
-        m_F += (vb - va)*m_cps;
+        // objective relative velocity: rate of rb+zb-ra-za relative to body A
+        vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
+        m_F += gd*m_cps;
     }
     if (m_rps > 0) {
         // body A

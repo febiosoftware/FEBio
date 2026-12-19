@@ -30,6 +30,7 @@ SOFTWARE.*/
 #include "FERigidMaterial.h"
 #include <FECore/FEMaterial.h>
 #include <FECore/log.h>
+#include <FECore/FELinearSystem.h>
 
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FERigidConnector, FENLConstraint);
@@ -177,4 +178,53 @@ void FERigidConnector::FiniteHelicalAxis(vec3d& omega, vec3d& s, double& tdot)
     // now transform the helical axis to be represented relative to the ground
     s -= m_rbB->m_rt;
     omega = m_rbB->GetRotation().Inverse()*omega;
+}
+
+//-----------------------------------------------------------------------------
+// The spatial multiplier is interpolated like the other body-A vectors
+// (za, ea), l = alpha*Qa(n+1).lc + (1-alpha)*Qa(n).lc
+vec3d FERigidConnector::MultiplierToSpatial(const vec3d& v, double alpha) const
+{
+	return (m_rbA->GetRotation()*v)*alpha + (m_rbA->m_qp*v)*(1 - alpha);
+}
+
+//-----------------------------------------------------------------------------
+// inverse of MultiplierToSpatial
+vec3d FERigidConnector::MultiplierToBodyA(const vec3d& v, double alpha) const
+{
+	mat3d Q = m_rbA->GetRotation().RotationMatrix()*alpha + m_rbA->m_qp.RotationMatrix()*(1 - alpha);
+	return Q.inverse()*v;
+}
+
+//-----------------------------------------------------------------------------
+// Linearization of the convected multipliers: D[l] = -alpha*skew(lt).Dtheta_a,
+// with lt = Qa(n+1).lc. The residual on body A is {l, za x l + u}, and
+// on body B it is {-l, -zb x l - u}.
+void FERigidConnector::MultiplierStiffness(FELinearSystem& LS, const vec3d& Lc, const vec3d& Uc, const vec3d& za, const vec3d& zb, double alpha)
+{
+	if ((Lc.norm2() == 0) && (Uc.norm2() == 0)) return;
+
+	FERigidBody& RBa = *m_rbA;
+	FERigidBody& RBb = *m_rbB;
+
+	mat3d Lt = skew(RBa.GetRotation()*Lc);
+	mat3d Ut = skew(RBa.GetRotation()*Uc);
+	mat3d zahat = skew(za);
+	mat3d zbhat = skew(zb);
+
+	FEElementMatrix ke(12, 12);
+	ke.zero();
+	ke.set(0, 3, Lt*alpha);
+	ke.set(3, 3, (zahat*Lt + Ut)*alpha);
+	ke.set(6, 3, Lt*(-alpha));
+	ke.set(9, 3, (zbhat*Lt + Ut)*(-alpha));
+
+	vector<int> LM(12);
+	for (int j = 0; j < 6; ++j)
+	{
+		LM[j    ] = RBa.m_LM[j];
+		LM[j + 6] = RBb.m_LM[j];
+	}
+	ke.SetIndices(LM);
+	LS.Assemble(ke);
 }

@@ -151,7 +151,7 @@ void FERigidSphericalJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 	if (m_laugon != FECore::LAGMULT_METHOD)
 	{
 		vec3d c = rb + zb - ra - za;
-		m_F = m_L + c * m_eps;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 
 		if (m_bq) {
 			quatd q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
@@ -159,7 +159,7 @@ void FERigidSphericalJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			vec3d ksi = r.GetMinimalRotationVector();
-			m_M = m_U + ksi * m_ups;
+			m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 		}
 		else m_M = vec3d(m_Mpx, m_Mpy, m_Mpz);
 
@@ -253,7 +253,7 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 	if (m_laugon != FECore::LAGMULT_METHOD)
 	{
 		vec3d c = rb + zb - ra - za;
-		m_F = m_L + c * m_eps;
+		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 		mat3dd I(1);
 
 		quatd q, a, r;
@@ -263,7 +263,7 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 			r = q * a.Inverse();
 			r.MakeUnit();
 			vec3d ksi = r.GetMinimalRotationVector();
-			m_M = m_U + ksi * m_ups;
+			m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 		}
 		else m_M = vec3d(m_Mpx, m_Mpy, m_Mpz);
 
@@ -321,6 +321,9 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		}
 		ke.SetIndices(LM);
 		LS.Assemble(ke);
+
+		// convected augmented Lagrangian multipliers
+		MultiplierStiffness(LS, m_L, m_U, za, zb, alpha);
 	}
 	else
 	{
@@ -379,10 +382,10 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
     
     c = rb + zb - ra - za;
     
-    normF0 = sqrt(m_L*m_L);
+    normF0 = MultiplierToSpatial(m_L, alpha).norm();
 
     // calculate trial multiplier
-    Lm = m_L + c*m_eps;
+    Lm = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     normF1 = sqrt(Lm*Lm);
     
@@ -406,10 +409,10 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
         quatd r = q * a.Inverse();
         r.MakeUnit();
         vec3d ksi = r.GetMinimalRotationVector();
-        normM0 = sqrt(m_U*m_U);
+        normM0 = MultiplierToSpatial(m_U, alpha).norm();
         
         // calculate trial multiplier
-        Um = m_U + ksi*m_ups;
+        Um = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
         
         normM1 = sqrt(Um*Um);
         
@@ -429,8 +432,8 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
     if (!bconv)
     {
         // update multipliers
-        m_L = Lm;
-        m_U = Um;
+        m_L = MultiplierToBodyA(Lm, alpha);
+        m_U = MultiplierToBodyA(Um, alpha);
     }
     
     // auto-penalty update (works only with gaptol and angtol)
@@ -475,7 +478,7 @@ void FERigidSphericalJoint::Update()
     zb = zbt*alpha + zbp*(1-alpha);
     
     vec3d c = rb + zb - ra - za;
-    m_F = m_L + c*m_eps;
+    m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     if (m_bq) {
 		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
@@ -483,7 +486,7 @@ void FERigidSphericalJoint::Update()
         quatd r = q * a.Inverse();
         r.MakeUnit();
         vec3d ksi = r.GetMinimalRotationVector();
-        m_M = m_U + ksi*m_ups;
+        m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     }
     else m_M = vec3d(m_Mpx,m_Mpy,m_Mpz);
     

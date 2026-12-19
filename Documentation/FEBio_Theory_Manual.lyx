@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
-\output_changes false
+\tracking_changes true
+\output_changes true
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,6 +104,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 1094522948 "Claude"
 \end_header
 
 \begin_body
@@ -65739,6 +65740,54 @@ For example,
 \end_inset
 
 .
+
+\change_inserted 1094522948 1797715058
+ To preserve frame indifference (objectivity), the Lagrange multiplier is convected with rigid body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+, 
+\begin_inset Formula $\boldsymbol{\lambda}=\boldsymbol{\Lambda}^{\left(1\right)}\cdot\boldsymbol{\lambda}_{0}$
+\end_inset
+
+, where 
+\begin_inset Formula $\boldsymbol{\lambda}_{0}$
+\end_inset
+
+ holds its components in the basis of body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+. At each augmentation, 
+\begin_inset Formula $\boldsymbol{\lambda}_{0}\leftarrow\left(\boldsymbol{\Lambda}^{\left(1\right)}\right)^{T}\cdot\left(\boldsymbol{\lambda}+\varepsilon_{c}\mathbf{P}\cdot\mathbf{g}\right)$
+\end_inset
+
+, and 
+\begin_inset Formula $\boldsymbol{\lambda}_{0}$
+\end_inset
+
+ is held fixed during the Newton iterations. Since 
+\begin_inset Formula $\mathbf{n}^{\left(1\right)}$
+\end_inset
+
+ also convects with body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+, 
+\begin_inset Formula $\boldsymbol{\lambda}$
+\end_inset
+
+ remains in the range of 
+\begin_inset Formula $\mathbf{P}$
+\end_inset
+
+. A multiplier held fixed in the spatial frame would not rotate under a superposed rigid body motion, making the reaction force non-objective. The linearization of the convected multiplier is 
+\begin_inset Formula $D\boldsymbol{\lambda}=\Delta\boldsymbol{\theta}^{\left(1\right)}\times\boldsymbol{\lambda}=-\hat{\boldsymbol{\lambda}}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}$
+\end_inset
+
+.
+\change_deleted 1094522948 1797715058
  The Lagrange multiplier is updated at each augmentation as 
 \begin_inset Formula $\boldsymbol{\lambda}\leftarrow\boldsymbol{\lambda}+\varepsilon_{c}\mathbf{P}\cdot\mathbf{g}$
 \end_inset
@@ -65754,6 +65803,7 @@ For example,
 
  between augmentations);
  it is held fixed during the Newton iterations.
+\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -65770,12 +65820,22 @@ nolink "false"
 \end_inset
 
  is given by
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\left(\mathbf{P}\cdot D\mathbf{g}+D\mathbf{P}\cdot\mathbf{g}\right)\,.\label{eq:jf-linearized-spring-force}
+D\mathbf{f}^{\left(1\right)}=-\hat{\boldsymbol{\lambda}}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}+\varepsilon_{c}\left(\mathbf{P}\cdot D\mathbf{g}+D\mathbf{P}\cdot\mathbf{g}\right)\,.\label{eq:jf-linearized-spring-force}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\left(\mathbf{P}\cdot D\mathbf{g}+D\mathbf{P}\cdot\mathbf{g}\right)\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 The linearization of the gap function produces
 \begin_inset Formula 
@@ -65826,10 +65886,11 @@ nolink "false"
 
 ,
  we have
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}\\
-\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{H}\right)\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{H}\right)-\hat{\boldsymbol{\lambda}}\\
 \mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}\\
 \mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}
 \end{aligned}
@@ -65837,6 +65898,20 @@ nolink "false"
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{H}\right)\\
+\mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}\\
+\mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}
+\end{aligned}
+}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -65966,17 +66041,50 @@ For example,
 \end_inset
 
 .
+\change_inserted 1094522948 1797715058
+ Like 
+\begin_inset Formula $\boldsymbol{\lambda}$
+\end_inset
+
+, the multiplier 
+\begin_inset Formula $\boldsymbol{\mu}$
+\end_inset
+
+ is convected with rigid body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+, 
+\begin_inset Formula $\boldsymbol{\mu}=\boldsymbol{\Lambda}^{\left(1\right)}\cdot\boldsymbol{\mu}_{0}$
+\end_inset
+
+, so that 
+\begin_inset Formula $D\boldsymbol{\mu}=-\hat{\boldsymbol{\mu}}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}$
+\end_inset
+
+.
+\change_unchanged
 \end_layout
 
 \begin_layout Standard
 Now,
  the linearization produces
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\[
+D\mathbf{m}^{\left(1\right)}=-\hat{\boldsymbol{\mu}}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}+\varepsilon_{r}D\boldsymbol{\gamma}\,,
+\]
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \[
 D\mathbf{m}^{\left(1\right)}=\varepsilon_{r}D\boldsymbol{\gamma}\,,
 \]
 
 \end_inset
+\change_unchanged
+
 
 where
 \begin_inset Formula 
@@ -66010,10 +66118,11 @@ nolink "false"
 
 ,
  we have
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{mr} & =\mathbf{0}\\
-\mathbf{K}^{\left(1\right)}_{m\theta} & =\varepsilon_{r}\mathbf{W}\\
+\mathbf{K}^{\left(1\right)}_{m\theta} & =\varepsilon_{r}\mathbf{W}-\hat{\boldsymbol{\mu}}\\
 \mathbf{K}^{\left(2\right)}_{mr} & =\mathbf{0}\\
 \mathbf{K}^{\left(2\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{W}^{T}
 \end{aligned}
@@ -66021,6 +66130,20 @@ nolink "false"
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{mr} & =\mathbf{0}\\
+\mathbf{K}^{\left(1\right)}_{m\theta} & =\varepsilon_{r}\mathbf{W}\\
+\mathbf{K}^{\left(2\right)}_{mr} & =\mathbf{0}\\
+\mathbf{K}^{\left(2\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{W}^{T}
+\end{aligned}
+}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66053,13 +66176,35 @@ where
 \begin_inset Formula $\dot{\mathbf{g}}$
 \end_inset
 
+
+\change_inserted 1094522948 1797715058
+ is the objective rate of change of the gap function, as seen from rigid body 
+\change_deleted 1094522948 1797715058
  is the time rate of change of the gap function,
+\change_unchanged
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+,
+\change_unchanged
+
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\boxed{\dot{\mathbf{g}}=\mathbf{v}^{\left(2\right)}-\mathbf{v}^{\left(1\right)}}\,,\label{eq:df-relative-velocity}
+\boxed{\dot{\mathbf{g}}=\mathbf{v}^{\left(2\right)}-\mathbf{v}^{\left(1\right)}-\boldsymbol{\omega}^{\left(1\right)}\times\mathbf{g}}\,,\label{eq:df-relative-velocity}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\dot{\mathbf{g}}=\mathbf{v}^{\left(2\right)}-\mathbf{v}^{\left(1\right)}}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 and 
 \begin_inset Formula $\mathbf{P}$
@@ -66112,6 +66257,22 @@ The velocities of the insertion points are given by
 \end_inset
 
  is the rigid body angular velocity.
+
+\change_inserted 1094522948 1797715058
+ The term 
+\begin_inset Formula $-\boldsymbol{\omega}^{\left(1\right)}\times\mathbf{g}$
+\end_inset
+
+ removes the apparent relative velocity produced by a rigid rotation of the joint as a whole, so that the damping force is objective (frame-indifferent); with 
+\begin_inset Formula $\mathbf{v}^{\left(2\right)}-\mathbf{v}^{\left(1\right)}$
+\end_inset
+
+ alone, a superposed rigid body spin would produce a spurious damping force whenever 
+\begin_inset Formula $\mathbf{g}\neq\mathbf{0}$
+\end_inset
+
+.
+\change_unchanged
  The linearization of 
 \begin_inset Formula $\mathbf{f}^{\left(1\right)}$
 \end_inset
@@ -66139,15 +66300,29 @@ where
 \end_inset
 
 with
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{P}\\
-\mathbf{B}^{\left(i\right)} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\right)
+\begin{aligned}\mathbf{A} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\mathbf{I}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\right)\\
+\mathbf{B}^{\left(1\right)} & =\mathbf{P}\cdot\left[\frac{\gamma}{\beta\Delta t}\left(\hat{\mathbf{z}}^{\left(1\right)}_{n+1}+\hat{\mathbf{g}}\right)\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(1\right)}\right)+\left(\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+1}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\right)\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\right]\\
+\mathbf{B}^{\left(2\right)} & =\mathbf{P}\cdot\left[\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(2\right)}\right)+\left(\hat{\boldsymbol{\omega}}^{\left(2\right)}_{n+1}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\right)\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\right]
 \end{aligned}
 \,.\label{eq:df-A-B}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{P}\\
+\mathbf{B}^{\left(i\right)} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\right)
+\end{aligned}
+\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Recall that 
 \begin_inset Formula $\beta$
@@ -66201,6 +66376,21 @@ nolink "false"
 \begin_inset Formula $t_{n+1}$
 \end_inset
 
+
+\change_inserted 1094522948 1797715058
+, 
+\begin_inset Formula $\boldsymbol{\omega}^{\left(1\right)}_{n+\alpha}=\alpha\boldsymbol{\omega}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\boldsymbol{\omega}^{\left(1\right)}_{n}$
+\end_inset
+
+, and 
+\begin_inset Formula $\mathbf{g}$
+\end_inset
+
+ is evaluated at 
+\begin_inset Formula $t_{n+\alpha}$
+\end_inset
+
+\change_unchanged
 .
  Similarly,
 \begin_inset Formula 
@@ -67581,13 +67771,35 @@ where
 \begin_inset Formula $\dot{\mathbf{c}}$
 \end_inset
 
+
+\change_inserted 1094522948 1797715058
+ is the objective rate of change of the vector between insertion points, as seen from rigid body 
+\change_deleted 1094522948 1797715058
  is the relative velocity between insertion points,
+\change_unchanged
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+,
+\change_unchanged
+
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\dot{\mathbf{c}}=\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\,.\label{eq:rbd-2}
+\dot{\mathbf{c}}=\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}-\boldsymbol{\omega}^{\left(1\right)}_{n+\alpha}\times\left(\mathbf{x}^{\left(2\right)}_{n+\alpha}-\mathbf{x}^{\left(1\right)}_{n+\alpha}\right)\,.\label{eq:rbd-2}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\dot{\mathbf{c}}=\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 This relative velocity is related to the rigid body degrees of freedom by
 \begin_inset Formula 
@@ -67602,6 +67814,30 @@ This relative velocity is related to the rigid body degrees of freedom by
 
 \end_inset
 
+
+\change_inserted 1094522948 1797715058
+The last term in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbd-2"
+nolink "false"
+
+\end_inset
+
+ makes the dashpot force objective: if both bodies move together as a single rigid body, 
+\begin_inset Formula $\dot{\mathbf{c}}=\mathbf{0}$
+\end_inset
+
+, whereas 
+\begin_inset Formula $\mathbf{v}^{\left(2\right)}-\mathbf{v}^{\left(1\right)}=\boldsymbol{\omega}\times\left(\mathbf{x}^{\left(2\right)}-\mathbf{x}^{\left(1\right)}\right)$
+\end_inset
+
+ would not vanish. Here, 
+\begin_inset Formula $\boldsymbol{\omega}^{\left(1\right)}_{n+\alpha}=\alpha\boldsymbol{\omega}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\boldsymbol{\omega}^{\left(1\right)}_{n}$
+\end_inset
+
+. 
+\change_unchanged
 Since the dashpot may freely rotate about its insertion points,
  we set 
 \begin_inset Formula $\mathbf{m}^{\left(1\right)}=\mathbf{0}$
@@ -67609,15 +67845,28 @@ Since the dashpot may freely rotate about its insertion points,
 
 .
  It follows that
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\chi_{c}\left(\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\right)\\
+\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\chi_{c}\dot{\mathbf{c}}\\
 \mathbf{m}^{\left(1\right)} & =\mathbf{0}
 \end{aligned}
 }\,,\label{eq:rbd-4}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\chi_{c}\left(\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\right)\\
+\mathbf{m}^{\left(1\right)} & =\mathbf{0}
+\end{aligned}
+}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 and the virtual work resulting from the dashpot is
 \begin_inset Formula 
@@ -67666,15 +67915,29 @@ where
 \end_inset
 
 and
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{I}\\
-\mathbf{B}^{\left(i\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}
+\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{I}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\\
+\mathbf{B}^{\left(1\right)} & =\frac{\gamma}{\beta\Delta t}\left(\hat{\mathbf{z}}^{\left(1\right)}_{n+1}+\hat{\mathbf{c}}_{n+\alpha}\right)\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(1\right)}\right)+\left(\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+1}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\right)\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\\
+\mathbf{B}^{\left(2\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(2\right)}\right)+\left(\hat{\boldsymbol{\omega}}^{\left(2\right)}_{n+1}-\hat{\boldsymbol{\omega}}^{\left(1\right)}_{n+\alpha}\right)\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
 \end{aligned}
 \,.\label{eq:rbd-8}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{I}\\
+\mathbf{B}^{\left(i\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}
+\end{aligned}
+\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -67705,6 +67968,13 @@ nolink "false"
 
 \end_inset
 
+
+\change_inserted 1094522948 1797715058
+, where 
+\begin_inset Formula $\mathbf{c}_{n+\alpha}=\mathbf{x}^{\left(2\right)}_{n+\alpha}-\mathbf{x}^{\left(1\right)}_{n+\alpha}$
+\end_inset
+
+\change_unchanged
 .
 \end_layout
 
