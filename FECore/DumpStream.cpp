@@ -29,6 +29,42 @@ SOFTWARE.*/
 #include "DumpStream.h"
 #include "matrix.h"
 
+DumpStream::DataBlock::DataBlock() { m_type = TypeID::TYPE_UNKNOWN; m_pd = nullptr; }
+
+DumpStream::DataBlock::~DataBlock()
+{
+	clear();
+}
+
+void DumpStream::DataBlock::clear()
+{
+	if (m_pd) {
+		switch (m_type) {
+		case TypeID::TYPE_BOOL    : delete (bool*)m_pd; break;
+		case TypeID::TYPE_INT     : delete (int*)m_pd; break;
+		case TypeID::TYPE_UINT    : delete (unsigned int*)m_pd; break;
+		case TypeID::TYPE_FLOAT   : delete (float*)m_pd; break;
+		case TypeID::TYPE_DOUBLE  : delete (double*)m_pd; break;
+		case TypeID::TYPE_VEC2D   : delete (vec2d*)m_pd; break;
+		case TypeID::TYPE_VEC3D   : delete (vec3d*)m_pd; break;
+		case TypeID::TYPE_MAT2D   : delete (mat2d*)m_pd; break;
+		case TypeID::TYPE_MAT3D   : delete (mat3d*)m_pd; break;
+		case TypeID::TYPE_MAT3DD  : delete (mat3dd*)m_pd; break;
+		case TypeID::TYPE_MAT3DS  : delete (mat3ds*)m_pd; break;
+		case TypeID::TYPE_MAT3DA  : delete (mat3da*)m_pd; break;
+		case TypeID::TYPE_QUATD   : delete (quatd*)m_pd; break;
+		case TypeID::TYPE_TENS3DS : delete (tens3ds*)m_pd; break;
+		case TypeID::TYPE_TENS3DRS: delete (tens3drs*)m_pd; break;
+		case TypeID::TYPE_MATRIX  : delete (matrix*)m_pd; break;
+		case TypeID::TYPE_TENS4D  : delete (tens4d*)m_pd; break;
+		case TypeID::TYPE_TENS4DS : delete (tens4ds*)m_pd; break;
+		case TypeID::TYPE_TENS4DMM: delete (tens4dmm*)m_pd; break;
+		default: break;
+		}
+	}
+	m_pd = nullptr;
+}
+
 //-----------------------------------------------------------------------------
 DumpStream::DumpStream(FEModel& fem) : m_fem(fem)
 {
@@ -166,6 +202,7 @@ DumpStream& DumpStream::operator<<(const std::string& s)
 DumpStream& DumpStream::operator << (bool b)
 {
 	int n = (b ? 1 : 0);
+	if (m_btypeInfo) writeType(TypeID::TYPE_BOOL);
 	m_bytes_serialized += write(&n, sizeof(n), 1);
 	return *this;
 }
@@ -211,9 +248,10 @@ DumpStream& DumpStream::operator >> (std::string& s)
 //-----------------------------------------------------------------------------
 DumpStream& DumpStream::operator >> (bool& b)
 {
+	if (m_btypeInfo) readType(TypeID::TYPE_BOOL);
 	int n;
 	m_bytes_serialized += read(&n, sizeof(int), 1);
-	b = (n == 1);
+	b = (n != 0);
 	return *this;
 }
 
@@ -318,6 +356,9 @@ bool DumpStream::readBlock(DataBlock& d)
 	// see if we have reached the end of the stream
 	if (EndOfStream()) return false;
 
+	// Make sure the data block is empty to prevent memory leaks.
+	d.clear();
+
 	// read the data type
 	d.m_type = readType();
 
@@ -327,6 +368,7 @@ bool DumpStream::readBlock(DataBlock& d)
 	// read/allocate data
 	switch (d.m_type)
 	{
+	case TypeID::TYPE_BOOL    : { int          v; read_raw(v); d.m_pd = new bool        (v!=0); } break;
 	case TypeID::TYPE_INT     : { int          v; read_raw(v); d.m_pd = new int         (v); } break;
 	case TypeID::TYPE_UINT    : { unsigned int v; read_raw(v); d.m_pd = new unsigned int(v); } break;
 	case TypeID::TYPE_FLOAT   : { float        v; read_raw(v); d.m_pd = new float       (v); } break;
