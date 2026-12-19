@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
-\output_changes false
+\tracking_changes true
+\output_changes true
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,6 +104,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 1094522948 "Claude"
 \end_header
 
 \begin_body
@@ -65322,6 +65323,17 @@ When using time discretization in the interval
 \end_inset
 
  using
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\[
+\begin{aligned}\mathbf{f}^{\left(1\right)}_{n+\alpha} & =\alpha\mathbf{f}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\mathbf{f}^{\left(1\right)}_{n}\\
+\left(\hat{\mathbf{z}}^{\left(1\right)}\cdot\mathbf{f}^{\left(1\right)}\right)_{n+\alpha} & =\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}_{n+\alpha}\,,\quad\mathbf{z}^{\left(1\right)}_{n+\alpha}=\alpha\mathbf{z}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\mathbf{z}^{\left(1\right)}_{n}\\
+\mathbf{m}^{\left(1\right)}_{n+\alpha} & =\alpha\mathbf{m}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\mathbf{m}^{\left(1\right)}_{n}
+\end{aligned}
+\]
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \[
 \begin{aligned}\mathbf{f}^{\left(1\right)}_{n+\alpha} & =\alpha\mathbf{f}^{\left(1\right)}_{n+1}+\left(1-\alpha\right)\mathbf{f}^{\left(1\right)}_{n}\\
@@ -65331,7 +65343,40 @@ When using time discretization in the interval
 \]
 
 \end_inset
+\change_unchanged
 
+
+\change_inserted 1094522948 1797715058
+The term 
+\begin_inset Formula $\hat{\mathbf{z}}^{\left(2\right)}\cdot\mathbf{f}^{\left(1\right)}$
+\end_inset
+
+ is evaluated similarly. Since 
+\begin_inset Formula $D\mathbf{z}^{\left(i\right)}_{n+\alpha}=-\alpha\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\Delta\boldsymbol{\theta}^{\left(i\right)}$
+\end_inset
+
+, the linearization of the moment terms in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rc-virtual-work-final"
+nolink "false"
+
+\end_inset
+
+ produces the geometric stiffness 
+\begin_inset Formula $\alpha\hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}$
+\end_inset
+
+ that appears in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rc-linearized-work"
+nolink "false"
+
+\end_inset
+
+. 
+\change_unchanged
 We solve for 
 \begin_inset Formula $\delta G=0$
 \end_inset
@@ -65346,12 +65391,22 @@ We solve for
 \end_inset
 
 ,
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\delta G+\sum^{2}_{i=1}D\delta G\left[\Delta\mathbf{r}^{\left(i\right)}\right]+D\delta G\left[\Delta\boldsymbol{\theta}^{\left(i\right)}\right]\approx0\,.\label{eq:rc-Newton-method}
+\delta G+\sum^{2}_{i=1}\left(D\delta G\left[\Delta\mathbf{r}^{\left(i\right)}\right]+D\delta G\left[\Delta\boldsymbol{\theta}^{\left(i\right)}\right]\right)\approx0\,.\label{eq:rc-Newton-method}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\delta G+\sum^{2}_{i=1}D\delta G\left[\Delta\mathbf{r}^{\left(i\right)}\right]+D\delta G\left[\Delta\boldsymbol{\theta}^{\left(i\right)}\right]\approx0\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Assuming that
 \begin_inset Formula 
@@ -65382,6 +65437,29 @@ D\mathbf{m}^{\left(1\right)}_{n+1}=\left[\begin{array}{cccc}
 \end_inset
 
 it follows that
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}D\delta G= & \left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\times\\
+ & \alpha\left[\begin{array}{cccc}
+\mathbf{K}^{\left(1\right)}_{fr} & \mathbf{K}^{\left(1\right)}_{f\theta} & \mathbf{K}^{\left(2\right)}_{fr} & \mathbf{K}^{\left(2\right)}_{f\theta}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(1\right)}_{fr}+\mathbf{K}^{\left(1\right)}_{mr} & \hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(1\right)}_{n+1}+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(1\right)}_{f\theta}+\mathbf{K}^{\left(1\right)}_{m\theta} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(2\right)}_{fr}+\mathbf{K}^{\left(2\right)}_{mr} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}+\mathbf{K}^{\left(2\right)}_{m\theta}\\
+-\mathbf{K}^{\left(1\right)}_{fr} & -\mathbf{K}^{\left(1\right)}_{f\theta} & -\mathbf{K}^{\left(2\right)}_{fr} & -\mathbf{K}^{\left(2\right)}_{f\theta}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(1\right)}_{fr}-\mathbf{K}^{\left(1\right)}_{mr} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(1\right)}_{f\theta}-\mathbf{K}^{\left(1\right)}_{m\theta} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(2\right)}_{fr}-\mathbf{K}^{\left(2\right)}_{mr} & -\hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(2\right)}_{n+1}-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}-\mathbf{K}^{\left(2\right)}_{m\theta}
+\end{array}\right]\\
+ & \times\left[\begin{array}{c}
+\Delta\mathbf{r}^{\left(1\right)}\\
+\Delta\boldsymbol{\theta}^{\left(1\right)}\\
+\Delta\mathbf{r}^{\left(2\right)}\\
+\Delta\boldsymbol{\theta}^{\left(2\right)}
+\end{array}\right]
+\end{aligned}
+\label{eq:rc-linearized-work}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}D\delta G= & \left[\begin{array}{cccc}
@@ -65399,10 +65477,12 @@ it follows that
 \Delta\boldsymbol{\theta}^{\left(2\right)}
 \end{array}\right]
 \end{aligned}
-\label{eq:rc-linearized-work}
+
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 It becomes immediately apparent that the stiffness matrix for a rigid connector is not symmetric.
  Therefore,
@@ -65464,12 +65544,22 @@ th basis vector in the reference configuration.
 
 ,
  we may evaluate the basis vectors as
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\mathbf{e}^{\left(i\right)}_{j}=\boldsymbol{\Lambda}^{\left(i\right)}\cdot\mathbf{E}_{j}\label{eq:ja-basis-currnet-time}
+\mathbf{e}^{\left(i\right)}_{j}=\boldsymbol{\Lambda}^{\left(i\right)}\cdot\mathbf{E}_{j}\label{eq:ja-basis-current-time}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{e}^{\left(i\right)}_{j}=\boldsymbol{\Lambda}^{\left(i\right)}\cdot\mathbf{E}_{j}
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Using this relation,
  the linearization of a basis vector along increments in the rigid body motion is given by
@@ -65708,6 +65798,21 @@ For example,
 \end_inset
 
 .
+\change_inserted 1094522948 1797715058
+ The Lagrange multiplier is updated at each augmentation as 
+\begin_inset Formula $\boldsymbol{\lambda}\leftarrow\boldsymbol{\lambda}+\varepsilon_{c}\mathbf{P}\cdot\mathbf{g}$
+\end_inset
+
+, so that it lies in the range of 
+\begin_inset Formula $\mathbf{P}$
+\end_inset
+
+ (up to the rotation of 
+\begin_inset Formula $\mathbf{n}^{\left(1\right)}$
+\end_inset
+
+ between augmentations); it is held fixed during the Newton iterations.
+\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -65746,24 +65851,48 @@ The linearization of the gap function produces
 \end_inset
 
 whereas the linearization of the three possible projections yields
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{P}\cdot\mathbf{g}=\mathbf{Q}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,\label{eq:jf-linearization-2nd}
+D\mathbf{P}\cdot\mathbf{g}=\mathbf{H}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,\label{eq:jf-linearization-2nd}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{P}\cdot\mathbf{g}=\mathbf{Q}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{H}=\begin{cases}
+\mathbf{H}_{1} & =\mathbf{0}\\
+\mathbf{H}_{2} & =\left[\left(\mathbf{n}^{\left(1\right)}\cdot\mathbf{g}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\mathbf{g}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}\\
+\mathbf{H}_{3} & =-\left[\left(\mathbf{n}^{\left(1\right)}\cdot\mathbf{g}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\mathbf{g}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}
+\end{cases}\,.\label{eq:jf-linearization-Q}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \mathbf{Q}=\begin{cases}
 \mathbf{Q}_{1} & =\mathbf{0}\\
 \mathbf{Q}_{2} & =\left[\left(\mathbf{n}^{\left(1\right)}\cdot\mathbf{g}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\mathbf{g}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}\\
 \mathbf{Q}_{3} & =-\left[\left(\mathbf{n}^{\left(1\right)}\cdot\mathbf{g}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\mathbf{g}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}
-\end{cases}\,.\label{eq:jf-linearization-Q}
+\end{cases}\,.
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 Therefore,
  in the expression for 
@@ -65780,10 +65909,11 @@ nolink "false"
 
 ,
  we have
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}\\
-\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{Q}\right)\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{H}\right)\\
 \mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}\\
 \mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}
 \end{aligned}
@@ -65791,6 +65921,20 @@ nolink "false"
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{Q}\right)\\
+\mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}\\
+\mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}
+\end{aligned}
+}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -65879,6 +66023,45 @@ For example,
 
  is used with revolute,
  cylindrical and planar joints.
+\change_inserted 1094522948 1797715058
+ For a small rotation 
+\begin_inset Formula $\boldsymbol{\phi}$
+\end_inset
+
+ of body 
+\begin_inset Formula $\left(2\right)$
+\end_inset
+
+ relative to body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+, 
+\begin_inset Formula $\boldsymbol{\gamma}\approx\boldsymbol{\phi}$
+\end_inset
+
+ when 
+\begin_inset Formula $k=3$
+\end_inset
+
+, whereas 
+\begin_inset Formula $\boldsymbol{\gamma}\approx\frac{1}{2}\left(\mathbf{I}-\mathbf{e}^{\left(1\right)}_{1}\otimes\mathbf{e}^{\left(1\right)}_{1}\right)\cdot\boldsymbol{\phi}$
+\end_inset
+
+ when 
+\begin_inset Formula $k=1$
+\end_inset
+
+; thus, the effective torsional stiffness about the constrained axes is 
+\begin_inset Formula $\varepsilon_{r}/2$
+\end_inset
+
+ when 
+\begin_inset Formula $k=1$
+\end_inset
+
+.
+\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -66030,12 +66213,22 @@ The velocities of the insertion points are given by
 \end_inset
 
  is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\left(\mathbf{P}\cdot D\dot{\mathbf{g}}+D\mathbf{P}\cdot\dot{\mathbf{g}}\right)\,,\label{eq:df-linearization}
+D\mathbf{f}^{\left(1\right)}=\chi_{c}\left(\mathbf{P}\cdot D\dot{\mathbf{g}}+D\mathbf{P}\cdot\dot{\mathbf{g}}\right)\,,\label{eq:df-linearization}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\left(\mathbf{P}\cdot D\dot{\mathbf{g}}+D\mathbf{P}\cdot\dot{\mathbf{g}}\right)\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where
 \begin_inset Formula 
@@ -66052,15 +66245,28 @@ where
 \end_inset
 
 with
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{P}\\
-\mathbf{B}^{\left(i\right)} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}\cdot\hat{\mathbf{z}}^{\left(i\right)}\right)
+\mathbf{B}^{\left(i\right)} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\right)
 \end{aligned}
 \,.\label{eq:df-A-B}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{P}\\
+\mathbf{B}^{\left(i\right)} & =\mathbf{P}\cdot\left(\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}\cdot\hat{\mathbf{z}}^{\left(i\right)}\right)
+\end{aligned}
+\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Recall that 
 \begin_inset Formula $\beta$
@@ -66083,6 +66289,36 @@ nolink "false"
 
 \end_inset
 
+\change_inserted 1094522948 1797715058
+, where 
+\begin_inset Formula $\boldsymbol{\theta}^{\left(i\right)}$
+\end_inset
+
+ is the Cayley (Gibbs) rotation vector of the incremental rotation 
+\begin_inset Formula $\boldsymbol{\Lambda}^{\left(i\right)}_{n+1}\cdot\left(\boldsymbol{\Lambda}^{\left(i\right)}_{n}\right)^{T}$
+\end_inset
+
+ over the time step, whose magnitude is 
+\begin_inset Formula $2\tan\left(\varphi/2\right)$
+\end_inset
+
+ for an incremental rotation angle 
+\begin_inset Formula $\varphi$
+\end_inset
+
+, and 
+\begin_inset Formula $\boldsymbol{\omega}^{\left(i\right)}_{n+1}$
+\end_inset
+
+ is the angular velocity of body 
+\begin_inset Formula $\left(i\right)$
+\end_inset
+
+ at 
+\begin_inset Formula $t_{n+1}$
+\end_inset
+
+\change_unchanged
 .
  Similarly,
 \begin_inset Formula 
@@ -66227,30 +66463,55 @@ with
 \end_inset
 
 and
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{P}\cdot\boldsymbol{\omega}=\mathbf{W}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,\label{eq:td-linearization-2nd}
+D\mathbf{P}\cdot\boldsymbol{\omega}=\mathbf{Y}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,\label{eq:td-linearization-2nd}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{P}\cdot\boldsymbol{\omega}=\mathbf{W}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{Y}=\begin{cases}
+\mathbf{Y}_{1} & =\mathbf{0}\\
+\mathbf{Y}_{2} & =\left[\left(\mathbf{n}^{\left(1\right)}\cdot\boldsymbol{\omega}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\boldsymbol{\omega}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}\\
+\mathbf{Y}_{3} & =-\left[\left(\mathbf{n}^{\left(1\right)}\cdot\boldsymbol{\omega}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\boldsymbol{\omega}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}
+\end{cases}\,.\label{eq:td-W}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \mathbf{W}=\begin{cases}
 \mathbf{W}_{1} & =\mathbf{0}\\
 \mathbf{W}_{2} & =\left[\left(\mathbf{n}^{\left(1\right)}\cdot\boldsymbol{\omega}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\boldsymbol{\omega}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}\\
 \mathbf{W}_{3} & =-\left[\left(\mathbf{n}^{\left(1\right)}\cdot\boldsymbol{\omega}\right)\mathbf{I}+\mathbf{n}^{\left(1\right)}\otimes\boldsymbol{\omega}\right]\cdot\hat{\mathbf{n}}^{\left(1\right)}
-\end{cases}\,.\label{eq:td-W}
+\end{cases}\,.
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 Combining these results now produces
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{mr} & =\mathbf{0}\\
-\mathbf{K}^{\left(1\right)}_{m\theta} & =\chi_{r}\left(-\mathbf{C}^{\left(1\right)}+\mathbf{W}\right)\\
+\mathbf{K}^{\left(1\right)}_{m\theta} & =\chi_{r}\left(-\mathbf{C}^{\left(1\right)}+\mathbf{Y}\right)\\
 \mathbf{K}^{\left(2\right)}_{mr} & =\mathbf{0}\\
 \mathbf{K}^{\left(2\right)}_{m\theta} & =\chi_{r}\mathbf{C}^{\left(2\right)}
 \end{aligned}
@@ -66258,6 +66519,20 @@ Combining these results now produces
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{mr} & =\mathbf{0}\\
+\mathbf{K}^{\left(1\right)}_{m\theta} & =\chi_{r}\left(-\mathbf{C}^{\left(1\right)}+\mathbf{W}\right)\\
+\mathbf{K}^{\left(2\right)}_{mr} & =\mathbf{0}\\
+\mathbf{K}^{\left(2\right)}_{m\theta} & =\chi_{r}\mathbf{C}^{\left(2\right)}
+\end{aligned}
+}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66365,8 +66640,14 @@ linear spring
 \begin_layout Plain Layout
 
 \series bold
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{1},\mathbf{H}_{1}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{1},\mathbf{Q}_{1}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66377,8 +66658,14 @@ linear spring
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{1},\mathbf{H}_{1}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{1},\mathbf{Q}_{1}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66389,8 +66676,14 @@ linear spring
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{H}_{2}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{2},\mathbf{Q}_{2}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66401,8 +66694,14 @@ linear spring
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{H}_{2}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{2},\mathbf{Q}_{2}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66413,8 +66712,14 @@ linear spring
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{3},\mathbf{H}_{3}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{3},\mathbf{Q}_{3}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66427,8 +66732,14 @@ linear spring
 \begin_layout Plain Layout
 
 \series bold
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{1},\mathbf{H}_{1}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{1},\mathbf{Q}_{1}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66632,8 +66943,14 @@ torsional damper
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{Y}_{2}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{2},\mathbf{W}_{2}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66644,20 +66961,14 @@ torsional damper
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{1},\mathbf{Y}_{1}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{1},\mathbf{W}_{1}$
 \end_inset
+\change_unchanged
 
-
-\end_layout
-
-\end_inset
-</cell>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
-\begin_inset Text
-
-\begin_layout Plain Layout
-\begin_inset Formula $\mathbf{P}_{2},\mathbf{W}_{2}$
-\end_inset
 
 
 \end_layout
@@ -66668,8 +66979,32 @@ torsional damper
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{Y}_{2}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{2},\mathbf{W}_{2}$
 \end_inset
+\change_unchanged
+
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{Y}_{2}$
+\end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{2},\mathbf{W}_{2}$
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66680,8 +67015,14 @@ torsional damper
 \begin_inset Text
 
 \begin_layout Plain Layout
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{P}_{1},\mathbf{Y}_{1}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{P}_{1},\mathbf{W}_{1}$
 \end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66892,12 +67233,22 @@ nolink "false"
 
 .
  Then,
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{f}^{\left(1\right)}=D\mathbf{P}_{3}\cdot\mathbf{g}+\mathbf{P}_{3}\cdot D\mathbf{g}+d\,\hat{\mathbf{n}}^{\left(1\right)}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\label{eq:pdj-2}
+D\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\left(D\mathbf{P}_{3}\cdot\mathbf{g}+\mathbf{P}_{3}\cdot D\mathbf{g}+d\,\hat{\mathbf{n}}^{\left(1\right)}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\right)\label{eq:pdj-2}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{f}^{\left(1\right)}=D\mathbf{P}_{3}\cdot\mathbf{g}+\mathbf{P}_{3}\cdot D\mathbf{g}+d\,\hat{\mathbf{n}}^{\left(1\right)}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Using the results of Section
 \begin_inset space ~
@@ -66913,10 +67264,11 @@ nolink "false"
 
 ,
  the stiffnesses are supplemented with
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}_{3}\\
-\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}_{3}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{Q}+d\,\hat{\mathbf{n}}^{\left(1\right)}\right)\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}_{3}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{H}_{3}+d\,\hat{\mathbf{n}}^{\left(1\right)}\right)\\
 \mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}_{3}\\
 \mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}_{3}\cdot\hat{\mathbf{z}}^{\left(2\right)}
 \end{aligned}
@@ -66924,6 +67276,20 @@ nolink "false"
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{fr} & =-\varepsilon_{c}\mathbf{P}_{3}\\
+\mathbf{K}^{\left(1\right)}_{f\theta} & =\varepsilon_{c}\left(\mathbf{P}_{3}\cdot\hat{\mathbf{z}}^{\left(1\right)}+\mathbf{Q}+d\,\hat{\mathbf{n}}^{\left(1\right)}\right)\\
+\mathbf{K}^{\left(2\right)}_{fr} & =\varepsilon_{c}\mathbf{P}_{3}\\
+\mathbf{K}^{\left(2\right)}_{f\theta} & =-\varepsilon_{c}\mathbf{P}_{3}\cdot\hat{\mathbf{z}}^{\left(2\right)}
+\end{aligned}
+}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 
 \end_layout
@@ -66957,28 +67323,81 @@ We want it to be equal to a rotation by
 \end_inset
 
 ,
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\mathbf{A}=\exp\left[\boldsymbol{\chi}\right]\,.\label{eq:prj-2}
+\bar{\mathbf{Q}}=\exp\left[\hat{\boldsymbol{\chi}}\right]=\boldsymbol{\Lambda}^{\left(1\right)}\cdot\exp\left[\hat{\mathbf{X}}\right]\cdot\left(\boldsymbol{\Lambda}^{\left(1\right)}\right)^{T}\,,\quad\boldsymbol{\chi}=\sum_{j}X_{j}\mathbf{e}^{\left(1\right)}_{j}=\boldsymbol{\Lambda}^{\left(1\right)}\cdot\mathbf{X}\,,\label{eq:prj-2}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{A}=\exp\left[\boldsymbol{\chi}\right]\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+\change_inserted 1094522948 1797715058
+where 
+\begin_inset Formula $X_{j}$
+\end_inset
+
+ are the prescribed components of the rotation vector and 
+\begin_inset Formula $\mathbf{X}=\sum_{j}X_{j}\mathbf{E}_{j}$
+\end_inset
+
+. Since the basis 
+\begin_inset Formula $\mathbf{e}^{\left(1\right)}_{j}$
+\end_inset
+
+ rotates with body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+, so does 
+\begin_inset Formula $\bar{\mathbf{Q}}$
+\end_inset
+
+. 
+\change_unchanged
+
 
 We enforce this constraint by requiring that
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\mathbf{A}\cdot\mathbf{Q}^{T}=\mathbf{I}\,.\label{eq:prj-3}
+\mathbf{Q}\cdot\bar{\mathbf{Q}}^{T}=\mathbf{I}\,.\label{eq:prj-3}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{A}\cdot\mathbf{Q}^{T}=\mathbf{I}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 We may thus evaluate
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\mathbf{R}=\mathbf{A}\cdot\mathbf{Q}^{T}\,,\label{eq:prj-4}
+\mathbf{R}=\mathbf{Q}\cdot\bar{\mathbf{Q}}^{T}\,,\label{eq:prj-4}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{R}=\mathbf{A}\cdot\mathbf{Q}^{T}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 and expect that 
 \begin_inset Formula $\mathbf{R}=\mathbf{I}$
@@ -66990,12 +67409,22 @@ and expect that
 \end_inset
 
  because of the orthogonality of 
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{Q}$
+\end_inset
+
+ and 
+\begin_inset Formula $\bar{\mathbf{Q}}$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{Q}$
 \end_inset
 
  and 
 \begin_inset Formula $\mathbf{A}$
 \end_inset
+\change_unchanged
+
 
 ,
  i.e.,
@@ -67016,8 +67445,14 @@ and expect that
 ,
  i.e.,
  
+\change_inserted 1094522948 1797715058
+\begin_inset Formula $\mathbf{R}=\exp\left[\hat{\boldsymbol{\xi}}\right]$
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula $\mathbf{R}=\exp\left[\boldsymbol{\xi}\right]$
 \end_inset
+\change_unchanged
+
 
 ,
  and the constraint is enforced when 
@@ -67038,6 +67473,41 @@ and expect that
 
 \end_inset
 
+\change_inserted 1094522948 1797715058
+For a prescribed rotation about a fixed joint axis, 
+\begin_inset Formula $\mathbf{R}=\exp\left[\left(\boldsymbol{\theta}-\boldsymbol{\chi}\right)^{\wedge}\right]$
+\end_inset
+
+, i.e., 
+\begin_inset Formula $\boldsymbol{\xi}=\boldsymbol{\theta}-\boldsymbol{\chi}$
+\end_inset
+
+ is the excess of the relative rotation over its prescribed value, so that 
+\begin_inset Formula $\mathbf{m}^{\left(1\right)}$
+\end_inset
+
+ rotates body 
+\begin_inset Formula $\left(1\right)$
+\end_inset
+
+ toward body 
+\begin_inset Formula $\left(2\right)$
+\end_inset
+
+, just like the torsional spring of 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:jm-joint-moment"
+nolink "false"
+
+\end_inset
+
+ (where 
+\begin_inset Formula $\boldsymbol{\gamma}\approx\boldsymbol{\theta}$
+\end_inset
+
+).
+\change_unchanged
 
 \end_layout
 
@@ -67062,36 +67532,91 @@ Since
 \end_inset
 
  with
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{R}=\mathbf{A}\cdot D\mathbf{Q}^{T}=\mathbf{A}\cdot\left(\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\mathbf{Q}^{T}-\mathbf{Q}^{T}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\right)\,,\label{eq:prj-6}
+D\mathbf{R}=D\mathbf{Q}\cdot\bar{\mathbf{Q}}^{T}+\mathbf{Q}\cdot D\bar{\mathbf{Q}}^{T}\,,\quad D\mathbf{Q}=\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\cdot\mathbf{Q}-\mathbf{Q}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\,,\quad D\bar{\mathbf{Q}}^{T}=\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\bar{\mathbf{Q}}^{T}-\bar{\mathbf{Q}}^{T}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\,,\label{eq:prj-6}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{R}=\mathbf{A}\cdot D\mathbf{Q}^{T}=\mathbf{A}\cdot\left(\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\mathbf{Q}^{T}-\mathbf{Q}^{T}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\right)\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 so that
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\Delta\hat{\boldsymbol{\xi}}=\mathbf{A}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\mathbf{A}^{T}-\mathbf{R}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\cdot\mathbf{R}^{T}\,.\label{eq:prj-7}
+D\mathbf{R}=\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\cdot\mathbf{R}-\mathbf{R}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\,,\qquad\Delta\hat{\boldsymbol{\xi}}=\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}-\mathbf{R}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\mathbf{R}^{T}\,.\label{eq:prj-7}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\Delta\hat{\boldsymbol{\xi}}=\mathbf{A}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(1\right)}\cdot\mathbf{A}^{T}-\mathbf{R}\cdot\Delta\hat{\boldsymbol{\theta}}^{\left(2\right)}\cdot\mathbf{R}^{T}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 From this expression we get
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\Delta\boldsymbol{\xi}=\mathbf{A}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(2\right)}\,.\label{eq:prj-8}
+\Delta\boldsymbol{\xi}=\Delta\boldsymbol{\theta}^{\left(2\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\,.\label{eq:prj-8}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\Delta\boldsymbol{\xi}=\mathbf{A}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(2\right)}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+\change_inserted 1094522948 1797715058
+Strictly, 
+\begin_inset Formula $\Delta\hat{\boldsymbol{\xi}}=D\mathbf{R}\cdot\mathbf{R}^{T}$
+\end_inset
+
+ is a spatial incremental rotation; the increment of the rotation vector 
+\begin_inset Formula $\boldsymbol{\xi}$
+\end_inset
+
+ differs from it by a factor that reduces to the identity as 
+\begin_inset Formula $\boldsymbol{\xi}\to\mathbf{0}$
+\end_inset
+
+, i.e., as the constraint becomes satisfied. 
+\change_unchanged
+
 
 Thus,
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-D\mathbf{m}^{\left(1\right)}=\varepsilon_{r}\left(\mathbf{A}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(2\right)}\right)\,.\label{eq:prj-9}
+D\mathbf{m}^{\left(1\right)}=\varepsilon_{r}\left(\Delta\boldsymbol{\theta}^{\left(2\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}\right)\,.\label{eq:prj-9}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+D\mathbf{m}^{\left(1\right)}=\varepsilon_{r}\left(\mathbf{A}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}-\mathbf{R}\cdot\Delta\boldsymbol{\theta}^{\left(2\right)}\right)\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 It follows that
 \begin_inset Formula 
@@ -67102,16 +67627,60 @@ It follows that
 \end_inset
 
 and
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{m\theta} & =\varepsilon_{r}\mathbf{A}\\
-\mathbf{K}^{\left(2\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{R}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{R}\\
+\mathbf{K}^{\left(2\right)}_{m\theta} & =\varepsilon_{r}\mathbf{I}
 \end{aligned}
 }\,.\label{eq:prj-11}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{m\theta} & =\varepsilon_{r}\mathbf{A}\\
+\mathbf{K}^{\left(2\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{R}
+\end{aligned}
+}\,.
+\end{equation}
 
+\end_inset
+\change_unchanged
+
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 1094522948 1797715058
+In a spherical joint, the components of 
+\begin_inset Formula $\boldsymbol{\chi}$
+\end_inset
+
+ are prescribed in the global basis, so that 
+\begin_inset Formula $\bar{\mathbf{Q}}$
+\end_inset
+
+ is constant and 
+\begin_inset Formula $D\bar{\mathbf{Q}}^{T}=\mathbf{0}$
+\end_inset
+
+. In that case 
+\begin_inset Formula $\Delta\boldsymbol{\xi}=\Delta\boldsymbol{\theta}^{\left(2\right)}-\mathbf{Q}\cdot\Delta\boldsymbol{\theta}^{\left(1\right)}$
+\end_inset
+
+, and
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{K}^{\left(1\right)}_{m\theta} & =-\varepsilon_{r}\mathbf{Q}\\
+\mathbf{K}^{\left(2\right)}_{m\theta} & =\varepsilon_{r}\mathbf{I}
+\end{aligned}
+}\,.\label{eq:prj-12}
+\end{equation}
+
+\end_inset
 
 \end_layout
 
@@ -67165,12 +67734,22 @@ Consider a spring between points
 \end_inset
 
 We may write
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-L=\left|\mathbf{x}^{\left(2\right)}-\mathbf{x}^{\left(1\right)}\right|\,,\quad L_{0}=\left|\mathbf{X}^{\left(2\right)}-\mathbf{X}^{\left(2\right)}\right|\,.\label{eq:rbs-2}
+L=\left|\mathbf{x}^{\left(2\right)}-\mathbf{x}^{\left(1\right)}\right|\,,\quad L_{0}=\left|\mathbf{X}^{\left(2\right)}-\mathbf{X}^{\left(1\right)}\right|\,.\label{eq:rbs-2}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+L=\left|\mathbf{x}^{\left(2\right)}-\mathbf{x}^{\left(1\right)}\right|\,,\quad L_{0}=\left|\mathbf{X}^{\left(2\right)}-\mathbf{X}^{\left(2\right)}\right|\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Then,
  the spring force acting on body 
@@ -67231,10 +67810,11 @@ Since the spring may freely pivot about its insertion point,
 \end_inset
 
 and the virtual work associated with this spring is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \delta G=\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
 \mathbf{f}^{\left(1\right)}\\
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
 -\mathbf{f}^{\left(1\right)}\\
@@ -67243,16 +67823,32 @@ and the virtual work associated with this spring is
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\delta G=\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\mathbf{f}^{\left(1\right)}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
+-\mathbf{f}^{\left(1\right)}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}
+\end{array}\right]\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 The linearization of 
 \begin_inset Formula $\delta G$
 \end_inset
 
  may be expressed as
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 -D\delta G=\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
 \Delta\mathbf{r}^{\left(1\right)}\\
 \Delta\boldsymbol{\theta}^{\left(1\right)}\\
 \Delta\mathbf{r}^{\left(2\right)}\\
@@ -67261,8 +67857,24 @@ The linearization of
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+-D\delta G=\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
+\Delta\mathbf{r}^{\left(1\right)}\\
+\Delta\boldsymbol{\theta}^{\left(1\right)}\\
+\Delta\mathbf{r}^{\left(2\right)}\\
+\Delta\boldsymbol{\theta}^{\left(2\right)}
+\end{array}\right]\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where the stiffness matrix is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \left[\mathbf{K}\right]=k\alpha\left[\begin{array}{cccc}
@@ -67270,10 +67882,24 @@ where the stiffness matrix is
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
 -\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
 -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
-\end{array}\right]\,,\label{eq:rbs-8}
+\end{array}\right]+\left[\mathbf{K}_{g}\right]\,,\label{eq:rbs-8}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\left[\mathbf{K}\right]=k\alpha\left[\begin{array}{cccc}
+\mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+-\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
+\end{array}\right]\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 with
 \begin_inset Formula 
@@ -67286,6 +67912,52 @@ with
 
 \end_layout
 
+\begin_layout Standard
+\change_inserted 1094522948 1797715058
+Here, 
+\begin_inset Formula $\left[\mathbf{K}_{g}\right]$
+\end_inset
+
+ is the geometric stiffness that arises from the linearization of the moment arms 
+\begin_inset Formula $\hat{\mathbf{z}}^{\left(i\right)}_{n+\alpha}$
+\end_inset
+
+ in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbs-6"
+nolink "false"
+
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+\left[\mathbf{K}_{g}\right]=\alpha\left[\begin{array}{cccc}
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
+\mathbf{0} & -\hat{\mathbf{f}}^{\left(1\right)}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \mathbf{0} & \mathbf{0}\\
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \hat{\mathbf{f}}^{\left(1\right)}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
+\end{array}\right]\,,\label{eq:rbs-10}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\mathbf{f}^{\left(1\right)}$
+\end_inset
+
+ is given in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbs-5"
+nolink "false"
+
+\end_inset
+
+.
+\end_layout
+
 \begin_layout Subsubsection
 Damper Between Rigid Bodies
 \end_layout
@@ -67294,12 +67966,22 @@ Damper Between Rigid Bodies
 Consider a damper (e.g.,
  a dashpot) inserted between points on two rigid bodies.
  The force generated by this dashpot is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\dot{\mathbf{c}}\,.\label{eq:rbd-1}
+\mathbf{f}^{\left(1\right)}=\chi_{c}\dot{\mathbf{c}}\,.\label{eq:rbd-1}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\mathbf{f}^{\left(1\right)}=\varepsilon_{c}\dot{\mathbf{c}}\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where 
 \begin_inset Formula $\dot{\mathbf{c}}$
@@ -67314,6 +67996,19 @@ where
 \end_inset
 
 This relative velocity is related to the rigid body degrees of freedom by
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\mathbf{x}^{\left(i\right)}_{n+\alpha} & =\mathbf{r}^{\left(i\right)}_{n+\alpha}+\mathbf{z}^{\left(i\right)}_{n+\alpha}\\
+\mathbf{v}^{\left(i\right)}_{n} & =\dot{\mathbf{r}}^{\left(i\right)}_{n}+\boldsymbol{\omega}^{\left(i\right)}_{n}\times\mathbf{z}^{\left(i\right)}_{n}\\
+\mathbf{v}^{\left(i\right)}_{n+1} & =\dot{\mathbf{r}}^{\left(i\right)}_{n+1}+\boldsymbol{\omega}^{\left(i\right)}_{n+1}\times\mathbf{z}^{\left(i\right)}_{n+1}\\
+\mathbf{v}^{\left(i\right)}_{n+\alpha} & =\alpha\mathbf{v}^{\left(i\right)}_{n+1}+\left(1-\alpha\right)\mathbf{v}^{\left(i\right)}_{n}
+\end{aligned}
+\,.\label{eq:rbd-3}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\mathbf{x}^{\left(i\right)}_{n+\alpha} & =\mathbf{r}^{\left(i\right)}_{n+\alpha}+\mathbf{z}^{\left(i\right)}_{n+\alpha}\\
@@ -67321,10 +68016,12 @@ This relative velocity is related to the rigid body degrees of freedom by
 \mathbf{v}^{\left(i\right)}_{n+1} & =\dot{\mathbf{r}}^{\left(i\right)}_{n+1}+\boldsymbol{\omega}_{n+1}\times\mathbf{z}^{\left(i\right)}_{n+1}\\
 \mathbf{v}^{\left(i\right)}_{n+\alpha} & =\alpha\mathbf{v}^{\left(i\right)}_{n+1}+\left(1-\alpha\right)\mathbf{v}^{\left(i\right)}_{n}
 \end{aligned}
-\,.\label{eq:rbd-3}
+\,.
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 Since the dashpot may freely rotate about its insertion points,
  we set 
@@ -67333,21 +68030,35 @@ Since the dashpot may freely rotate about its insertion points,
 
 .
  It follows that
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
-\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\varepsilon_{c}\left(\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\right)\\
+\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\chi_{c}\left(\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\right)\\
 \mathbf{m}^{\left(1\right)} & =\mathbf{0}
 \end{aligned}
 }\,,\label{eq:rbd-4}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\boxed{\begin{aligned}\mathbf{f}^{\left(1\right)} & =\varepsilon_{c}\left(\mathbf{v}^{\left(2\right)}_{n+\alpha}-\mathbf{v}^{\left(1\right)}_{n+\alpha}\right)\\
+\mathbf{m}^{\left(1\right)} & =\mathbf{0}
+\end{aligned}
+}\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 and the virtual work resulting from the dashpot is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \delta G=\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
 \mathbf{f}^{\left(1\right)}\\
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
 -\mathbf{f}^{\left(1\right)}\\
@@ -67356,12 +68067,42 @@ and the virtual work resulting from the dashpot is
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\delta G=\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\mathbf{f}^{\left(1\right)}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
+-\mathbf{f}^{\left(1\right)}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}
+\end{array}\right]\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 The linearization of 
 \begin_inset Formula $\delta G$
 \end_inset
 
  may be written as
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}-D\delta G & =\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
+\Delta\mathbf{r}^{\left(1\right)}\\
+\Delta\boldsymbol{\theta}^{\left(1\right)}\\
+\Delta\mathbf{r}^{\left(2\right)}\\
+\Delta\boldsymbol{\theta}^{\left(2\right)}
+\end{array}\right]\end{aligned}
+\,,\label{eq:rbd-6}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}-D\delta G & =\left[\begin{array}{cccc}
@@ -67376,12 +68117,27 @@ The linearization of
 \Delta\mathbf{r}^{\left(2\right)}\\
 \Delta\boldsymbol{\theta}^{\left(2\right)}
 \end{array}\right]\end{aligned}
-\,,\label{eq:rbd-6}
+\,,
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 where
+\change_inserted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\left[\mathbf{K}\right]=\chi_{c}\alpha\left[\begin{array}{cccc}
+\mathbf{A} & -\mathbf{B}^{\left(1\right)} & -\mathbf{A} & \mathbf{B}^{\left(2\right)}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(1\right)} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(2\right)}\\
+-\mathbf{A} & \mathbf{B}^{\left(1\right)} & \mathbf{A} & -\mathbf{B}^{\left(2\right)}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{A} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(1\right)} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{A} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(2\right)}
+\end{array}\right]+\left[\mathbf{K}_{g}\right]\,,\label{eq:rbd-7}
+\end{equation}
+
+\end_inset
+\change_deleted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \left[\mathbf{K}\right]=\varepsilon_{c}\alpha\left[\begin{array}{cccc}
@@ -67389,23 +68145,67 @@ where
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(1\right)} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(2\right)}\\
 -\mathbf{A} & \mathbf{B}^{\left(1\right)} & \mathbf{A} & -\mathbf{B}^{\left(2\right)}\\
 -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{A} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(1\right)} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{A} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(2\right)}
-\end{array}\right]\,,\label{eq:rbd-7}
+\end{array}\right]\,,
 \end{equation}
 
 \end_inset
+\change_unchanged
+
 
 and
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{I}\\
-\mathbf{B}^{\left(i\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}
+\mathbf{B}^{\left(i\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}^{\left(i\right)}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}
 \end{aligned}
 \,.\label{eq:rbd-8}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\mathbf{A} & =\frac{\gamma}{\beta\Delta t}\mathbf{I}\\
+\mathbf{B}^{\left(i\right)} & =\frac{\gamma}{\beta\Delta t}\hat{\mathbf{z}}^{\left(i\right)}_{n+1}\cdot\mathbf{T}^{T}\left(\boldsymbol{\theta}^{\left(i\right)}\right)+\hat{\boldsymbol{\omega}}_{n+1}\cdot\hat{\mathbf{z}}^{\left(i\right)}_{n+1}
+\end{aligned}
+\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
 
 
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 1094522948 1797715058
+The geometric stiffness 
+\begin_inset Formula $\left[\mathbf{K}_{g}\right]$
+\end_inset
+
+ is given in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbs-10"
+nolink "false"
+
+\end_inset
+
+, with 
+\begin_inset Formula $\mathbf{f}^{\left(1\right)}$
+\end_inset
+
+ given in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbd-4"
+nolink "false"
+
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Subsubsection
@@ -67450,9 +68250,11 @@ Let
 \begin_inset Formula $L=\left|\mathbf{x}^{\left(2\right)}-\mathbf{x}^{\left(1\right)}\right|$
 \end_inset
 
+\change_deleted 1094522948 1797715058
  and 
 \begin_inset Formula $L_{0}=\left|\mathbf{X}^{\left(2\right)}-\mathbf{X}^{\left(2\right)}\right|$
 \end_inset
+\change_unchanged
 
 ,
  so that the contractile force acting on body 
@@ -67482,12 +68284,19 @@ We do not need to use the augmented Lagrangian method here,
 
 \end_inset
 
-where we assume that the contractile force pivots freely at the rigid body insertiones.
+where we assume that the contractile force pivots freely at the rigid body 
+\change_inserted 1094522948 1797715058
+insertions
+\change_deleted 1094522948 1797715058
+insertiones
+\change_unchanged
+.
  The virtual work resulting from this contractile force is thus
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \delta G=\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
 \mathbf{f}^{\left(1\right)}\\
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
 -\mathbf{f}^{\left(1\right)}\\
@@ -67496,12 +68305,28 @@ where we assume that the contractile force pivots freely at the rigid body inser
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\delta G=\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\begin{array}{c}
+\mathbf{f}^{\left(1\right)}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}\\
+-\mathbf{f}^{\left(1\right)}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{f}^{\left(1\right)}
+\end{array}\right]\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 and its linearization is
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 -D\delta G=\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
 \Delta\mathbf{r}^{\left(1\right)}\\
 \Delta\boldsymbol{\theta}^{\left(1\right)}\\
 \Delta\mathbf{r}^{\left(2\right)}\\
@@ -67510,9 +68335,25 @@ and its linearization is
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+-D\delta G=\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\left[\mathbf{K}\right]\left[\begin{array}{c}
+\Delta\mathbf{r}^{\left(1\right)}\\
+\Delta\boldsymbol{\theta}^{\left(1\right)}\\
+\Delta\mathbf{r}^{\left(2\right)}\\
+\Delta\boldsymbol{\theta}^{\left(2\right)}
+\end{array}\right]\,.
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 Here,
  the stiffness matrix is given by
+\change_inserted 1094522948 1797715058
 \begin_inset Formula 
 \begin{equation}
 \left[\mathbf{K}\right]=\alpha\frac{f_{0}}{L_{n+\alpha}}\left[\begin{array}{cccc}
@@ -67520,10 +68361,24 @@ Here,
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
 -\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
 -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
-\end{array}\right]\,,\label{eq:rcf-6}
+\end{array}\right]+\left[\mathbf{K}_{g}\right]\,,\label{eq:rcf-6}
 \end{equation}
 
 \end_inset
+\change_deleted 1094522948 1797715058
+\begin_inset Formula 
+\begin{equation}
+\left[\mathbf{K}\right]=\alpha\frac{f_{0}}{L_{n+\alpha}}\left[\begin{array}{cccc}
+\mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+-\mathbf{P} & \mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \mathbf{P} & -\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(1\right)}_{n+1} & \hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+\alpha}\cdot\mathbf{P}\cdot\hat{\mathbf{z}}^{\left(2\right)}_{n+1}
+\end{array}\right]\,,
+\end{equation}
+
+\end_inset
+\change_unchanged
+
 
 where
 \begin_inset Formula 
@@ -67534,6 +68389,35 @@ where
 \end_inset
 
 
+\end_layout
+
+\begin_layout Standard
+\change_inserted 1094522948 1797715058
+The geometric stiffness 
+\begin_inset Formula $\left[\mathbf{K}_{g}\right]$
+\end_inset
+
+ is given in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rbs-10"
+nolink "false"
+
+\end_inset
+
+, with 
+\begin_inset Formula $\mathbf{f}^{\left(1\right)}$
+\end_inset
+
+ given in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:rcf-3"
+nolink "false"
+
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Section
