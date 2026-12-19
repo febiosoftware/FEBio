@@ -197,11 +197,11 @@ void FERigidRevoluteJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 
 		vec3d ksi;
 		if (m_bq) {
-			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
+			quatd q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
 			quatd a(m_qp, ea[0]);
 			quatd r = q * a.Inverse();
 			r.MakeUnit();
-			ksi = r.GetVector() * r.GetAngle();
+			ksi = r.GetMinimalRotationVector();
 		}
 		else
 			ksi = (ea[0] ^ eb[0]) / 2;
@@ -398,11 +398,11 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		vec3d ksi;
 		quatd q, a, r;
 		if (m_bq) {
-			q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
+			q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
 			a = quatd(m_qp, ea[0]);
 			r = q * a.Inverse();
 			r.MakeUnit();
-			ksi = r.GetVector() * r.GetAngle();
+			ksi = r.GetMinimalRotationVector();
 		}
 		else
 			ksi = (ea[0] ^ eb[0]) / 2;
@@ -412,8 +412,8 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		Wba = (ebhat[0] * eathat[0]) / 2;
 		Wab = (eahat[0] * ebthat[0]) / 2;
 		if (m_bq) {
-			quatd qa = RBa.GetRotation() * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
-			quatd qb = RBb.GetRotation() * (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp).Inverse();
+			quatd qa = RBa.GetRotation() * RBa.GetInterpolatedRotation(alpha).Inverse();
+			quatd qb = RBb.GetRotation() * RBb.GetInterpolatedRotation(alpha).Inverse();
 			qa.MakeUnit();
 			qb.MakeUnit();
 			mat3d Qa = qa.RotationMatrix();
@@ -675,11 +675,11 @@ bool FERigidRevoluteJoint::Augment(int naug, const FETimeInfo& tp)
     normF1 = sqrt(Lm*Lm);
     
     if (m_bq) {
-		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
+		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
         quatd a(m_qp,ea[0]);
         quatd r = q * a.Inverse();
         r.MakeUnit();
-        ksi = r.GetVector()*r.GetAngle();
+        ksi = r.GetMinimalRotationVector();
     }
     else
         ksi = (ea[0] ^ eb[0])/2;
@@ -788,11 +788,11 @@ void FERigidRevoluteJoint::Update()
     
     vec3d ksi;
     if (m_bq) {
-		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
+		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
         quatd a(m_qp,ea[0]);
         quatd r = q * a.Inverse();
         r.MakeUnit();
-        ksi = r.GetVector()*r.GetAngle();
+        ksi = r.GetMinimalRotationVector();
     }
     else
         ksi = (ea[0] ^ eb[0])/2;

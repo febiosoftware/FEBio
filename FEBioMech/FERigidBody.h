@@ -84,6 +84,16 @@ public:
 public:
 	const quatd& GetRotation() const { return m_qt; }
 	quatd GetPreviousRotation() const { return m_qp; }
+	//! Orientation at the intermediate time t_{n+alpha}, as the linear blend
+	//! alpha*q_t + (1-alpha)*q_p (not normalized). Since q and -q represent the same
+	//! rotation, q_p is first put in the same hemisphere as q_t, so that the blend
+	//! cannot pass near zero.
+	quatd GetInterpolatedRotation(double alpha) const
+	{
+		quatd qp = m_qp;
+		if (m_qt.DotProduct(qp) < 0) qp = -qp;
+		return alpha * m_qt + (1 - alpha) * qp;
+	}
 	//! Set the current orientation. This also updates the Euler angles, which are
 	//! unwrapped so they stay continuous with their previous values (i.e. they can
 	//! go past +/-180 degrees and pitch can go past +/-90 degrees).

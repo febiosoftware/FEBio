@@ -205,11 +205,11 @@ void FERigidPlanarJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 
 		vec3d ksi;
 		if (m_bqx) {
-			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
+			quatd q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
 			quatd a(m_qpx, ea[0]);
 			quatd r = q * a.Inverse();
 			r.MakeUnit();
-			ksi = r.GetVector() * r.GetAngle();
+			ksi = r.GetMinimalRotationVector();
 		}
 		else
 		{
@@ -382,13 +382,13 @@ void FERigidPlanarJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& t
 
 		vec3d ksi;
 		if (m_bqx) {
-			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
+			quatd q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
 			quatd a(m_qpx, ea[0]);
 			quatd r = q * a.Inverse();
 			r.MakeUnit();
-			ksi = r.GetVector() * r.GetAngle();
-			quatd qa = RBa.GetRotation() * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
-			quatd qb = RBb.GetRotation() * (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp).Inverse();
+			ksi = r.GetMinimalRotationVector();
+			quatd qa = RBa.GetRotation() * RBa.GetInterpolatedRotation(alpha).Inverse();
+			quatd qb = RBb.GetRotation() * RBb.GetInterpolatedRotation(alpha).Inverse();
 			qa.MakeUnit();
 			qb.MakeUnit();
 			mat3d Qa = qa.RotationMatrix();
@@ -690,11 +690,11 @@ bool FERigidPlanarJoint::Augment(int naug, const FETimeInfo& tp)
     c = P*(rb + zb - ra - za) - p;
     
     if (m_bqx) {
-		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
+		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
         quatd a(m_qpx,ea[0]);
         quatd r = q * a.Inverse();
         r.MakeUnit();
-        ksi = r.GetVector()*r.GetAngle();
+        ksi = r.GetMinimalRotationVector();
     }
     else
     {
@@ -830,11 +830,11 @@ void FERigidPlanarJoint::Update()
     
     vec3d ksi;
     if (m_bqx) {
-		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
+		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
         quatd a(m_qpx,ea[0]);
         quatd r = q * a.Inverse();
         r.MakeUnit();
-        ksi = r.GetVector()*r.GetAngle();
+        ksi = r.GetMinimalRotationVector();
     }
     else
     {

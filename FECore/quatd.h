@@ -235,6 +235,17 @@ public:
 		return r;
 	}
 
+	//! Get the rotation vector with the smallest angle, in [0, pi]. Since q and -q
+	//! represent the same rotation, this uses the representative with w >= 0.
+	//! (GetRotationVector returns angles in [0, 2*pi) and jumps branch past pi.)
+	vec3d GetMinimalRotationVector() const
+	{
+		quatd q(*this);
+		q.MakeUnit();
+		if (q.w < 0) q = -q;
+		return q.GetVector()*q.GetAngle();
+	}
+
 	//! Get the rotation vector (axis scaled by angle)
 	vec3d GetRotationVector() const
 	{
