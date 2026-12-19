@@ -181,6 +181,7 @@ void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
     mat3ds A = I*(gamma/beta/dt);
     mat3d Ba = zathat*Ta.transpose()*(gamma/beta/dt) + skew(RBa.m_wt)*zathat;
     mat3d Bb = zbthat*Tb.transpose()*(gamma/beta/dt) + skew(RBb.m_wt)*zbthat;
+    mat3da Fhat(m_F);
     
     mat3d K;
     
@@ -215,7 +216,7 @@ void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
     ke[5][0] = K[2][0]; ke[5][1] = K[2][1]; ke[5][2] = K[2][2];
     
     // (2,2)
-    K = (zahat*Ba)*(-alpha*m_c);
+    K = (zahat*Ba)*(-alpha*m_c) - Fhat*zathat*alpha;
     ke[3][3] = K[0][0]; ke[3][4] = K[0][1]; ke[3][5] = K[0][2];
     ke[4][3] = K[1][0]; ke[4][4] = K[1][1]; ke[4][5] = K[1][2];
     ke[5][3] = K[2][0]; ke[5][4] = K[2][1]; ke[5][5] = K[2][2];
@@ -277,7 +278,7 @@ void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
     ke[11][6] = K[2][0]; ke[11][7] = K[2][1]; ke[11][8] = K[2][2];
     
     // (4,4)
-    K = (zbhat*Bb)*(-alpha*m_c);
+    K = (zbhat*Bb)*(-alpha*m_c) + Fhat*zbthat*alpha;
     ke[9 ][9] = K[0][0]; ke[ 9][10] = K[0][1]; ke[ 9][11] = K[0][2];
     ke[10][9] = K[1][0]; ke[10][10] = K[1][1]; ke[10][11] = K[1][2];
     ke[11][9] = K[2][0]; ke[11][10] = K[2][1]; ke[11][11] = K[2][2];

@@ -207,7 +207,7 @@ void FERigidPlanarJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		if (m_bqx) {
 			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			quatd a(m_qpx, ea[0]);
-			quatd r = a * q.Inverse();
+			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector() * r.GetAngle();
 		}
@@ -360,17 +360,17 @@ void FERigidPlanarJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& t
 		if (m_bdy && m_bdz) {
 			P = mat3dd(1);
 			p = ea[1] * m_dpy + ea[2] * m_dpz;
-			Q = mat3dd(0);
+			Q = eathat[1] * m_dpy + eathat[2] * m_dpz;
 		}
 		else if (m_bdy) {
 			P = mat3dd(1) - dyad(ea[2]);
 			p = ea[1] * m_dpy;
-			Q = ((ea[2] & d) + mat3dd(1) * (ea[2] * d)) * eathat[2];
+			Q = ((ea[2] & d) + mat3dd(1) * (ea[2] * d)) * eathat[2] + eathat[1] * m_dpy;
 		}
 		else if (m_bdz) {
 			P = mat3dd(1) - dyad(ea[1]);
 			p = ea[2] * m_dpz;
-			Q = ((ea[1] & d) + mat3dd(1) * (ea[1] * d)) * eathat[1];
+			Q = ((ea[1] & d) + mat3dd(1) * (ea[1] * d)) * eathat[1] + eathat[2] * m_dpz;
 		}
 		else {
 			P = dyad(ea[0]);
@@ -384,7 +384,7 @@ void FERigidPlanarJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& t
 		if (m_bqx) {
 			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			quatd a(m_qpx, ea[0]);
-			quatd r = a * q.Inverse();
+			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector() * r.GetAngle();
 			quatd qa = RBa.GetRotation() * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
@@ -393,11 +393,12 @@ void FERigidPlanarJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& t
 			qb.MakeUnit();
 			mat3d Qa = qa.RotationMatrix();
 			mat3d Qb = qb.RotationMatrix();
-			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			Wba = A * (I * Qa.trace() - Qa) / 2;
-			Wab = R * (I * Qb.trace() - Qb) / 2;
+			// xi is the rotation vector of R = Q.A^T, with A attached to body A,
+			// so that D[xi] = Gb.Dtheta_b - R.Ga.Dtheta_a
+			Wba = R * (I * Qa.trace() - Qa) * (-0.5);
+			Wab = (I * Qb.trace() - Qb) * (-0.5);
 		}
 		else
 		{
@@ -691,7 +692,7 @@ bool FERigidPlanarJoint::Augment(int naug, const FETimeInfo& tp)
     if (m_bqx) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qpx,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }
@@ -831,7 +832,7 @@ void FERigidPlanarJoint::Update()
     if (m_bqx) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qpx,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }

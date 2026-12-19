@@ -199,7 +199,7 @@ void FERigidRevoluteJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		if (m_bq) {
 			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			quatd a(m_qp, ea[0]);
-			quatd r = a * q.Inverse();
+			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector() * r.GetAngle();
 		}
@@ -400,7 +400,7 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		if (m_bq) {
 			q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			a = quatd(m_qp, ea[0]);
-			r = a * q.Inverse();
+			r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector() * r.GetAngle();
 		}
@@ -418,11 +418,12 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 			qb.MakeUnit();
 			mat3d Qa = qa.RotationMatrix();
 			mat3d Qb = qb.RotationMatrix();
-			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			Wba = A *(I * Qa.trace() - Qa) / 2;
-			Wab = R *(I * Qb.trace() - Qb) / 2;
+			// xi is the rotation vector of R = Q.A^T, with A attached to body A,
+			// so that D[xi] = Gb.Dtheta_b - R.Ga.Dtheta_a
+			Wba = R * (I * Qa.trace() - Qa) * (-0.5);
+			Wab = (I * Qb.trace() - Qb) * (-0.5);
 		}
 
 		// add damping
@@ -462,7 +463,8 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 			Bb = zbthat * Tb.transpose() * (gamma / beta / dt) + skew(RBb.m_wt) * zbthat;
 			Ca = P * Ta.transpose() * (gamma / beta / dt);
 			Cb = P * Tb.transpose() * (gamma / beta / dt);
-			W = (mat3dd(ea[0] * w) + (ea[0] & w)) * eathat[0];
+			// D[P].w (zero when P = I)
+			if (!m_bq) W = (mat3dd(ea[0] * w) + (ea[0] & w)) * eathat[0];
 		}
 
 		mat3d Fhat; Fhat.skew(m_F);
@@ -483,15 +485,17 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		ke.set(3, 6, zahat * (-m_eps) + zahat * A * (-m_cps));
 		ke.set(3, 9, (zahat* zbthat* m_eps + Wab * m_ups));
 
+		// prescribed moment
+		ke.add(3, 3, eathat[0] * (m_Mp));
 		if (m_cps)
 		{
-			ke.add(3, 3, eathat[0] * (m_Mp)+(zahat * Ba) * (-m_cps));
+			ke.add(3, 3, (zahat * Ba) * (-m_cps));
 			ke.add(3, 9, (zahat * Bb) * (m_cps));
 		}
 		if (m_rps)
 		{
-			ke.add(3, 3, (W - Ca) * (m_rps));
-			ke.add(3, 9, Cb * (m_rps));
+			ke.add(3, 3, (Ca - W) * (m_rps));
+			ke.add(3, 9, Cb * (-m_rps));
 		}
 
 		// row 3
@@ -506,15 +510,17 @@ void FERigidRevoluteJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo&
 		ke.set(9, 6, zbhat* (m_eps) + zbhat * A * (m_cps));
 		ke.set(9, 9, (zbhat * zbthat * m_eps - Fhat * zbthat + Wab * m_ups) * (-1.0));
 
+		// prescribed moment
+		ke.add(9, 3, eathat[0] * (-m_Mp));
 		if (m_cps)
 		{
-			ke.add(9, 0, -eathat[0] * (m_Mp)+(zbhat * Ba) * (m_cps));
+			ke.add(9, 3, (zbhat * Ba) * (m_cps));
 			ke.add(9, 9, (zbhat * Bb) * (-m_cps));
 		}
 		if (m_rps)
 		{
-			ke.add(9, 0, -(W - Ca) * (m_rps));
-			ke.add(9, 9, -Cb * (m_rps));
+			ke.add(9, 3, (W - Ca) * (m_rps));
+			ke.add(9, 9, Cb * (m_rps));
 		}
 
 		ke *= alpha;
@@ -671,7 +677,7 @@ bool FERigidRevoluteJoint::Augment(int naug, const FETimeInfo& tp)
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qp,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }
@@ -784,7 +790,7 @@ void FERigidRevoluteJoint::Update()
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qp,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }

@@ -301,7 +301,7 @@ void FERigidCylindricalJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp
 		if (m_bq) {
 			quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
 			quatd a(m_qp, ea[0]);
-			quatd r = a*q.Inverse();
+			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector()*r.GetAngle();
 		}
@@ -490,7 +490,7 @@ void FERigidCylindricalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeIn
 		if (m_bq) {
 			q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
 			a = quatd(m_qp, ea[0]);
-			r = a*q.Inverse();
+			r = q * a.Inverse();
 			r.MakeUnit();
 			ksi = r.GetVector()*r.GetAngle();
 		}
@@ -514,11 +514,12 @@ void FERigidCylindricalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeIn
 			qb.MakeUnit();
 			mat3d Qa = qa.RotationMatrix();
 			mat3d Qb = qb.RotationMatrix();
-			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			Wba = (I*Qa.trace() - Qa) / 2;
-			Wab = R*(I*Qb.trace() - Qb) / 2;
+			// xi is the rotation vector of R = Q.A^T, with A attached to body A,
+			// so that D[xi] = Gb.Dtheta_b - R.Ga.Dtheta_a
+			Wba = R * (I * Qa.trace() - Qa) * (-0.5);
+			Wab = (I * Qb.trace() - Qb) * (-0.5);
 		}
 
 		mat3da Fhat(m_F);
@@ -556,7 +557,7 @@ void FERigidCylindricalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeIn
 
 		// (2,2)
 		K = (zahat*(P*zathat + Q)*m_eps + Fhat * zathat + Wba*m_ups)*(-alpha)
-			+ eathat[0] * (m_Mp*alpha);
+			+ eathat[0] * (m_Mp*alpha) + zahat*eathat[0] * (m_Fp*alpha);
 		ke[3][3] = K[0][0]; ke[3][4] = K[0][1]; ke[3][5] = K[0][2];
 		ke[4][3] = K[1][0]; ke[4][4] = K[1][1]; ke[4][5] = K[1][2];
 		ke[5][3] = K[2][0]; ke[5][4] = K[2][1]; ke[5][5] = K[2][2];
@@ -608,7 +609,7 @@ void FERigidCylindricalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeIn
 
 		// (4,2)
 		K = (zbhat*(P*zathat + Q)*m_eps + Wba*m_ups)*alpha
-			- eathat[0] * (m_Mp*alpha);
+			- eathat[0] * (m_Mp*alpha) - zbhat*eathat[0] * (m_Fp*alpha);
 		ke[9][3] = K[0][0]; ke[9][4] = K[0][1]; ke[9][5] = K[0][2];
 		ke[10][3] = K[1][0]; ke[10][4] = K[1][1]; ke[10][5] = K[1][2];
 		ke[11][3] = K[2][0]; ke[11][4] = K[2][1]; ke[11][5] = K[2][2];
@@ -781,7 +782,7 @@ bool FERigidCylindricalJoint::Augment(int naug, const FETimeInfo& tp)
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qp,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }
@@ -894,7 +895,7 @@ void FERigidCylindricalJoint::Update()
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(m_qp,ea[0]);
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         ksi = r.GetVector()*r.GetAngle();
     }

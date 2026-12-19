@@ -156,7 +156,7 @@ void FERigidSphericalJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		if (m_bq) {
 			quatd q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			quatd a(vec3d(m_qpx, m_qpy, m_qpz));
-			quatd r = a * q.Inverse();
+			quatd r = q * a.Inverse();
 			r.MakeUnit();
 			vec3d ksi = r.GetVector() * r.GetAngle();
 			m_M = m_U + ksi * m_ups;
@@ -260,7 +260,7 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		if (m_bq) {
 			q = (alpha * RBb.GetRotation() + (1 - alpha) * RBb.m_qp) * (alpha * RBa.GetRotation() + (1 - alpha) * RBa.m_qp).Inverse();
 			a = quatd(vec3d(m_qpx, m_qpy, m_qpz));
-			r = a * q.Inverse();
+			r = q * a.Inverse();
 			r.MakeUnit();
 			vec3d ksi = r.GetVector() * r.GetAngle();
 			m_M = m_U + ksi * m_ups;
@@ -278,8 +278,10 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			Wba = A * (I * Qa.trace() - Qa) / 2;
-			Wab = R * (I * Qb.trace() - Qb) / 2;
+			// xi is the rotation vector of R = Q.A^T, with A fixed in space,
+			// so that D[xi] = Gb.Dtheta_b - Q.Ga.Dtheta_a, where Q = R.A
+			Wba = R * A * (I * Qa.trace() - Qa) * (-0.5);
+			Wab = (I * Qb.trace() - Qb) * (-0.5);
 		}
 
 		mat3d Fhat; Fhat.skew(m_F);
@@ -401,7 +403,7 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(vec3d(m_qpx,m_qpy,m_qpz));
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         vec3d ksi = r.GetVector()*r.GetAngle();
         normM0 = sqrt(m_U*m_U);
@@ -478,7 +480,7 @@ void FERigidSphericalJoint::Update()
     if (m_bq) {
 		quatd q = (alpha*RBb.GetRotation() + (1 - alpha)*RBb.m_qp)*(alpha*RBa.GetRotation() + (1 - alpha)*RBa.m_qp).Inverse();
         quatd a(vec3d(m_qpx,m_qpy,m_qpz));
-        quatd r = a*q.Inverse();
+        quatd r = q * a.Inverse();
         r.MakeUnit();
         vec3d ksi = r.GetVector()*r.GetAngle();
         m_M = m_U + ksi*m_ups;

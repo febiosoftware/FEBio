@@ -418,14 +418,17 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 			mat3d Tb = I + skew(cbi) / 2 + dyad(cbi) / 4;
 			vec3d wb = RBb.m_wt * alpha + RBb.m_wp * (1 - alpha);
 
-			m_F += (vb - va) * m_cps;
+			vec3d gd = vb - va;
+			m_F += P * gd * m_cps;
 
 			vec3d w = wb - wa;
 
-			m_M += P * w * m_rps;
+			m_M += w * m_rps;
 
 			A = P * (gamma / beta / dt);
 			Ba = P * (zathat * Ta.transpose() * (gamma / beta / dt) + skew(RBa.m_wt) * zathat);
+			// D[P].gdot (zero when P = I)
+			if (!m_bd) Ba += ((ea[0] & gd) + mat3dd(1) * (ea[0] * gd)) * eathat[0];
 			Bb = P * (zbthat * Tb.transpose() * (gamma / beta / dt) + skew(RBb.m_wt) * zbthat);
 			Ca = Ta.transpose() * (gamma / beta / dt);
 			Cb = Tb.transpose() * (gamma / beta / dt);
@@ -444,9 +447,9 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 
 		// row 2
 		ke.set(3, 0, zahat*P*m_eps + zahat*A*m_cps);
-		ke.set(3, 3, zahat*(P * zathat + Q) * (-m_eps) - Fhat * zathat - Wba * m_ups - (zahat * Ba) * m_cps - Ca * m_rps);
+		ke.set(3, 3, zahat*(P * zathat + Q) * (-m_eps) - Fhat * zathat - Wba * m_ups - (zahat * Ba) * m_cps + Ca * m_rps + zahat * eathat[0] * m_Fp);
 		ke.set(3, 6, zahat*P * (-m_eps) + zahat * A * (-m_cps));
-		ke.set(3, 9, zahat*P * zbthat * m_eps + Wab * m_ups + zahat * Bb * m_cps + Cb * m_rps);
+		ke.set(3, 9, zahat*P * zbthat * m_eps + Wab * m_ups + zahat * Bb * m_cps - Cb * m_rps);
 
 		// row 3
 		ke.set(6, 0, P * (-m_eps) + A * (-m_cps));
@@ -456,9 +459,9 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 
 		// row 4
 		ke.set(9, 0, zbhat*P*(-m_eps) - zbhat*A*m_cps);
-		ke.set(9, 3, zbhat * (P * zathat + Q) * m_eps + Wba * m_ups + (zbhat * Ba) * m_cps + Ca * m_rps);
+		ke.set(9, 3, zbhat * (P * zathat + Q) * m_eps + Wba * m_ups + (zbhat * Ba) * m_cps - Ca * m_rps - zbhat * eathat[0] * m_Fp);
 		ke.set(9, 6, zbhat * P * (m_eps)+zbhat * A * (m_cps));
-		ke.set(9, 9, zbhat * P * zbthat * (-m_eps) + Fhat * zbthat - Wab * m_ups - (zbhat * Bb) * m_cps - Cb * m_rps);
+		ke.set(9, 9, zbhat * P * zbthat * (-m_eps) + Fhat * zbthat - Wab * m_ups - (zbhat * Bb) * m_cps + Cb * m_rps);
 
 		ke *= alpha;
 
