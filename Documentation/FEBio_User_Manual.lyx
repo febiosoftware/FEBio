@@ -268,7 +268,7 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
+\tracking_changes true
 \output_changes false
 \change_bars false
 \postpone_fragile_content false
@@ -116267,6 +116267,9 @@ is a vector with the (unknown) model parameters and the
 \end_inset
 
  are the user-defined data that approximates the ideal model.
+ When a data-fit objective defines several data curves,
+ this sum extends over the data points of all curves,
+ weighted as described in the data-fit model section below.
 \end_layout
 
 \end_deeper
@@ -116880,6 +116883,9 @@ data-fit
  i.e.
  a function for extracting the model data,
  and the data curve.
+ Several data curves,
+ each with its own data source and an optional weight,
+ can be fitted simultaneously (see "Fitting multiple data curves" below).
 \end_layout
 
 \begin_layout LyX-Code
@@ -117180,6 +117186,197 @@ This option will sum up nodal values and use that in the objective function.
 
 \begin_layout LyX-Code
 </fnc>
+\end_layout
+
+\begin_layout Standard
+
+\series bold
+Fitting multiple data curves
+\end_layout
+
+\begin_layout Standard
+A data-fit objective may contain any number of data curves.
+ Each 
+\emph on
+fnc
+\emph default
+ element starts a new data curve,
+ and the 
+\emph on
+data
+\emph default
+ element that follows it contains the measurements of that curve.
+ Each curve can have its own number of data points and its own time (or ordinate) values.
+ The optional 
+\emph on
+weight
+\emph default
+ attribute of the 
+\emph on
+fnc
+\emph default
+ element assigns a weight 
+\begin_inset Formula $w_{k}\ge0$
+\end_inset
+
+ to curve 
+\begin_inset Formula $k$
+\end_inset
+
+ (the default is 
+\begin_inset Formula $w_{k}=1$
+\end_inset
+
+).
+ The objective function then becomes
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\varphi\left(\mathbf{a}\right)=\sum\limits^{m}_{k=1}w_{k}\sum\limits^{n_{k}}_{i=1}\left[y_{ki}-f_{k}\left(x_{ki};\mathbf{a}\right)\right]^{2},
+\]
+
+\end_inset
+
+where 
+\begin_inset Formula $m$
+\end_inset
+
+ is the number of data curves,
+ 
+\begin_inset Formula $n_{k}$
+\end_inset
+
+ is the number of data points of curve 
+\begin_inset Formula $k$
+\end_inset
+
+,
+ 
+\begin_inset Formula $f_{k}$
+\end_inset
+
+ is the data source of curve 
+\begin_inset Formula $k$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $\left(x_{ki},y_{ki}\right)$
+\end_inset
+
+ are its data points.
+ A curve with zero weight is still evaluated and reported,
+ but it does not contribute to the objective function.
+ A negative weight is an error.
+\end_layout
+
+\begin_layout Standard
+When the curves represent quantities with different units or different orders of magnitude,
+ the curve with the largest values tends to dominate the fit if all weights are equal.
+ In that case the weights can be used to balance the curves,
+ for example by setting 
+\begin_inset Formula $w_{k}$
+\end_inset
+
+ to the inverse of the square of a characteristic magnitude of curve 
+\begin_inset Formula $k$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The following example fits the total axial stress of a biphasic sample in confined compression (Cauchy stress component 
+\emph on
+sz
+\emph default
+ in element 30) and the fluid pressure at a node on the loaded surface (the node with index 4,
+ i.e.,
+ the fifth node of the mesh),
+ with equal weights.
+\end_layout
+
+\begin_layout LyX-Code
+<Objective type="data-fit">
+\end_layout
+
+\begin_layout LyX-Code
+  <fnc type="parameter" weight="1">
+\end_layout
+
+\begin_layout LyX-Code
+    <param name="fem.element_data('sz',30)"/>
+\end_layout
+
+\begin_layout LyX-Code
+  </fnc>
+\end_layout
+
+\begin_layout LyX-Code
+  <data>
+\end_layout
+
+\begin_layout LyX-Code
+    <pt>0,0</pt>
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </data>
+\end_layout
+
+\begin_layout LyX-Code
+  <fnc type="parameter" weight="1">
+\end_layout
+
+\begin_layout LyX-Code
+    <param name="fem.mesh.node[4].p"/>
+\end_layout
+
+\begin_layout LyX-Code
+  </fnc>
+\end_layout
+
+\begin_layout LyX-Code
+  <data>
+\end_layout
+
+\begin_layout LyX-Code
+    <pt>0,0</pt>
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </data>
+\end_layout
+
+\begin_layout LyX-Code
+</Objective>
+\end_layout
+
+\begin_layout Standard
+When the data-fit objective contains several curves,
+ the optimization report (the .febr file) contains a separate table and chart for each curve,
+ with values reported in the units of that curve.
+ In the logfile,
+ the values printed at each iteration (when 
+\emph on
+print_level
+\emph default
+ is set to PRINT_VERBOSE) list the data points of all curves in sequence,
+ each scaled by 
+\begin_inset Formula $\sqrt{w_{k}}$
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Subsubsection
@@ -126967,6 +127164,21 @@ property.
 
 \begin_layout LyX-Code
 fem.mesh.node[0].position.x
+\end_layout
+
+\begin_layout Standard
+The nodal values of solution variables (degrees of freedom) can also be referenced this way,
+ using the name of the degree of freedom.
+ For example,
+ the following references the fluid pressure 
+\emph on
+p
+\emph default
+ of the fifth node of the mesh (the index in square brackets is zero-based).
+\end_layout
+
+\begin_layout LyX-Code
+fem.mesh.node[4].p
 \end_layout
 
 \begin_layout Standard
