@@ -27,7 +27,10 @@ SOFTWARE.*/
 #include "FEContactInterface.h"
 #include "FEContactSurface.h"
 #include <FECore/FENodeNodeList.h>
+#include <FECore/box.h>
+#include "ContactSearch.h"
 #include <set>
+#include <memory>
 
 class FEContactPotentialSurface : public FEContactSurface
 {
@@ -62,8 +65,6 @@ typedef FEContactPotentialSurface::Data FECPContactPoint;
 
 class FEContactPotential : public FEContactInterface
 {
-	class Grid;
-
 public:
 	FEContactPotential(FEModel* fem);
 	~FEContactPotential();
@@ -88,6 +89,8 @@ public:
 	// init
 	bool Init() override;
 
+	void Reset() override;
+
 	// serialization
 	void Serialize(DumpStream& ar) override;
 
@@ -108,12 +111,7 @@ protected:
 	double PotentialDerive(double r);
 	double PotentialDerive2(double r);
 
-	void BuildNeighborTable();
-
 	void UpdateSurface(FESurface& surface);
-
-	//! checks for edge-face intersections
-	bool CheckIntersections(Grid& grid);
 
 protected:
 	FEContactPotentialSurface	m_surf1;
@@ -133,10 +131,8 @@ protected:
 
 	double	m_c1, m_c2;
 
-	std::vector< std::set<FESurfaceElement*> >	m_activeElements;
-	std::vector< std::set<FESurfaceElement*> >	m_elemNeighbors;
-	FENodeNodeList m_NNL;
+	std::unique_ptr<ContactSearch> m_contactSearch;
+	std::vector<ContactSearch::ContactPair> m_contactPairs;
 
 	DECLARE_FECORE_CLASS();
 };
-

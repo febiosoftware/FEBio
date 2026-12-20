@@ -49,6 +49,7 @@ class matrix;
 enum TypeID
 {
 	TYPE_UNKNOWN,
+	TYPE_BOOL,
 	TYPE_INT,
 	TYPE_UINT,
 	TYPE_FLOAT,
@@ -79,36 +80,13 @@ typedef unsigned char uchar;
 class FECORE_API DumpStream
 {
 public: 
-	class DataBlock
+	class FECORE_API DataBlock
 	{
 	public:
-		DataBlock() { m_type = TypeID::TYPE_UNKNOWN; m_pd = nullptr; }
-        ~DataBlock() {
-            if (m_pd) {
-                switch (m_type) {
-                    case TypeID::TYPE_INT: delete (int*) m_pd; break;
-                    case TypeID::TYPE_UINT: delete (unsigned int*) m_pd; break;
-                    case TypeID::TYPE_FLOAT: delete (float*) m_pd; break;
-                    case TypeID::TYPE_DOUBLE: delete (double*) m_pd; break;
-                    case TypeID::TYPE_VEC2D: delete (vec2d*) m_pd; break;
-                    case TypeID::TYPE_VEC3D: delete (vec3d*) m_pd; break;
-                    case TypeID::TYPE_MAT2D: delete (mat2d*) m_pd; break;
-                    case TypeID::TYPE_MAT3D: delete (mat3d*) m_pd; break;
-                    case TypeID::TYPE_MAT3DD: delete (mat3dd*) m_pd; break;
-                    case TypeID::TYPE_MAT3DS: delete (mat3ds*) m_pd; break;
-                    case TypeID::TYPE_MAT3DA: delete (mat3da*) m_pd; break;
-                    case TypeID::TYPE_QUATD: delete (quatd*) m_pd; break;
-                    case TypeID::TYPE_TENS3DS: delete (tens3ds*) m_pd; break;
-                    case TypeID::TYPE_TENS3DRS: delete (tens3drs*) m_pd; break;
-                    case TypeID::TYPE_MATRIX: delete (matrix*) m_pd; break;
-                    case TypeID::TYPE_TENS4D: delete (tens4d*) m_pd; break;
-                    case TypeID::TYPE_TENS4DS: delete (tens4ds*) m_pd; break;
-                    case TypeID::TYPE_TENS4DMM: delete (tens4dmm*) m_pd; break;
-                    default: break;
-                }
-            }
-            m_pd = nullptr;
-        }
+		DataBlock();
+		~DataBlock();
+
+		void clear();
 
 		int dataType() const { return m_type; }
 
@@ -250,6 +228,7 @@ private:
 };
 
 template <typename T> class typeInfo {};
+template <> class typeInfo<bool>         { public: static uchar typeId() { return (uchar)TypeID::TYPE_BOOL;    }};
 template <> class typeInfo<int>          { public: static uchar typeId() { return (uchar)TypeID::TYPE_INT;     }};
 template <> class typeInfo<unsigned int> { public: static uchar typeId() { return (uchar)TypeID::TYPE_UINT;    }};
 template <> class typeInfo<float>        { public: static uchar typeId() { return (uchar)TypeID::TYPE_FLOAT;   }};

@@ -6,14 +6,17 @@ on:
       - opened
       - edited
       - synchronize
-      - closed
+      - reopened
 permissions:
   id-token: write # This is required for requesting the JWT
   contents: read  # This is required for actions/checkout
 jobs:
   call_workflow:
+    name: Windows Pull Request
+    if: ${{ !github.event.pull_request.head.repo.fork }}
     uses: febiosoftware/febio-workflows/.github/workflows/windows-reusable.yml@develop
     with:
+      checkout-ref: ${{ github.event.pull_request.head.sha }}
       runTests: true
       package-name: febio4
       package-sdk: true
