@@ -29,6 +29,8 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEOptimize.h"
 #include "FEOptimizeData.h"
+#include "FEDataFitObjective.h"
+#include "FEMultiDataFitObjective.h"
 #include "FECore/FECoreKernel.h"
 #include "FECore/log.h"
 #include "FECore/Timer.h"
@@ -127,18 +129,55 @@ void FEOptimize::BuildReport()
 	if (obj)
 	{
 		int n = obj->Measurements();
-		std::vector<double> x(n), y(n), d(n);
-		obj->EvaluateFunctions(y);
+		std::vector<double> x(n), y(n), d(n), e(n);
 		obj->GetXValues(x);
 		obj->GetMeasurements(d);
+		obj->EvaluateFunctions(y);
+		for (int i = 0; i < n; ++i) e[i] = y[i] - d[i];
+
+		std::string x_name = "x";
+		std::string y_name = "y";
+		std::string d_name = "data"; // "data" from options file
+		std::string e_name = "error";
+
+		const FEDataParameter* src = dynamic_cast<const FEDataParameter*>(obj->GetDataSource());
+		if (src)
+		{
+			x_name = src->GetOrdinateName();
+			y_name = src->GetParameterName();
+		}
+		FEReportTable& table = section.AddTable();
+		table.AddColumn(x_name, x);
+		table.AddColumn(y_name, y);
+		table.AddColumn(d_name, d);
+		table.AddColumn(e_name, e);
+
+		FEReportChart& chart = section.AddChart(FEReportChart::Line);
+		chart.AddDataSeries("fit")
+			.AddData(FEReportChart::X, table.id, x_name)
+			.AddData(FEReportChart::Y, table.id, y_name)
+			.AddData(FEReportChart::Y, table.id, d_name);
+		chart.SetCaption("Comparison of fitted values and measurements.");
+
+		section.AddTableView(table).SetCaption("Table of fitted values and measurements.");
+	}
+	FEMultiDataFitObjective* mobj = dynamic_cast<FEMultiDataFitObjective*>(&m_opt.GetObjective());
+	if (mobj)
+	{
+		int n = mobj->Measurements();
+		std::vector<double> x(n), y(n), d(n);
+		mobj->EvaluateFunctions(y);
+		mobj->GetXValues(x);
+		mobj->GetMeasurements(d);
 
 		// one table and chart per data set
 		int m = 0;
-		int nsets = obj->DataSets();
+		int nsets = mobj->DataSets();
 		for (int k = 0; k < nsets; ++k)
 		{
-			int nk = obj->Measurements(k);
-			double sw = sqrt(obj->GetWeight(k));
+			const FEMultiDataFitObjective::DataSet& ds = mobj->GetDataSet(k);
+			int nk = ds.lc.Points();
+			double sw = sqrt(ds.w);
 			std::vector<double> xk(nk), yk(nk), dk(nk), ek(nk);
 			for (int i = 0; i < nk; ++i, ++m)
 			{
@@ -154,7 +193,7 @@ void FEOptimize::BuildReport()
 			std::string d_name = "data"; // "data" from options file
 			std::string e_name = "error";
 
-			const FEDataParameter* src = dynamic_cast<const FEDataParameter*>(obj->GetDataSource(k));
+			const FEDataParameter* src = dynamic_cast<const FEDataParameter*>(ds.src);
 			if (src)
 			{
 				x_name = src->GetOrdinateName();

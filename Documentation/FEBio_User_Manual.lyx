@@ -116267,9 +116267,6 @@ is a vector with the (unknown) model parameters and the
 \end_inset
 
  are the user-defined data that approximates the ideal model.
- When a data-fit objective defines several data curves,
- this sum extends over the data points of all curves,
- weighted as described in the data-fit model section below.
 \end_layout
 
 \end_deeper
@@ -116883,9 +116880,6 @@ data-fit
  i.e.
  a function for extracting the model data,
  and the data curve.
- Several data curves,
- each with its own data source and an optional weight,
- can be fitted simultaneously (see "Fitting multiple data curves" below).
 \end_layout
 
 \begin_layout LyX-Code
@@ -117188,32 +117182,23 @@ This option will sum up nodal values and use that in the objective function.
 </fnc>
 \end_layout
 
-\begin_layout Standard
-
-\series bold
-Fitting multiple data curves
+\begin_layout Subsubsection
+The multi-data-fit model
 \end_layout
 
 \begin_layout Standard
-A data-fit objective may contain any number of data curves.
+The multi-data-fit model fits multiple data curves simultaneously.
+ Each dataset contains a data source, its measurements, and an optional weight.
+ The dataset element groups these values.
  Each 
 \emph on
 fnc
 \emph default
- element starts a new data curve,
- and the 
-\emph on
-data
-\emph default
- element that follows it contains the measurements of that curve.
+ element defines the data source. The data element contains the measurements for that dataset.
  Each curve can have its own number of data points and its own time (or ordinate) values.
  The optional 
 \emph on
 weight
-\emph default
- attribute of the 
-\emph on
-fnc
 \emph default
  element assigns a weight 
 \begin_inset Formula $w_{k}\ge0$
@@ -117299,63 +117284,87 @@ sz
 \end_layout
 
 \begin_layout LyX-Code
-<Objective type="data-fit">
+<Objective type="multi-data-fit">
 \end_layout
 
 \begin_layout LyX-Code
-  <fnc type="parameter" weight="1">
+  <dataset>
 \end_layout
 
 \begin_layout LyX-Code
-    <param name="fem.element_data('sz',30)"/>
+    <weight>1</weight>
 \end_layout
 
 \begin_layout LyX-Code
-  </fnc>
+    <fnc type="parameter">
 \end_layout
 
 \begin_layout LyX-Code
-  <data>
+      <param name="fem.element_data('sz',30)"/>
 \end_layout
 
 \begin_layout LyX-Code
-    <pt>0,0</pt>
+    </fnc>
 \end_layout
 
 \begin_layout LyX-Code
-    ...
+    <data>
 \end_layout
 
 \begin_layout LyX-Code
-  </data>
+      <pt>0,0</pt>
 \end_layout
 
 \begin_layout LyX-Code
-  <fnc type="parameter" weight="1">
+      ...
 \end_layout
 
 \begin_layout LyX-Code
-    <param name="fem.mesh.node[4].p"/>
+    </data>
 \end_layout
 
 \begin_layout LyX-Code
-  </fnc>
+  </dataset>
 \end_layout
 
 \begin_layout LyX-Code
-  <data>
+  <dataset>
 \end_layout
 
 \begin_layout LyX-Code
-    <pt>0,0</pt>
+    <weight>1</weight>
 \end_layout
 
 \begin_layout LyX-Code
-    ...
+    <fnc type="parameter">
 \end_layout
 
 \begin_layout LyX-Code
-  </data>
+      <param name="fem.mesh.node[4].p"/>
+\end_layout
+
+\begin_layout LyX-Code
+    </fnc>
+\end_layout
+
+\begin_layout LyX-Code
+    <data>
+\end_layout
+
+\begin_layout LyX-Code
+      <pt>0,0</pt>
+\end_layout
+
+\begin_layout LyX-Code
+      ...
+\end_layout
+
+\begin_layout LyX-Code
+    </data>
+\end_layout
+
+\begin_layout LyX-Code
+  </dataset>
 \end_layout
 
 \begin_layout LyX-Code
@@ -117363,7 +117372,7 @@ sz
 \end_layout
 
 \begin_layout Standard
-When the data-fit objective contains several curves,
+When the multi-data-fit objective contains several curves,
  the optimization report (the .febr file) contains a separate table and chart for each curve,
  with values reported in the units of that curve.
  In the logfile,
