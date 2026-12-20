@@ -41,6 +41,8 @@ SOFTWARE.*/
 
 class FECORE_API DumpFile : public DumpStream
 {
+	enum { VERSION = 1 };
+
 public:
 	// overloaded from DumpStream
 	size_t write(const void* pd, size_t size, size_t count) override;
@@ -71,6 +73,10 @@ public:
 	void Flush() { fflush(m_fp); }
 
 	size_t Size() { return m_size; }
+
+private:
+	bool WriteHeader();
+	bool ReadHeader();
 
 protected:
 	FILE*		m_fp;		//!< The actual file pointer
