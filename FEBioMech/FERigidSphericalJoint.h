@@ -78,6 +78,13 @@ public:
     //! current position
     vec3d Position() const;
 
+private:
+    //! rotation error between the current and the prescribed relative rotation
+    quatd RotationError(double alpha) const;
+
+    //! prescribed moment in the spatial frame at t_{n+alpha}
+    vec3d PrescribedMoment(double alpha) const;
+
 private: // lag. mult. methods
 	int InitEquations(int neq) override;
 	void BuildMatrixProfile(FEGlobalMatrix& M) override;
@@ -103,6 +110,7 @@ public: // parameters
     double  m_Mpx;          //! prescribed moment along x
     double  m_Mpy;          //! prescribed moment along y
     double  m_Mpz;          //! prescribed moment along z
+    bool    m_bbodyA;       //! prescribed rotation and moment are given in body A's frame (else global)
 	bool	m_bautopen;	//!< auto-penalty for gap and ang tolerance
 
 protected:

@@ -28417,6 +28417,44 @@ rotation_z
 \end_inset
 
 .
+ By default,
+ 
+\begin_inset Formula $\mathbf{e}^{a}_{j}$
+\end_inset
+
+ are the world coordinate axes,
+ which remain fixed in space even when body 
+\begin_inset Formula $a$
+\end_inset
+
+ rotates;
+ this is appropriate when body 
+\begin_inset Formula $a$
+\end_inset
+
+ does not rotate,
+ e.g.,
+ when it is the ground.
+ When the element 
+\shape italic
+body_a_frame
+\shape default
+ is set to 1,
+ 
+\begin_inset Formula $\mathbf{e}^{a}_{j}$
+\end_inset
+
+ rotate with body 
+\begin_inset Formula $a$
+\end_inset
+
+,
+ so that the prescribed rotation is relative to body 
+\begin_inset Formula $a$
+\end_inset
+
+,
+ which is frame-indifferent (objective).
  Either all or none of the rotation components must be prescribed,
  since all rotation components are needed to define a rotation tensor.
  The 
@@ -28458,7 +28496,22 @@ The
 \shape italic
 moment
 \shape default
- elements specify the components of the moment vector in world coordinates,
+ elements specify the components of the moment vector in world coordinates (or,
+ when 
+\shape italic
+body_a_frame
+\shape default
+ is set to 1,
+ in the basis of body 
+\begin_inset Formula $a$
+\end_inset
+
+,
+ so that the moment rotates with body 
+\begin_inset Formula $a$
+\end_inset
+
+),
  with optional associated load curves.
  The 
 \shape italic

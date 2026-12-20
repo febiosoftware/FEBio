@@ -47,6 +47,7 @@ BEGIN_FECORE_CLASS(FERigidSphericalJoint, FERigidConnector);
 	ADD_PARAMETER(m_Mpx    , "moment_x"   );
 	ADD_PARAMETER(m_Mpy    , "moment_y"   );
 	ADD_PARAMETER(m_Mpz    , "moment_z"   );
+	ADD_PARAMETER(m_bbodyA , "body_a_frame")->setLongName("Prescribe in body A frame");
 	ADD_PARAMETER(m_bautopen, "auto_penalty");
 END_FECORE_CLASS();
 
@@ -64,7 +65,32 @@ FERigidSphericalJoint::FERigidSphericalJoint(FEModel* pfem) : FERigidConnector(p
     m_qpx = m_qpy = m_qpz = 0;
     m_Mpx = m_Mpy = m_Mpz = 0;
     m_bq = false;
+    m_bbodyA = false;
 	m_bautopen = false;
+}
+
+//-----------------------------------------------------------------------------
+//! Rotation error r, whose minimal rotation vector is the spatial rotation gap.
+//! Global frame: the prescribed relative rotation A acts in the global frame,
+//!   Qb.Qa^T = A, so that r = Qb.Qa^T.A^T.
+//! Body A frame: A is the rotation of B relative to A, expressed in A's frame,
+//!   Qa^T.Qb = A, so that r = Qb.A^T.Qa^T. This form is frame-indifferent.
+quatd FERigidSphericalJoint::RotationError(double alpha) const
+{
+	quatd Qa = m_rbA->GetInterpolatedRotation(alpha);
+	quatd Qb = m_rbB->GetInterpolatedRotation(alpha);
+	quatd a(vec3d(m_qpx, m_qpy, m_qpz));
+	quatd r = m_bbodyA ? Qb * (Qa * a).Inverse() : Qb * Qa.Inverse() * a.Inverse();
+	r.MakeUnit();
+	return r;
+}
+
+//-----------------------------------------------------------------------------
+//! Prescribed moment, either fixed in the global frame or attached to body A
+vec3d FERigidSphericalJoint::PrescribedMoment(double alpha) const
+{
+	vec3d M0(m_Mpx, m_Mpy, m_Mpz);
+	return m_bbodyA ? MultiplierToSpatial(M0, alpha) : M0;
 }
 
 //-----------------------------------------------------------------------------
@@ -154,14 +180,10 @@ void FERigidSphericalJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 
 		if (m_bq) {
-			quatd q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
-			quatd a(vec3d(m_qpx, m_qpy, m_qpz));
-			quatd r = q * a.Inverse();
-			r.MakeUnit();
-			vec3d ksi = r.GetMinimalRotationVector();
+			vec3d ksi = RotationError(alpha).GetMinimalRotationVector();
 			m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 		}
-		else m_M = vec3d(m_Mpx, m_Mpy, m_Mpz);
+		else m_M = PrescribedMoment(alpha);
 
 		fa[0] = m_F.x;
 		fa[1] = m_F.y;
@@ -256,16 +278,13 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
 		mat3dd I(1);
 
-		quatd q, a, r;
+		quatd r, a(vec3d(m_qpx, m_qpy, m_qpz));
 		if (m_bq) {
-			q = RBb.GetInterpolatedRotation(alpha) * RBa.GetInterpolatedRotation(alpha).Inverse();
-			a = quatd(vec3d(m_qpx, m_qpy, m_qpz));
-			r = q * a.Inverse();
-			r.MakeUnit();
+			r = RotationError(alpha);
 			vec3d ksi = r.GetMinimalRotationVector();
 			m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 		}
-		else m_M = vec3d(m_Mpx, m_Mpy, m_Mpz);
+		else m_M = PrescribedMoment(alpha);
 
 		mat3d Wba(0, 0, 0, 0, 0, 0, 0, 0, 0), Wab(0, 0, 0, 0, 0, 0, 0, 0, 0);
 		if (m_bq) {
@@ -278,9 +297,10 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 			mat3d A = a.RotationMatrix();
 			mat3d R = r.RotationMatrix();
 			mat3dd I(1);
-			// xi is the rotation vector of R = Q.A^T, with A fixed in space,
-			// so that D[xi] = Gb.Dtheta_b - Q.Ga.Dtheta_a, where Q = R.A
-			Wba = R * A * (I * Qa.trace() - Qa) * (-0.5);
+			// Global frame: xi is the rotation vector of R = Q.A^T, with A fixed in space,
+			// so that D[xi] = Gb.Dtheta_b - Q.Ga.Dtheta_a, where Q = R.A.
+			// Body A frame: R = Qb.A^T.Qa^T, so that D[xi] = Gb.Dtheta_b - R.Ga.Dtheta_a.
+			Wba = (m_bbodyA ? R : R * A) * (I * Qa.trace() - Qa) * (-0.5);
 			Wab = (I * Qb.trace() - Qb) * (-0.5);
 		}
 
@@ -324,6 +344,9 @@ void FERigidSphericalJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 
 		// convected augmented Lagrangian multipliers
 		MultiplierStiffness(LS, m_L, m_U, za, zb, alpha);
+
+		// a prescribed moment attached to body A rotates with it, like the convected multiplier
+		if (!m_bq && m_bbodyA) MultiplierStiffness(LS, vec3d(0, 0, 0), vec3d(m_Mpx, m_Mpy, m_Mpz), za, zb, alpha);
 	}
 	else
 	{
@@ -394,7 +417,7 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
 	feLog("                  CURRENT        REQUIRED\n");
     double pctn = 0;
     double gap = c.norm();
-    double qap = ksi.norm();
+    double qap = 0;
     if (fabs(normF1) > 1e-10) pctn = fabs((normF1 - normF0)/normF1);
     if (m_atol) feLog("    force : %15le %15le\n", pctn, m_atol);
     else        feLog("    force : %15le        ***\n", pctn);
@@ -404,11 +427,8 @@ bool FERigidSphericalJoint::Augment(int naug, const FETimeInfo& tp)
     if (m_gtol && (gap >= m_gtol)) bconv = false;
 
     if (m_bq) {
-		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
-        quatd a(vec3d(m_qpx,m_qpy,m_qpz));
-        quatd r = q * a.Inverse();
-        r.MakeUnit();
-        vec3d ksi = r.GetMinimalRotationVector();
+        ksi = RotationError(alpha).GetMinimalRotationVector();
+        qap = ksi.norm();
         normM0 = MultiplierToSpatial(m_U, alpha).norm();
         
         // calculate trial multiplier
@@ -481,14 +501,10 @@ void FERigidSphericalJoint::Update()
     m_F = MultiplierToSpatial(m_L, alpha) + c*m_eps;
     
     if (m_bq) {
-		quatd q = RBb.GetInterpolatedRotation(alpha)*RBa.GetInterpolatedRotation(alpha).Inverse();
-        quatd a(vec3d(m_qpx,m_qpy,m_qpz));
-        quatd r = q * a.Inverse();
-        r.MakeUnit();
-        vec3d ksi = r.GetMinimalRotationVector();
+        vec3d ksi = RotationError(alpha).GetMinimalRotationVector();
         m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
     }
-    else m_M = vec3d(m_Mpx,m_Mpy,m_Mpz);
+    else m_M = PrescribedMoment(alpha);
     
 }
 
