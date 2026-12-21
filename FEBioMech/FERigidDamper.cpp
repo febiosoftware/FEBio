@@ -33,6 +33,7 @@ SOFTWARE.*/
 #include "FECore/FEAnalysis.h"
 #include "FECore/FEMaterial.h"
 #include <FECore/FELinearSystem.h>
+#include "FERigidDamping.h"
 
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FERigidDamper, FERigidConnector);
@@ -77,6 +78,10 @@ void FERigidDamper::Serialize(DumpStream& ar)
 
 //-----------------------------------------------------------------------------
 //! \todo Why is this class not using the FESolver for assembly?
+//! The damping force is F = c*rate, where rate is the corotational relative
+//! velocity of the two insertion points (see FERigidDamping.h). F acts at A and
+//! -F at B; the couple g x F on body A (g = x_B - x_A) makes the internal
+//! moment vanish and the dissipated power equal to -F.rate.
 void FERigidDamper::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 {
     vector<double> fa(6);
@@ -85,45 +90,28 @@ void FERigidDamper::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 	FERigidBody& RBa = *m_rbA;
 	FERigidBody& RBb = *m_rbB;
 
-	double alpha = tp.alphaf;
-    
-    // body A
-	vec3d zat = m_qa0; RBa.GetRotation().RotateVector(zat);
-    vec3d zap = m_qa0; RBa.m_qp.RotateVector(zap);
-    vec3d za = zat*alpha + zap*(1-alpha);
-    vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-    vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-    vec3d va = vat*alpha + vap*(1-alpha);
-    
-    // body b
-	vec3d zbt = m_qb0; RBb.GetRotation().RotateVector(zbt);
-    vec3d zbp = m_qb0; RBb.m_qp.RotateVector(zbp);
-    vec3d zb = zbt*alpha + zbp*(1-alpha);
-    vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-    vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-    vec3d vb = vbt*alpha + vbp*(1-alpha);
-    
-    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
-    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
-    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
-    // objective relative velocity: rate of rb+zb-ra-za relative to body A
-    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
+	FERigidDamping::Eval s = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, tp.alphaf, tp.beta, tp.gamma, tp.timeIncrement, false);
+	m_F = s.rate*m_c;
+
+	// moment on body a: lever arm of F about body a plus compensating couple g x F
+	vec3d Ma = (s.za ^ m_F) + (s.g ^ m_F);
+	vec3d Mb = -(s.zb ^ m_F);
     
     fa[0] = m_F.x;
     fa[1] = m_F.y;
     fa[2] = m_F.z;
     
-    fa[3] = za.y*m_F.z-za.z*m_F.y;
-    fa[4] = za.z*m_F.x-za.x*m_F.z;
-    fa[5] = za.x*m_F.y-za.y*m_F.x;
+    fa[3] = Ma.x;
+    fa[4] = Ma.y;
+    fa[5] = Ma.z;
     
     fb[0] = -m_F.x;
     fb[1] = -m_F.y;
     fb[2] = -m_F.z;
     
-    fb[3] = -zb.y*m_F.z+zb.z*m_F.y;
-    fb[4] = -zb.z*m_F.x+zb.x*m_F.z;
-    fb[5] = -zb.x*m_F.y+zb.y*m_F.x;
+    fb[3] = Mb.x;
+    fb[4] = Mb.y;
+    fb[5] = Mb.z;
     
     for (int i=0; i<6; ++i) if (RBa.m_LM[i] >= 0) R[RBa.m_LM[i]] += fa[i];
     for (int i=0; i<6; ++i) if (RBb.m_LM[i] >= 0) R[RBb.m_LM[i]] += fb[i];
@@ -136,14 +124,10 @@ void FERigidDamper::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 
 //-----------------------------------------------------------------------------
 //! \todo Why is this class not using the FESolver for assembly?
+//! Consistent tangent of LoadVector (K = -dR/du, dofs ordered u_a, theta_a, u_b, theta_b).
 void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
 {
 	double alpha = tp.alphaf;
-	double beta  = tp.beta;
-	double gamma = tp.gamma;
-    
-    // get time increment
-    double dt = tp.timeIncrement;
     
     vector<int> LM(12);
 	FEElementMatrix ke; ke.resize(12, 12);
@@ -152,144 +136,23 @@ void FERigidDamper::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp)
 	FERigidBody& RBa = *m_rbA;
 	FERigidBody& RBb = *m_rbB;
 
-    mat3dd I(1);
-    
-    // body A
-	vec3d zat = m_qa0; RBa.GetRotation().RotateVector(zat);
-    vec3d zap = m_qa0; RBa.m_qp.RotateVector(zap);
-    vec3d za = zat*alpha + zap*(1-alpha);
-    mat3d zahat; zahat.skew(za);
-    mat3d zathat; zathat.skew(zat);
-    vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-    vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-    vec3d va = vat*alpha + vap*(1-alpha);
-	quatd qai = RBa.GetRotation()*RBa.m_qp.Inverse(); qai.MakeUnit();
-    vec3d cai = qai.GetVector()*(2*tan(qai.GetAngle()/2));
-    mat3d Ta = I + skew(cai)/2 + dyad(cai)/4;
-    
-    // body b
-	vec3d zbt = m_qb0; RBb.GetRotation().RotateVector(zbt);
-    vec3d zbp = m_qb0; RBb.m_qp.RotateVector(zbp);
-    vec3d zb = zbt*alpha + zbp*(1-alpha);
-    mat3d zbhat; zbhat.skew(zb);
-    mat3d zbthat; zbthat.skew(zbt);
-    vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-    vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-    vec3d vb = vbt*alpha + vbp*(1-alpha);
-	quatd qbi = RBb.GetRotation()*RBb.m_qp.Inverse(); qbi.MakeUnit();
-    vec3d cbi = qbi.GetVector()*(2*tan(qbi.GetAngle()/2));
-    mat3d Tb = I + skew(cbi)/2 + dyad(cbi)/4;
-    
-    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
-    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
-    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
-    // objective relative velocity: rate of rb+zb-ra-za relative to body A
-    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
-    
-    mat3d A = mat3d(I*(gamma/beta/dt)) - skew(wa);
-    mat3d Ba = (zathat + skew(rb + zb - ra - za))*Ta.transpose()*(gamma/beta/dt) + (skew(RBa.m_wt) - skew(wa))*zathat;
-    mat3d Bb = zbthat*Tb.transpose()*(gamma/beta/dt) + (skew(RBb.m_wt) - skew(wa))*zbthat;
-    mat3da Fhat(m_F);
-    
-    mat3d K;
-    
-    // (1,1)
-    K = A*(alpha*m_c);
-    ke[0][0] = K[0][0]; ke[0][1] = K[0][1]; ke[0][2] = K[0][2];
-    ke[1][0] = K[1][0]; ke[1][1] = K[1][1]; ke[1][2] = K[1][2];
-    ke[2][0] = K[2][0]; ke[2][1] = K[2][1]; ke[2][2] = K[2][2];
-    
-    // (1,2)
-    K = Ba*(-alpha*m_c);
-    ke[0][3] = K[0][0]; ke[0][4] = K[0][1]; ke[0][5] = K[0][2];
-    ke[1][3] = K[1][0]; ke[1][4] = K[1][1]; ke[1][5] = K[1][2];
-    ke[2][3] = K[2][0]; ke[2][4] = K[2][1]; ke[2][5] = K[2][2];
-    
-    // (1,3)
-    K = A*(-alpha*m_c);
-    ke[0][6] = K[0][0]; ke[0][7] = K[0][1]; ke[0][8] = K[0][2];
-    ke[1][6] = K[1][0]; ke[1][7] = K[1][1]; ke[1][8] = K[1][2];
-    ke[2][6] = K[2][0]; ke[2][7] = K[2][1]; ke[2][8] = K[2][2];
-    
-    // (1,4)
-    K = Bb*(alpha*m_c);
-    ke[0][9] = K[0][0]; ke[0][10] = K[0][1]; ke[0][11] = K[0][2];
-    ke[1][9] = K[1][0]; ke[1][10] = K[1][1]; ke[1][11] = K[1][2];
-    ke[2][9] = K[2][0]; ke[2][10] = K[2][1]; ke[2][11] = K[2][2];
-    
-    // (2,1)
-    K = zahat*A*(alpha*m_c);
-    ke[3][0] = K[0][0]; ke[3][1] = K[0][1]; ke[3][2] = K[0][2];
-    ke[4][0] = K[1][0]; ke[4][1] = K[1][1]; ke[4][2] = K[1][2];
-    ke[5][0] = K[2][0]; ke[5][1] = K[2][1]; ke[5][2] = K[2][2];
-    
-    // (2,2)
-    K = (zahat*Ba)*(-alpha*m_c) - Fhat*zathat*alpha;
-    ke[3][3] = K[0][0]; ke[3][4] = K[0][1]; ke[3][5] = K[0][2];
-    ke[4][3] = K[1][0]; ke[4][4] = K[1][1]; ke[4][5] = K[1][2];
-    ke[5][3] = K[2][0]; ke[5][4] = K[2][1]; ke[5][5] = K[2][2];
-    
-    // (2,3)
-    K = zahat*A*(-alpha*m_c);
-    ke[3][6] = K[0][0]; ke[3][7] = K[0][1]; ke[3][8] = K[0][2];
-    ke[4][6] = K[1][0]; ke[4][7] = K[1][1]; ke[4][8] = K[1][2];
-    ke[5][6] = K[2][0]; ke[5][7] = K[2][1]; ke[5][8] = K[2][2];
-    
-    // (2,4)
-    K = (zahat*Bb)*(alpha*m_c);
-    ke[3][9] = K[0][0]; ke[3][10] = K[0][1]; ke[3][11] = K[0][2];
-    ke[4][9] = K[1][0]; ke[4][10] = K[1][1]; ke[4][11] = K[1][2];
-    ke[5][9] = K[2][0]; ke[5][10] = K[2][1]; ke[5][11] = K[2][2];
-    
-    
-    // (3,1)
-    K = A*(-alpha*m_c);
-    ke[6][0] = K[0][0]; ke[6][1] = K[0][1]; ke[6][2] = K[0][2];
-    ke[7][0] = K[1][0]; ke[7][1] = K[1][1]; ke[7][2] = K[1][2];
-    ke[8][0] = K[2][0]; ke[8][1] = K[2][1]; ke[8][2] = K[2][2];
-    
-    // (3,2)
-    K = Ba*(alpha*m_c);
-    ke[6][3] = K[0][0]; ke[6][4] = K[0][1]; ke[6][5] = K[0][2];
-    ke[7][3] = K[1][0]; ke[7][4] = K[1][1]; ke[7][5] = K[1][2];
-    ke[8][3] = K[2][0]; ke[8][4] = K[2][1]; ke[8][5] = K[2][2];
-    
-    // (3,3)
-    K = A*(alpha*m_c);
-    ke[6][6] = K[0][0]; ke[6][7] = K[0][1]; ke[6][8] = K[0][2];
-    ke[7][6] = K[1][0]; ke[7][7] = K[1][1]; ke[7][8] = K[1][2];
-    ke[8][6] = K[2][0]; ke[8][7] = K[2][1]; ke[8][8] = K[2][2];
-    
-    // (3,4)
-    K = Bb*(-alpha*m_c);
-    ke[6][9] = K[0][0]; ke[6][10] = K[0][1]; ke[6][11] = K[0][2];
-    ke[7][9] = K[1][0]; ke[7][10] = K[1][1]; ke[7][11] = K[1][2];
-    ke[8][9] = K[2][0]; ke[8][10] = K[2][1]; ke[8][11] = K[2][2];
-    
-    
-    // (4,1)
-    K = zbhat*A*(-alpha*m_c);
-    ke[9 ][0] = K[0][0]; ke[ 9][1] = K[0][1]; ke[ 9][2] = K[0][2];
-    ke[10][0] = K[1][0]; ke[10][1] = K[1][1]; ke[10][2] = K[1][2];
-    ke[11][0] = K[2][0]; ke[11][1] = K[2][1]; ke[11][2] = K[2][2];
-    
-    // (4,2)
-    K = (zbhat*Ba)*(alpha*m_c);
-    ke[9 ][3] = K[0][0]; ke[ 9][4] = K[0][1]; ke[ 9][5] = K[0][2];
-    ke[10][3] = K[1][0]; ke[10][4] = K[1][1]; ke[10][5] = K[1][2];
-    ke[11][3] = K[2][0]; ke[11][4] = K[2][1]; ke[11][5] = K[2][2];
-    
-    // (4,3)
-    K = zbhat*A*(alpha*m_c);
-    ke[9 ][6] = K[0][0]; ke[ 9][7] = K[0][1]; ke[ 9][8] = K[0][2];
-    ke[10][6] = K[1][0]; ke[10][7] = K[1][1]; ke[10][8] = K[1][2];
-    ke[11][6] = K[2][0]; ke[11][7] = K[2][1]; ke[11][8] = K[2][2];
-    
-    // (4,4)
-    K = (zbhat*Bb)*(-alpha*m_c) + Fhat*zbthat*alpha;
-    ke[9 ][9] = K[0][0]; ke[ 9][10] = K[0][1]; ke[ 9][11] = K[0][2];
-    ke[10][9] = K[1][0]; ke[10][10] = K[1][1]; ke[10][11] = K[1][2];
-    ke[11][9] = K[2][0]; ke[11][10] = K[2][1]; ke[11][11] = K[2][2];
+	FERigidDamping::Eval s = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, alpha, tp.beta, tp.gamma, tp.timeIncrement, true);
+	m_F = s.rate*m_c;
+
+	// derivative of the damping force
+	mat3d J[4];
+	for (int i=0; i<4; ++i) J[i] = s.dR[i]*m_c;
+
+	// force, couple and lever-arm terms that follow the force derivative
+	FERigidDamping::AddStiffness(ke, s, J, m_F);
+
+	// derivative of the lever arms z_a, z_b in the moments
+	mat3da Fhat(m_F);
+	ke.add(3, 3, (Fhat*s.zathat)*(-1.0));
+	ke.add(9, 9, (Fhat*s.zbthat));
+
+	// derivatives of blended quantities carry one factor alpha
+	ke *= alpha;
     
     for (int j=0; j<6; ++j)
     {
@@ -314,32 +177,14 @@ void FERigidDamper::Update()
 	FERigidBody& RBb = *m_rbB;
 
     const FETimeInfo& tp = GetTimeInfo();
-    double alpha = tp.alphaf;
 
-    // body A
-	vec3d zat = m_qa0; RBa.GetRotation().RotateVector(zat);
-    vec3d zap = m_qa0; RBa.m_qp.RotateVector(zap);
-    vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-    vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-    vec3d va = vat*alpha + vap*(1-alpha);
-    
-    // body b
-	vec3d zbt = m_qb0; RBb.GetRotation().RotateVector(zbt);
-    vec3d zbp = m_qb0; RBb.m_qp.RotateVector(zbp);
-    vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-    vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-    vec3d vb = vbt*alpha + vbp*(1-alpha);
-    
+    vec3d zat = m_qa0; RBa.GetRotation().RotateVector(zat);
+    vec3d zbt = m_qb0; RBb.GetRotation().RotateVector(zbt);
     m_at = RBa.m_rt + zat;
     m_bt = RBb.m_rt + zbt;
     
-    vec3d za = zat*alpha + zap*(1-alpha);
-    vec3d zb = zbt*alpha + zbp*(1-alpha);
-    vec3d ra = RBa.m_rt*alpha + RBa.m_rp*(1-alpha);
-    vec3d rb = RBb.m_rt*alpha + RBb.m_rp*(1-alpha);
-    vec3d wa = RBa.m_wt*alpha + RBa.m_wp*(1-alpha);
-    // objective relative velocity: rate of rb+zb-ra-za relative to body A
-    m_F = (vb - va - (wa ^ (rb + zb - ra - za)))*m_c;
+	FERigidDamping::Eval s = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, tp.alphaf, tp.beta, tp.gamma, tp.timeIncrement, false);
+    m_F = s.rate*m_c;
 }
 
 //-----------------------------------------------------------------------------

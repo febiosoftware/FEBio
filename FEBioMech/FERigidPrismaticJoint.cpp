@@ -28,6 +28,7 @@ SOFTWARE.*/
 #include "FERigidBody.h"
 #include "FECore/log.h"
 #include <FECore/FELinearSystem.h>
+#include "FERigidDamping.h"
 #include <FECore/ad.h>
 
 //-----------------------------------------------------------------------------
@@ -207,21 +208,16 @@ void FERigidPrismaticJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		vec3d ksi = vth;
 		m_M = MultiplierToSpatial(m_U, alpha) + ksi*m_ups;
 
-		// add damping
+		// add damping: corotational damper between the two insertion points acting
+		// perpendicular to the axis. The insertion points are separated by g = x_B - x_A, so
+		// the force pair (+Fd on A, -Fd on B) has net moment -g x Fd; the couple Mc = g x Fd
+		// on body A restores zero net moment.
+		vec3d Mc(0, 0, 0);
 		if (m_cps > 0) {
-			// body A
-			vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-			vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-			vec3d va = vat * alpha + vap * (1 - alpha);
-
-			// body b
-			vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-			vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-			vec3d vb = vbt * alpha + vbp * (1 - alpha);
-
-			// objective relative velocity: rate of rb+zb-ra-za relative to body A
-			vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
-			m_F += P * gd * m_cps;
+			FERigidDamping::Eval sd = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, alpha, tp.beta, tp.gamma, tp.timeIncrement, false);
+			vec3d Fd = P * sd.rate * m_cps;
+			m_F += Fd;
+			Mc = sd.g ^ Fd;
 		}
 		if (m_rps > 0) {
 			// body A
@@ -237,9 +233,9 @@ void FERigidPrismaticJoint::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		fa[1] = m_F.y;
 		fa[2] = m_F.z;
 
-		fa[3] = za.y * m_F.z - za.z * m_F.y + m_M.x;
-		fa[4] = za.z * m_F.x - za.x * m_F.z + m_M.y;
-		fa[5] = za.x * m_F.y - za.y * m_F.x + m_M.z;
+		fa[3] = za.y * m_F.z - za.z * m_F.y + m_M.x + Mc.x;
+		fa[4] = za.z * m_F.x - za.x * m_F.z + m_M.y + Mc.y;
+		fa[5] = za.x * m_F.y - za.y * m_F.x + m_M.z + Mc.z;
 
 		fb[0] = -m_F.x;
 		fb[1] = -m_F.y;
@@ -396,43 +392,41 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		mat3d K;
 
 		// add damping
-		mat3d A;
-		mat3d Ba, Bb, Ca, Cb;
-		A.zero(); Ba.zero(); Bb.zero(); Ca.zero(); Cb.zero();
+		mat3d Ca, Cb;
+		Ca.zero(); Cb.zero();
+		FERigidDamping::Eval sd;
+		mat3d J[4];
+		vec3d Fd(0, 0, 0);
+		for (int i = 0; i < 4; ++i) J[i].zero();
 		if ((m_cps > 0) || (m_rps > 0)) {
 			mat3dd I(1);
 
 			// body A
-			vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-			vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-			vec3d va = vat * alpha + vap * (1 - alpha);
 			quatd qai = RBa.GetRotation() * RBa.m_qp.Inverse(); qai.MakeUnit();
 			vec3d cai = qai.GetVector() * (2 * tan(qai.GetAngle() / 2));
 			mat3d Ta = I + skew(cai) / 2 + dyad(cai) / 4;
 			vec3d wa = RBa.m_wt * alpha + RBa.m_wp * (1 - alpha);
 
 			// body b
-			vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-			vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-			vec3d vb = vbt * alpha + vbp * (1 - alpha);
 			quatd qbi = RBb.GetRotation() * RBb.m_qp.Inverse(); qbi.MakeUnit();
 			vec3d cbi = qbi.GetVector() * (2 * tan(qbi.GetAngle() / 2));
 			mat3d Tb = I + skew(cbi) / 2 + dyad(cbi) / 4;
 			vec3d wb = RBb.m_wt * alpha + RBb.m_wp * (1 - alpha);
 
-			// objective relative velocity: rate of rb+zb-ra-za relative to body A
-			vec3d gd = vb - va - (wa ^ d);
-			m_F += P * gd * m_cps;
+			// corotational damper force (projected perpendicular to the axis) and its derivative
+			if (m_cps > 0) {
+				sd = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, alpha, beta, gamma, dt, true);
+				Fd = P * sd.rate * m_cps;
+				m_F += Fd;
+				for (int i = 0; i < 4; ++i) J[i] = (P * sd.dR[i]) * m_cps;
+				// D[P].rate (zero when P = I)
+				if (!m_bd) J[1] += (((ea[0] & sd.rate) + mat3dd(1) * (ea[0] * sd.rate)) * eathat[0]) * m_cps;
+			}
 
 			vec3d w = wb - wa;
 
 			m_M += w * m_rps;
 
-			A = P * (mat3d(I * (gamma / beta / dt)) - skew(wa));
-			Ba = P * ((zathat + skew(d)) * Ta.transpose() * (gamma / beta / dt) + (skew(RBa.m_wt) - skew(wa)) * zathat);
-			// D[P].gdot (zero when P = I)
-			if (!m_bd) Ba += ((ea[0] & gd) + mat3dd(1) * (ea[0] * gd)) * eathat[0];
-			Bb = P * (zbthat * Tb.transpose() * (gamma / beta / dt) + (skew(RBb.m_wt) - skew(wa)) * zbthat);
 			Ca = Ta.transpose() * (gamma / beta / dt);
 			Cb = Tb.transpose() * (gamma / beta / dt);
 		}
@@ -443,28 +437,31 @@ void FERigidPrismaticJoint::StiffnessMatrix(FELinearSystem& LS, const FETimeInfo
 		ke.zero();
 
 		// row 1
-		ke.set(0, 0, P * (m_eps)+A * (m_cps));
-		ke.set(0, 3, (P * zathat + Q) * (-m_eps) + eathat[0]*m_Fp + Ba*(-m_cps));
-		ke.set(0, 6, P * (-m_eps) + A * (-m_cps));
-		ke.set(0, 9, P * zbthat * (m_eps)+Bb * (m_cps));
+		ke.set(0, 0, P * (m_eps));
+		ke.set(0, 3, (P * zathat + Q) * (-m_eps) + eathat[0]*m_Fp);
+		ke.set(0, 6, P * (-m_eps));
+		ke.set(0, 9, P * zbthat * (m_eps));
 
 		// row 2
-		ke.set(3, 0, zahat*P*m_eps + zahat*A*m_cps);
-		ke.set(3, 3, zahat*(P * zathat + Q) * (-m_eps) - Fhat * zathat - Wba * m_ups - (zahat * Ba) * m_cps + Ca * m_rps + zahat * eathat[0] * m_Fp);
-		ke.set(3, 6, zahat*P * (-m_eps) + zahat * A * (-m_cps));
-		ke.set(3, 9, zahat*P * zbthat * m_eps + Wab * m_ups + zahat * Bb * m_cps - Cb * m_rps);
+		ke.set(3, 0, zahat*P*m_eps);
+		ke.set(3, 3, zahat*(P * zathat + Q) * (-m_eps) - Fhat * zathat - Wba * m_ups + Ca * m_rps + zahat * eathat[0] * m_Fp);
+		ke.set(3, 6, zahat*P * (-m_eps));
+		ke.set(3, 9, zahat*P * zbthat * m_eps + Wab * m_ups - Cb * m_rps);
 
 		// row 3
-		ke.set(6, 0, P * (-m_eps) + A * (-m_cps));
-		ke.set(6, 3, (P * zathat + Q)*m_eps - eathat[0]*m_Fp + Ba*m_cps);
-		ke.set(6, 6, P*m_eps + A*m_cps);
-		ke.set(6, 9, P*zbthat*(-m_eps) - Bb*m_cps);
+		ke.set(6, 0, P * (-m_eps));
+		ke.set(6, 3, (P * zathat + Q)*m_eps - eathat[0]*m_Fp);
+		ke.set(6, 6, P*m_eps);
+		ke.set(6, 9, P*zbthat*(-m_eps));
 
 		// row 4
-		ke.set(9, 0, zbhat*P*(-m_eps) - zbhat*A*m_cps);
-		ke.set(9, 3, zbhat * (P * zathat + Q) * m_eps + Wba * m_ups + (zbhat * Ba) * m_cps - Ca * m_rps - zbhat * eathat[0] * m_Fp);
-		ke.set(9, 6, zbhat * P * (m_eps)+zbhat * A * (m_cps));
-		ke.set(9, 9, zbhat * P * zbthat * (-m_eps) + Fhat * zbthat - Wab * m_ups - (zbhat * Bb) * m_cps + Cb * m_rps);
+		ke.set(9, 0, zbhat*P*(-m_eps));
+		ke.set(9, 3, zbhat * (P * zathat + Q) * m_eps + Wba * m_ups - Ca * m_rps - zbhat * eathat[0] * m_Fp);
+		ke.set(9, 6, zbhat * P * (m_eps));
+		ke.set(9, 9, zbhat * P * zbthat * (-m_eps) + Fhat * zbthat - Wab * m_ups + Cb * m_rps);
+
+		// linear damper: force, balancing couple g x Fd and lever-arm terms
+		if (m_cps > 0) FERigidDamping::AddStiffness(ke, sd, J, Fd);
 
 		ke *= alpha;
 
@@ -782,19 +779,8 @@ void FERigidPrismaticJoint::Update()
     
     // add damping
     if (m_cps > 0) {
-        // body A
-        vec3d vat = RBa.m_vt + (RBa.m_wt ^ zat);
-        vec3d vap = RBa.m_vp + (RBa.m_wp ^ zap);
-        vec3d va = vat*alpha + vap*(1-alpha);
-        
-        // body b
-        vec3d vbt = RBb.m_vt + (RBb.m_wt ^ zbt);
-        vec3d vbp = RBb.m_vp + (RBb.m_wp ^ zbp);
-        vec3d vb = vbt*alpha + vbp*(1-alpha);
-        
-        // objective relative velocity: rate of rb+zb-ra-za relative to body A
-        vec3d gd = vb - va - ((RBa.m_wt*alpha + RBa.m_wp*(1 - alpha)) ^ (rb + zb - ra - za));
-        m_F += P*gd*m_cps;
+        FERigidDamping::Eval sd = FERigidDamping::Evaluate(RBa, RBb, m_qa0, m_qb0, alpha, tp.beta, tp.gamma, tp.timeIncrement, false);
+        m_F += P*sd.rate*m_cps;
     }
     if (m_rps > 0) {
         // body A
