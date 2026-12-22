@@ -31,7 +31,7 @@ SOFTWARE.*/
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FETrussMaterial, FEMaterial)
-	ADD_PARAMETER(m_rho, FE_RANGE_GREATER(0.0), "density");
+	ADD_PARAMETER(m_rho, FE_RANGE_GREATER(0.0), "density")->setUnits(UNIT_DENSITY);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

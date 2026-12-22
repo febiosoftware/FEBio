@@ -79,7 +79,7 @@ void FEMembraneMaterialPoint::strain(double e[3])
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEElasticMembrane, FEMembraneMaterial)
-	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E");
+	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_v, FE_RANGE_OPEN(-1.0, 0.5), "v");
 END_FECORE_CLASS();
 

@@ -43,7 +43,7 @@ using sphere = SpherePointsGenerator;
 //=============================================================================
 BEGIN_FECORE_CLASS(FEFiberODF, FECoreClass)
 	ADD_PARAMETER(m_shpHar, "shp_harmonics");
-	ADD_PARAMETER(m_pos, "position");
+	ADD_PARAMETER(m_pos, "position")->setUnits(UNIT_LENGTH);
 END_FECORE_CLASS();
 
 //=============================================================================

@@ -30,12 +30,12 @@ SOFTWARE.*/
 
 BEGIN_FECORE_CLASS(FEUncoupledActiveFiberContraction, FEActiveContractionMaterial);
 	ADD_PARAMETER(m_ascl, "ascl");
-	ADD_PARAMETER(m_Tmax, "Tmax");
-	ADD_PARAMETER(m_ca0, "ca0");
-	ADD_PARAMETER(m_camax, "camax");
-	ADD_PARAMETER(m_beta, "beta");
-	ADD_PARAMETER(m_l0, "l0");
-	ADD_PARAMETER(m_refl, "refl");
+	ADD_PARAMETER(m_Tmax, "Tmax")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_ca0, "ca0")->setUnits(UNIT_CONCENTRATION);
+	ADD_PARAMETER(m_camax, "camax")->setUnits(UNIT_CONCENTRATION);
+	ADD_PARAMETER(m_beta, "beta")->setUnits(UNIT_RECIPROCAL_LENGTH);
+	ADD_PARAMETER(m_l0, "l0")->setUnits(UNIT_LENGTH);
+	ADD_PARAMETER(m_refl, "refl")->setUnits(UNIT_LENGTH);
 END_FECORE_CLASS();
 
 FEUncoupledActiveFiberContraction::FEUncoupledActiveFiberContraction(FEModel* pfem) : FEActiveContractionMaterial(pfem)

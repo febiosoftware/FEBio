@@ -32,10 +32,10 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEVonMisesPlasticity, FESolidMaterial)
-	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E");
+	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_v, FE_RANGE_OPEN(-1.0, 0.5), "v");
-	ADD_PARAMETER(m_Y, FE_RANGE_GREATER(0.0), "Y");
-	ADD_PARAMETER(m_H, FE_RANGE_GREATER_OR_EQUAL(0.0), "H");
+	ADD_PARAMETER(m_Y, FE_RANGE_GREATER(0.0), "Y")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_H, FE_RANGE_GREATER_OR_EQUAL(0.0), "H")->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
 

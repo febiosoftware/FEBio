@@ -83,15 +83,15 @@ void FEForceVelocityMaterialPoint::Serialize(DumpStream& ar)
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FEForceVelocityContraction, FEActiveContractionMaterial);
     ADD_PARAMETER(m_ascl , "ascl");
-    ADD_PARAMETER(m_Tmax , "Tmax");
-    ADD_PARAMETER(m_ca0  , "ca0");
-    ADD_PARAMETER(m_camax, "camax");
-    ADD_PARAMETER(m_beta , "beta");
-    ADD_PARAMETER(m_l0   , "l0");
-    ADD_PARAMETER(m_refl , "refl");
-    ADD_PARAMETER(m_alpha[0] , "alpha1");
-    ADD_PARAMETER(m_alpha[1] , "alpha2");
-    ADD_PARAMETER(m_alpha[2] , "alpha3");
+    ADD_PARAMETER(m_Tmax , "Tmax")->setUnits(UNIT_PRESSURE);
+    ADD_PARAMETER(m_ca0  , "ca0")->setUnits(UNIT_CONCENTRATION);
+    ADD_PARAMETER(m_camax, "camax")->setUnits(UNIT_CONCENTRATION);
+    ADD_PARAMETER(m_beta , "beta")->setUnits(UNIT_RECIPROCAL_LENGTH);
+    ADD_PARAMETER(m_l0   , "l0")->setUnits(UNIT_LENGTH);
+    ADD_PARAMETER(m_refl , "refl")->setUnits(UNIT_LENGTH);
+    ADD_PARAMETER(m_alpha[0] , "alpha1")->setUnits(UNIT_TIME);
+    ADD_PARAMETER(m_alpha[1] , "alpha2")->setUnits(UNIT_TIME);
+    ADD_PARAMETER(m_alpha[2] , "alpha3")->setUnits(UNIT_TIME);
     ADD_PARAMETER(m_A[0] , "A1");
     ADD_PARAMETER(m_A[1] , "A2");
     ADD_PARAMETER(m_A[2] , "A3");

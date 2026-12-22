@@ -33,7 +33,7 @@
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEUncoupledFiberKiousis, FEElasticFiberMaterialUC)
-    ADD_PARAMETER(m_d1, "d1");
+    ADD_PARAMETER(m_d1, "d1")->setUnits(UNIT_PRESSURE);
     ADD_PARAMETER(m_d2, "d2");
     ADD_PARAMETER(m_n , "n" );
 END_FECORE_CLASS();

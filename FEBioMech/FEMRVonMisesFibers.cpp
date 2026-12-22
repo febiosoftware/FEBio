@@ -32,16 +32,16 @@ SOFTWARE.*/
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEMRVonMisesFibers, FEUncoupledMaterial)
-	ADD_PARAMETER(c1, "c1");
-	ADD_PARAMETER(c2, "c2");
-	ADD_PARAMETER(m_fib.m_c3, "c3");
+	ADD_PARAMETER(c1, "c1")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(c2, "c2")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_fib.m_c3, "c3")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_fib.m_c4, "c4");
-	ADD_PARAMETER(m_fib.m_c5, "c5");
+	ADD_PARAMETER(m_fib.m_c5, "c5")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_fib.m_lam1, "lam_max");
 	// Fiber Concentration Factor
 	ADD_PARAMETER(kf, "kf");
 	// Preferred fiber orientation IN RADIANS
-	ADD_PARAMETER(tp, "tp");
+	ADD_PARAMETER(tp, "tp")->setUnits(UNIT_RADIAN);
 	// Number of Gauss Integration Points 
 	ADD_PARAMETER(gipt, "gipt");
 	// Choice of von Mises distribution; 1: semi-circular von Mises distribution; = 2: constrained von Mises distribution

@@ -29,7 +29,7 @@ SOFTWARE.*/
 // define the material parameters
 BEGIN_FECORE_CLASS(FEHGOCoronary, FEUncoupledMaterial)
 	ADD_PARAMETER(m_rho, "rho");
-	ADD_PARAMETER(m_k1 , "k1");
+	ADD_PARAMETER(m_k1 , "k1")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_k2 , "k2");
 
 	ADD_PROPERTY(m_fiber, "fiber");

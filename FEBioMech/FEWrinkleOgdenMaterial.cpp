@@ -33,7 +33,7 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEWrinkleOgdenMaterial, FEMembraneMaterial)
-	ADD_PARAMETER(m_u, FE_RANGE_GREATER(0.0), "mu");
+	ADD_PARAMETER(m_u, FE_RANGE_GREATER(0.0), "mu")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_a, FE_RANGE_GREATER_OR_EQUAL(2.0), "alpha");
 	ADD_PARAMETER(m_bwrinkle, "wrinkle");
 	ADD_PARAMETER(m_l0, 2, "prestretch");

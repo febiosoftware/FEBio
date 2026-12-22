@@ -235,7 +235,7 @@ BEGIN_FECORE_CLASS(FEPlasticFlowCurveMath, FEPlasticFlowCurve)
     ADD_PARAMETER(m_n      , FE_RANGE_GREATER(0)           , "nf"  );
     ADD_PARAMETER(m_emin   , FE_RANGE_GREATER(0)           , "e0"  );
     ADD_PARAMETER(m_emax   , FE_RANGE_GREATER(0)           , "emax");
-    ADD_PARAMETER(m_Ymath, "plastic_response")->setLongName("plastic flow curve");
+    ADD_PARAMETER(m_Ymath, "plastic_response")->setLongName("plastic flow curve")->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

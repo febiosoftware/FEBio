@@ -46,10 +46,10 @@ static const double f_a[] = { 3.0, 9.0 / 5.0, 297.0 / 175.0, 1539.0 / 875.0, 126
 static const int NUM_FA = sizeof(f_a) / sizeof(f_a[0]);
 
 BEGIN_FECORE_CLASS(FEABUnconstrained, FEElasticMaterial);
-	ADD_PARAMETER(m_ksi, FE_RANGE_GREATER(0.0), "ksi");
+	ADD_PARAMETER(m_ksi, FE_RANGE_GREATER(0.0), "ksi")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_N, FE_RANGE_GREATER(0.0), "N");
 	ADD_PARAMETER(m_term, FE_RANGE_CLOSED(3,30), "n_term");
-	ADD_PARAMETER(m_kappa, FE_RANGE_GREATER(0.0), "kappa");
+	ADD_PARAMETER(m_kappa, FE_RANGE_GREATER(0.0), "kappa")->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

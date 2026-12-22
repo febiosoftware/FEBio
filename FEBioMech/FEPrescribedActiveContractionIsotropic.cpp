@@ -32,7 +32,7 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPrescribedActiveContractionIsotropic, FEElasticMaterial)
-	ADD_PARAMETER(m_T0 , "T0"   );
+	ADD_PARAMETER(m_T0 , "T0"   )->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

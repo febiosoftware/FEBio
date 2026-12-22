@@ -30,16 +30,16 @@ SOFTWARE.*/
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPolynomialHyperElastic, FEElasticMaterial)
 //	ADD_PARAMETER(m_c[0][0], "c00");  // should always be zero
-	ADD_PARAMETER(m_c[0][1], "c01");
-	ADD_PARAMETER(m_c[0][2], "c02");
-	ADD_PARAMETER(m_c[1][0], "c10");
-	ADD_PARAMETER(m_c[1][1], "c11");
-	ADD_PARAMETER(m_c[1][2], "c12");
-	ADD_PARAMETER(m_c[2][0], "c20");
-	ADD_PARAMETER(m_c[2][1], "c21");
-	ADD_PARAMETER(m_c[2][2], "c22");
-	ADD_PARAMETER(m_D1, "D1");
-	ADD_PARAMETER(m_D2, "D2");
+	ADD_PARAMETER(m_c[0][1], "c01")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[0][2], "c02")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[1][0], "c10")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[1][1], "c11")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[1][2], "c12")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[2][0], "c20")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[2][1], "c21")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_c[2][2], "c22")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_D1, "D1")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_D2, "D2")->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

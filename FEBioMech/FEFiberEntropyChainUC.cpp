@@ -39,7 +39,7 @@ SOFTWARE.*/
 // define the material parameters
 BEGIN_FECORE_CLASS(FEFiberEntropyChainUC, FEFiberMaterialUncoupled)
 	ADD_PARAMETER(m_N, FE_RANGE_GREATER_OR_EQUAL(0.0), "N");
-	ADD_PARAMETER(mm_ksi, FE_RANGE_GREATER_OR_EQUAL(0.0), "ksi");
+	ADD_PARAMETER(mm_ksi, FE_RANGE_GREATER_OR_EQUAL(0.0), "ksi")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_term, FE_RANGE_CLOSED(3, 30), "n_term");
 END_FECORE_CLASS();
 
@@ -272,7 +272,7 @@ double FEFiberEntropyChainUC::DevFiberStrainEnergyDensity(FEMaterialPoint& mp, c
 // define the material parameters
 BEGIN_FECORE_CLASS(FEUncoupledFiberEntropyChainUC, FEElasticFiberMaterialUC)
     ADD_PARAMETER(m_fib.m_N, FE_RANGE_GREATER_OR_EQUAL(0.0), "N");
-    ADD_PARAMETER(m_fib.mm_ksi, FE_RANGE_GREATER_OR_EQUAL(0.0), "ksi");
+    ADD_PARAMETER(m_fib.mm_ksi, FE_RANGE_GREATER_OR_EQUAL(0.0), "ksi")->setUnits(UNIT_PRESSURE);
     ADD_PARAMETER(m_fib.m_term, FE_RANGE_CLOSED(3, 30), "n_term");
 END_FECORE_CLASS();
 

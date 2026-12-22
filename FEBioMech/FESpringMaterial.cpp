@@ -84,7 +84,7 @@ double FESpringMaterial::StrainEnergy(FEDiscreteMaterialPoint& mp)
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FELinearSpring, FESpringMaterial)
-	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E");
+	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E")->setUnits(UNIT_STIFFNESS);
 END_FECORE_CLASS();
 
 FELinearSpring::FELinearSpring(FEModel* pfem) : FESpringMaterial(pfem) 
@@ -113,8 +113,8 @@ double FELinearSpring::strainEnergy(double dl)
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FETensionOnlyLinearSpring, FESpringMaterial)
-	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E");
-	ADD_PARAMETER(m_slack_length, FE_RANGE_GREATER_OR_EQUAL(0.0), "slack_length");
+	ADD_PARAMETER(m_E, FE_RANGE_GREATER(0.0), "E")->setUnits(UNIT_STIFFNESS);
+	ADD_PARAMETER(m_slack_length, FE_RANGE_GREATER_OR_EQUAL(0.0), "slack_length")->setUnits(UNIT_LENGTH);
 END_FECORE_CLASS();
 
 double FETensionOnlyLinearSpring::force(double dl)
@@ -141,9 +141,9 @@ double FETensionOnlyLinearSpring::strainEnergy(double dl)
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEExperimentalSpring, FESpringMaterial)
-	ADD_PARAMETER(m_E , "E");
-	ADD_PARAMETER(m_sM, "sM");
-	ADD_PARAMETER(m_sm, "sm");
+	ADD_PARAMETER(m_E , "E")->setUnits(UNIT_STIFFNESS);
+	ADD_PARAMETER(m_sM, "sM")->setUnits(UNIT_FORCE);
+	ADD_PARAMETER(m_sm, "sm")->setUnits(UNIT_FORCE);
 END_FECORE_CLASS();
 
 FEExperimentalSpring::FEExperimentalSpring(FEModel* pfem) : FESpringMaterial(pfem)
