@@ -93,6 +93,10 @@ public:
 	template <class T> T* ExtractData();
 	template <class T> const T* ExtractData() const;
 
+	//! Collect all data of type T, including all those in the components (e.g., constituents of a mixture).
+	//! ExtractData only returns the first match.
+	template <class T> void ExtractAllData(std::vector<T*>& data);
+
 protected:
 	FEMaterialPointData*	m_pNext;    //!< next data in the list
 	FEMaterialPointData*	m_pPrev;    //!< previous data in the list
@@ -140,6 +144,10 @@ public:
 	//! Extract data (\todo Is it safe for a plugin to use this function?)
 	template <class T> T* ExtractData();
 	template <class T> const T* ExtractData() const;
+
+	//! Collect all data of type T, including all those in the components (e.g., constituents of a mixture).
+	//! ExtractData only returns the first match.
+	template <class T> void ExtractAllData(std::vector<T*>& data) { if (m_data) m_data->ExtractAllData(data); }
 
 public:
 	vec3d		m_r0;		//!< material point position
@@ -201,6 +209,27 @@ template <class T> inline T* FEMaterialPointData::ExtractData()
 
 	// Everything has failed. Material point data can not be found
 	return 0;
+}
+
+//-----------------------------------------------------------------------------
+template <class T> inline void FEMaterialPointData::ExtractAllData(std::vector<T*>& data)
+{
+	// start at the beginning of the list
+	FEMaterialPointData* pt = this;
+	while (pt->m_pPrev) pt = pt->m_pPrev;
+
+	// check all data in the list, and all components of each
+	for (; pt; pt = pt->m_pNext)
+	{
+		T* p = dynamic_cast<T*>(pt);
+		if (p) data.push_back(p);
+
+		for (int i = 0; i < pt->Components(); ++i)
+		{
+			FEMaterialPoint* mpi = pt->GetPointData(i);
+			if (mpi) mpi->ExtractAllData(data);
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------

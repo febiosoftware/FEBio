@@ -86,6 +86,8 @@ class FEPlasticFlowCurvePaper : public FEPlasticFlowCurve
 public:
     FEPlasticFlowCurvePaper(FEModel* pfem);
     
+    bool Init() override;
+    
     bool InitFlowCurve(FEMaterialPoint& mp) override;
     
 public:

@@ -94,6 +94,19 @@ FEPlasticFlowCurvePaper::FEPlasticFlowCurvePaper(FEModel* pfem) : FEPlasticFlowC
 }
 
 //-----------------------------------------------------------------------------
+//! Validation.
+bool FEPlasticFlowCurvePaper::Init()
+{
+    // A zero initial yield measure leaves the first bond family without an elastic range, so
+    // it can never be assigned a yielded mass fraction nor converge to a zero yield measure.
+    if (m_Ymin.isConst() && (m_Ymin.constValue() <= 0)) {
+        feLogError("Y0 must be positive");
+        return false;
+    }
+    return FEPlasticFlowCurve::Init();
+}
+
+//-----------------------------------------------------------------------------
 //! Initialization.
 bool FEPlasticFlowCurvePaper::InitFlowCurve(FEMaterialPoint& mp)
 {

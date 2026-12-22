@@ -36,12 +36,29 @@ class FEReactivePlasticityMaterialPoint : public FEReactiveMaterialPoint
 {
 public:
     //! constructor
-    FEReactivePlasticityMaterialPoint(FEMaterialPointData*pt, FEElasticMaterial* pmat) : FEReactiveMaterialPoint(pt) { m_pMat = pmat; }
+    FEReactivePlasticityMaterialPoint(FEMaterialPointData*pt, FEElasticMaterial* pmat) : FEReactiveMaterialPoint(pt) { m_pMat = pmat; m_Rhat = 0; m_Fp = mat3dd(1); }
 
 	FEMaterialPointData* Copy() override;
     
-    //! Initialize material point data
+    //! Initialize material point data (also used when the model is reset). The flow curve
+    //! thresholds and weights are rebuilt from the current parameters at the next evaluation.
     void Init() override;
+    
+    //! Initialize the plastic state after the flow curve has been built. In contrast to Init,
+    //! the kinematics of the elastic point (F, J, L, v, a, ...) are preserved, since this is
+    //! called during a constitutive evaluation.
+    void InitPlasticity();
+    
+    //! Trial (non-history) state, which is overwritten by every constitutive evaluation
+    struct TrialState {
+        vector<mat3d>   Fvsi;
+        vector<double>  Kv;
+        vector<double>  w;
+        vector<double>  gp;
+        double          Rhat;
+    };
+    TrialState SaveTrialState() const;
+    void RestoreTrialState(const TrialState& s);
     
     //! Update material point data
     void Update(const FETimeInfo& timeInfo) override;
@@ -53,6 +70,10 @@ public:
     double YieldedBonds() const override;
     double IntactBonds() const override { return 1 - YieldedBonds(); }
 
+    
+private:
+    //! assign the plastic state variables (requires an initialized flow curve)
+    void InitState();
     
 public:
     vector<mat3d>           m_Fusi;     //!< inverse of plastic deformation gradient at previous yield

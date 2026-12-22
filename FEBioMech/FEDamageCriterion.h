@@ -44,6 +44,12 @@ public:
     //! criterion tangent with respect to stress
     virtual mat3ds CriterionStressTangent(FEMaterialPoint& pt) { return mat3ds(0); }
 
+    //! Does this criterion provide a nonzero stress tangent (see CriterionStressTangent)?
+    //! Criteria that do not override CriterionStressTangent must return false. Criteria
+    //! that return false cannot define a flow direction and therefore cannot be used as
+    //! a yield criterion in reactive plasticity.
+    virtual bool HasStressTangent() const { return true; }
+
     FECORE_BASE_CLASS(FEDamageCriterion);
 };
 
@@ -57,6 +63,8 @@ public:
     
 	//! damage
 	double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -69,6 +77,8 @@ public:
     
 	//! damage
 	double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -81,6 +91,8 @@ public:
     
     //! damage
     double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -158,6 +170,8 @@ public:
     
 	//! damage
 	double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -170,6 +184,8 @@ public:
     
     //! damage
     double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -182,6 +198,8 @@ public:
     
     //! damage
     double DamageCriterion(FEMaterialPoint& pt);
+    //! this criterion is not a function of stress, so it has no stress tangent
+    bool HasStressTangent() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------

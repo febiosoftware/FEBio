@@ -71,6 +71,15 @@ FEReactivePlasticity::FEReactivePlasticity(FEModel* pfem) : FEElasticMaterial(pf
 //! Initialization.
 bool FEReactivePlasticity::Init()
 {
+    // missing required properties are reported by the base class
+    if (!m_pBase || !m_pCrit || !m_pFlow) return FEElasticMaterial::Init();
+
+    if (m_pCrit->HasStressTangent() == false) {
+        feLogError("The yield criterion of a reactive plasticity material must define a derivative with respect to stress to provide a flow direction. "
+                   "Strain- and energy-based criteria (e.g., Simo, SED, SSE, MNLS, OSS, ONS) are not supported.");
+        return false;
+    }
+
     if (m_pFlow->Init() == false) return false;
     if (m_mandel && (m_formulation != 1)) {
         feLogError("mandel_normal requires formulation = symmetric");
@@ -92,8 +101,11 @@ void FEReactivePlasticity::Serialize(DumpStream& ar)
 //! Create material point data for this material
 FEMaterialPointData* FEReactivePlasticity::CreateMaterialPointData()
 {
-    FEMaterialPointData* ep = m_pBase->CreateMaterialPointData();
-    FEMaterialPointData* fp = m_pFlow->CreateMaterialPointData();
+    // the required properties are validated during initialization, which may happen after
+    // material points are allocated (e.g., while reading the mesh domains), so fall back to
+    // generic point data when a property is missing, to allow a diagnostic instead of a crash
+    FEMaterialPointData* ep = (m_pBase ? m_pBase->CreateMaterialPointData() : new FEElasticMaterialPoint);
+    FEMaterialPointData* fp = (m_pFlow ? m_pFlow->CreateMaterialPointData() : new FEPlasticFlowCurveMaterialPoint(new FEMaterialPointData()));
     fp->SetNext(ep);
     return new FEReactivePlasticityMaterialPoint(fp, this);
 }
@@ -105,7 +117,7 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurve(pt)) {
         FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.Init();
+        pp.InitPlasticity();    // preserves the kinematics of the elastic point
     }
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -137,6 +149,10 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
         double phi = pp.m_Kv[i] - fp.m_Ky[i];
         if (phi <= m_rtol*fp.m_Ky[i]) {
             pp.m_Fvsi[i] = pp.m_Fusi[i];
+            // an elastic trial (no yielding at this instant) cannot carry yielded mass unless the
+            // family had already yielded at a previous time; this clears mass assigned by a prior
+            // trial (e.g., a rejected line-search or Newton iterate) that is no longer yielding
+            if (!pp.m_byld[i]) pp.m_w[i] = 0;
             continue;
         }
         
@@ -154,16 +170,6 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
         // m_Kv holds the actual yield measure evaluated at the final Fv
         pp.m_Kv[i] = r.Kv;
         pp.m_Fvsi[i] = r.Fvsi;
-    }
-    
-    // if bond family has not yielded at this instant, and had not yielded at previous times,
-    // reset the mass fraction of yielded bonds to zero (in case m_w[i] was
-    // set to w[i] during a prior iteration at current time)
-    for (int i=0; i<n; ++i) {
-        if ((pp.m_w[i] > 0) && !pp.m_byld[i]) {
-            if (pp.m_Kv[i] < fp.m_Ky[i]/(1+m_rtol))
-                pp.m_w[i] = 0;
-        }
     }
     
     // evaluate octahedral plastic strain
@@ -212,6 +218,20 @@ mat3ds FEReactivePlasticity::Stress(FEMaterialPoint& pt)
 //! calculate tangent stiffness at material point
 tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
 {
+    // The weighted sum of elastic tangents (below) omits the change of the returned plastic
+    // deformation gradient with the trial deformation, so it is not the derivative of the
+    // stress during plastic flow. When the secant tangent option is on, differentiate the
+    // stress numerically. Domains that call SolidTangent do this themselves through
+    // UseSecantTangent, but other callers (e.g., UDG hexes, mixtures, reactive viscoelastic
+    // bonds) call Tangent directly.
+    if (m_secant_tangent) {
+        tens4ds c = SecantTangent(pt, false).supersymm();
+        // the numerical differentiation leaves the point at the last perturbation, so
+        // restore the plastic trial state at the actual deformation gradient
+        ElasticDeformationGradient(pt);
+        return c;
+    }
+    
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -241,6 +261,22 @@ tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
     
     // return the tangent
     return c;
+}
+
+//-----------------------------------------------------------------------------
+//! calculate the secant stress at material point
+mat3ds FEReactivePlasticity::SecantStress(FEMaterialPoint& pt, bool PK2)
+{
+    // The base class differentiates the strain energy density. For this material the
+    // energy reruns the plastic return at every perturbation and does not include the
+    // dissipated work, so the finite difference does not equal the stress. Use the
+    // stress directly.
+    mat3ds s = Stress(pt);
+    if (PK2) {
+        FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+        return pe.pull_back(s);
+    }
+    return s;
 }
 
 //-----------------------------------------------------------------------------
@@ -337,16 +373,20 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
             // evaluate strain energy density in the absence of yielding
             pe.m_F = Fu; pe.m_J = Fu.det();
             
-            // evaluate the tangent using the elastic deformation gradient
-            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            // convert the energy per relaxed bond reference volume to energy per mixture
+            // reference volume (same conversion as in StrainEnergyDensity)
+            double Jusi = m_isochrc ? 1 : pp.m_Fusi[i].det();
+            double Jvsi = m_isochrc ? 1 : pp.m_Fvsi[i].det();
+            
+            // energy before the return (previous plastic state)
+            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jusi;
             
             mat3d Fv = Fs*pp.m_Fvsi[i];
             
-            // evaluate strain energy density in the absence of yielding
+            // evaluate strain energy density after the return (current plastic state)
             pe.m_F = Fv; pe.m_J = Fv.det();
             
-            // evaluate the tangent using the elastic deformation gradient
-            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jvsi;
         }
     }
     
@@ -367,6 +407,6 @@ void FEReactivePlasticity::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, 
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurve(pt)) {
         FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.Init();
+        pp.InitPlasticity();    // preserves the kinematics of the elastic point
     }
 }

@@ -50,32 +50,101 @@ FEMaterialPointData* FEReactivePlasticityMaterialPoint::Copy()
 }
 
 //-----------------------------------------------------------------------------
+void FEReactivePlasticityMaterialPoint::InitState()
+{
+    FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
+    size_t n = fp.m_Ky.size();
+    // intialize data
+    m_Fusi.assign(n, mat3d(1,0,0,
+                           0,1,0,
+                           0,0,1));
+    m_Fvsi.assign(n, mat3d(1,0,0,
+                           0,1,0,
+                           0,0,1));
+    m_Fp = mat3dd(1);
+    m_Ku.assign(n, 0);
+    m_Kv.assign(n, 0);
+    m_w.assign(n,0);
+    m_gp.assign(n, 0);
+    m_gpp.assign(n, 0);
+    m_gc.assign(n, 0);
+    m_byld.assign(n,false);
+    m_Rhat = 0;
+}
+
+//-----------------------------------------------------------------------------
 void FEReactivePlasticityMaterialPoint::Init()
 {
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
 
     if (fp.m_binit) {
-        size_t n = fp.m_Ky.size();
-        // intialize data
-        m_Fusi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fvsi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fp = mat3dd(1);
-        m_Ku.assign(n, 0);
-        m_Kv.assign(n, 0);
-        m_w.assign(n,0);
-        m_gp.assign(n, 0);
-        m_gpp.assign(n, 0);
-        m_gc.assign(n, 0);
-        m_byld.assign(n,false);
-        m_Rhat = 0;
+        InitState();
 
         // don't forget to initialize the base class
         FEMaterialPointData::Init();
+
+        // The flow curve thresholds and mass fractions were built from the parameter values
+        // at the time of the first evaluation. Since this is a (re)initialization (e.g., a
+        // model reset in an optimization, where the parameters may have changed), rebuild
+        // them at the next constitutive evaluation.
+        fp.m_binit = false;
     }
+}
+
+//-----------------------------------------------------------------------------
+void FEReactivePlasticityMaterialPoint::InitPlasticity()
+{
+    FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
+    if (fp.m_binit == false) return;
+    
+    // initializing the chain of material point data reinitializes the elastic point, but this is
+    // called in the middle of an evaluation, after the kinematics of the point were assigned
+    FEElasticMaterialPoint& pe = *ExtractData<FEElasticMaterialPoint>();
+    const mat3d F = pe.m_F;
+    const double J = pe.m_J;
+    const mat3d L = pe.m_L;
+    const vec3d v = pe.m_v;
+    const vec3d a = pe.m_a;
+    const mat3ds s = pe.m_s;
+    const double Wt = pe.m_Wt;
+    const double Wp = pe.m_Wp;
+    const double p = pe.m_p;
+    
+    InitState();
+    FEMaterialPointData::Init();
+    fp.m_binit = true;
+    
+    pe.m_F = F;
+    pe.m_J = J;
+    pe.m_L = L;
+    pe.m_v = v;
+    pe.m_a = a;
+    pe.m_s = s;
+    pe.m_Wt = Wt;
+    pe.m_Wp = Wp;
+    pe.m_p = p;
+}
+
+//-----------------------------------------------------------------------------
+FEReactivePlasticityMaterialPoint::TrialState FEReactivePlasticityMaterialPoint::SaveTrialState() const
+{
+    TrialState s;
+    s.Fvsi = m_Fvsi;
+    s.Kv = m_Kv;
+    s.w = m_w;
+    s.gp = m_gp;
+    s.Rhat = m_Rhat;
+    return s;
+}
+
+//-----------------------------------------------------------------------------
+void FEReactivePlasticityMaterialPoint::RestoreTrialState(const TrialState& s)
+{
+    m_Fvsi = s.Fvsi;
+    m_Kv = s.Kv;
+    m_w = s.w;
+    m_gp = s.gp;
+    m_Rhat = s.Rhat;
 }
 
 //-----------------------------------------------------------------------------

@@ -1309,7 +1309,20 @@ public:
 	FEStrainEnergy(FEElasticMaterial* pm) : m_mat(pm) {}
 	double operator()(const FEMaterialPoint& mp)
 	{
-		return m_mat->StrainEnergyDensity(const_cast<FEMaterialPoint&>(mp));
+		FEMaterialPoint& pt = const_cast<FEMaterialPoint&>(mp);
+
+		// Evaluating the energy of reactive plasticity reruns the plastic return and overwrites
+		// the trial state of the live point, which the next time step promotes to history. Since
+		// this is an output request, it must not alter the state of the analysis.
+		std::vector<FEReactivePlasticityMaterialPoint*> pp;
+		pt.ExtractAllData(pp);
+		std::vector<FEReactivePlasticityMaterialPoint::TrialState> state;
+		for (auto p : pp) state.push_back(p->SaveTrialState());
+
+		double W = m_mat->StrainEnergyDensity(pt);
+
+		for (size_t i = 0; i < pp.size(); ++i) pp[i]->RestoreTrialState(state[i]);
+		return W;
 	}
 private:
 	FEElasticMaterial*	m_mat;

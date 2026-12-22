@@ -89407,11 +89407,11 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <elastic type="neo-Hookean">
+  <density>8.05e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
-    <density>8.05e-9</density>
+  <elastic type="neo-Hookean">
 \end_layout
 
 \begin_layout LyX-Code
@@ -89464,15 +89464,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>7.85e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>7.85e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89545,15 +89545,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>7.764e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>7.764e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89626,15 +89626,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>8.00e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>8.00e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89707,15 +89707,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>2.71e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>2.71e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89788,15 +89788,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>2.71e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="natural neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>2.71e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -91133,15 +91133,15 @@ A-533 Grade B class 1 nuclear pressure vessel steel
 \end_layout
 
 \begin_layout LyX-Code
+  <density>8.00e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>8.00e-9</density>
 \end_layout
 
 \begin_layout LyX-Code

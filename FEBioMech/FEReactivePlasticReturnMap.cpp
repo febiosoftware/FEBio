@@ -92,9 +92,21 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
     mat3ds Uv = Ue;
     mat3ds Nv = YieldSurfaceNormal(pt);
     double Nvmag = Nv.norm();
+    if (Nvmag <= 0) {
+        // the yield criterion provides no flow direction (e.g., its derivative with respect to
+        // stress is zero), so the return map cannot proceed; return the elastic predictor
+        pe.m_F = Ftmp; pe.m_J = Jtmp;
+        Result r;
+        r.Fvsi = Fusi;
+        r.Kv = Kv;
+        r.phi = phi;
+        r.conv = false;
+        return r;
+    }
     mat3dd I(1);
     double beta = 1;
     mat3ds ImN = I;
+    mat3ds S = Ue;      // symmetrized trial stretch sym(Ue*(I - lam*Nhat)), before scaling by beta
     double phi0=0, phi1=0, phi2=0, lam0 = 0, lam1=0, lam2=0, a=0, b=0, c=0, d=0;
     bool mroot = false;
     double lroot = 0;
@@ -102,8 +114,16 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
     // evaluate Fv for the current value of lam
     auto updateFv = [&]() {
         ImN = I - Nv*(lam/Nvmag);
-        if (m_isochrc) beta = pow((Fusi*ImN).det(), -1./3.);
-        Uv = (Ue*ImN).sym()*beta;
+        S = (Ue*ImN).sym();
+        beta = 1;
+        if (m_isochrc) {
+            // enforce det(Fv) = det(Fs), i.e., det(Fvs) = 1, using the determinant of the
+            // symmetrized stretch (the symmetrization of Ue*ImN changes its determinant
+            // whenever Ue and Nv are not coaxial)
+            double dS = S.det();
+            if (dS > 0) beta = pow(Fs.det()/dS, 1./3.);
+        }
+        Uv = S*beta;
         Fv = R*Uv;
     };
     while (true) {
@@ -138,10 +158,12 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
             phi2 = phi;
             lam2 = lam;
         }
-        mat3d dUvdlam = -Ue*Nv*(beta/Nvmag);
+        // derivative of Uv = beta*S with respect to lam
+        mat3ds dS = (Ue*Nv).sym()*(-1./Nvmag);
+        mat3ds dUvdlam = dS*beta;
         if (m_isochrc)
-            dUvdlam += Ue*ImN*((ImN.inverse()*Nv/Nvmag).trace()*beta/3.);
-        double dlam = -phi/(Nv*dUvdlam.transpose()).trace();
+            dUvdlam -= S*((S.inverse()*dS).trace()*beta/3.);
+        double dlam = -phi/(Nv*dUvdlam).trace();
         lam += dlam;
         // every third iteration, replace the Newton update with a quadratic fit
         // of phi(lam) through the last three samples (keep the Newton update if

@@ -32,6 +32,11 @@ SOFTWARE.*/
 #include "FEElasticFiberMaterial.h"
 #include "FEFiberMaterialPoint.h"
 #include "FEScaledElasticMaterial.h"
+#include "FEContinuousElasticDamage.h"
+#include "FEDamageMaterial.h"
+#include "FEReactiveFatigue.h"
+#include "FEReactivePlasticDamage.h"
+#include "FEReactivePlasticity.h"
 #include <FECore/FECoreKernel.h>
 #include <FECore/log.h>
 #include <limits>
@@ -41,6 +46,45 @@ SOFTWARE.*/
 // FEReactiveViscoelasticMaterial
 //
 ///////////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------------
+// The weak bond material is evaluated for all breaking generations (with different relative
+// deformation gradients) on a single material point. A bond material whose material point
+// stores trial or history variables (e.g., damage) would then mix the states of the different
+// generations, so such materials are not supported as weak bonds.
+static const char* HistoryDependentBond(FEElasticMaterial* pm)
+{
+    if (pm == nullptr) return nullptr;
+    if (dynamic_cast<FEDamageElasticFiber*>(pm)) return "damage fiber";
+    if (dynamic_cast<FEDamageMaterial*>(pm)) return "damage";
+    if (dynamic_cast<FEReactiveFatigue*>(pm)) return "reactive fatigue";
+    if (dynamic_cast<FEReactivePlasticDamage*>(pm)) return "reactive plastic damage";
+    if (dynamic_cast<FEReactivePlasticity*>(pm)) return "reactive plasticity";
+    if (dynamic_cast<FEReactiveViscoelasticMaterial*>(pm)) return "reactive viscoelastic";
+    
+    // check the constituents of a mixture
+    FEElasticMixture* mix = dynamic_cast<FEElasticMixture*>(pm);
+    if (mix) {
+        for (int i=0; i<mix->Materials(); ++i) {
+            const char* sz = HistoryDependentBond(mix->GetMaterial(i));
+            if (sz) return sz;
+        }
+    }
+    return nullptr;
+}
+
+//-----------------------------------------------------------------------------
+// Prior stretch (see FEFiberMaterialPoint) must be assigned to all fiber components of the weak bond
+// material point (e.g., all fiber constituents of a mixture), not only to the first one.
+static void SetBondPreStretch(std::vector<FEFiberMaterialPoint*>& fp, const mat3ds& Us)
+{
+    for (FEFiberMaterialPoint* p : fp) p->SetPreStretch(Us);
+}
+
+static void ResetBondPreStretch(std::vector<FEFiberMaterialPoint*>& fp)
+{
+    for (FEFiberMaterialPoint* p : fp) p->ResetPreStretch();
+}
 
 // Material parameters for the FEMultiphasic material
 BEGIN_FECORE_CLASS(FEReactiveViscoelasticMaterial, FEElasticMaterial)
@@ -93,6 +137,12 @@ bool FEReactiveViscoelasticMaterial::Init()
 		feLogError("Bond material should not be of type uncoupled");
 		return false;
 	}
+    
+    const char* szh = HistoryDependentBond(m_pBond);
+    if (szh) {
+        feLogError("The bond material of a reactive viscoelastic material cannot be a history-dependent (%s) material.", szh);
+        return false;
+    }
     
     if (!m_pBase->Init()) return false;
     if (!m_pBond->Init()) return false;
@@ -351,10 +401,9 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
     
     // get fiber material point data (if it exists)
-	// NOTE: I'm concerned that this will not always find the correct fiber material point. For instance
-	//       if the bond material is a mixture of multiple fiber materials, then this will only find the first one.
-	//       (see cf10 test problem).
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+	// (all fiber components are collected, e.g., when the bond material is a mixture of multiple fiber materials; see cf10 test problem)
+    std::vector<FEFiberMaterialPoint*> fp;
+    wb.ExtractAllData(fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -387,12 +436,12 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                SetBondPreStretch(fp, pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                ResetBondPreStretch(fp);
             }
             // evaluate bond stress
             sb = m_pBond->Stress(wb);
@@ -442,7 +491,8 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    std::vector<FEFiberMaterialPoint*> fp;
+    wb.ExtractAllData(fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -475,12 +525,12 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                SetBondPreStretch(fp, pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                ResetBondPreStretch(fp);
             }
             // evaluate bond tangent
             cb = m_pBond->Tangent(wb);
@@ -531,7 +581,8 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    std::vector<FEFiberMaterialPoint*> fp;
+    wb.ExtractAllData(fp);
     
     // get the viscous point data
     mat3ds D = ep.RateOfDeformation();
@@ -564,12 +615,12 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                SetBondPreStretch(fp, pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                ResetBondPreStretch(fp);
             }
             // evaluate bond strain energy density
             sedb = m_pBond->StrainEnergyDensity(wb);

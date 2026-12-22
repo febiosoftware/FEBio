@@ -53,6 +53,9 @@ public:
     //! calculate tangent stiffness at material point
     tens4ds Tangent(FEMaterialPoint& pt) override;
     
+    //! calculate secant stress at material point
+    mat3ds SecantStress(FEMaterialPoint& pt, bool PK2 = false) override;
+    
     //! calculate strain energy density at material point
     double StrainEnergyDensity(FEMaterialPoint& pt) override;
     
