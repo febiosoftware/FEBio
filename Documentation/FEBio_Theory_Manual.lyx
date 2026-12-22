@@ -104,7 +104,6 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
-\author 1 "Claude"
 \end_header
 
 \begin_body
@@ -39887,11 +39886,9 @@ nolink "false"
 ).
  Strong bonds produce the equilibrium elastic response,
  whereas weak bonds produce the transient viscous response.
-\change_inserted 1 1797953853
  Since the weak bond stress is evaluated for every generation of broken bonds on the same material point,
- the weak bond material may not itself have history-dependent internal variables (e.g.,
+ the weak bond material may not itself have history-dependent state variables (e.g.,
  damage).
-\change_unchanged
  Strong bonds are in a stress-free state when in their reference configuration 
 \begin_inset Formula $\mathbf{X}$
 \end_inset
@@ -43296,12 +43293,10 @@ When yield thresholds are formulated in stress space,
 \end_inset
 
 .
-\change_inserted 1 1797953853
  In FEBio,
  the return mapping requires the yield measure to be a function of stress,
  so that the normal is defined by the chain rule below;
  measures based on strain or strain energy density do not define a flow direction and are not supported.
-\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -44026,9 +44021,7 @@ nolink "false"
 \end_inset
 
  when plastic deformation is not constrained to be isochoric),
-\change_inserted 1 1797953853
  with the modification described below,
-\change_unchanged
  and 
 \begin_inset Formula $\hat{\mathbf{N}}^{v}$
 \end_inset
@@ -44050,15 +44043,6 @@ nolink "false"
 \end_inset
 
  is updated with Newton's method,
-\change_deleted 1 1797953853
-\begin_inset Formula 
-\begin{equation}
-\Delta\lambda=-\varphi\left(\mathbf{U}^{v}\right)\Big/\left(\mathbf{N}^{v}:\frac{\partial\mathbf{U}^{v}}{\partial\lambda}\right)\,,\quad\frac{\partial\mathbf{U}^{v}}{\partial\lambda}=-\xi\,\mathbf{U}^{u}\cdot\hat{\mathbf{N}}^{v}+\frac{\xi}{3}\left[\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)^{-1}:\hat{\mathbf{N}}^{v}\right]\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\,,\label{eq:plasticity-original-newton}
-\end{equation}
-
-\end_inset
-
-\change_inserted 1 1797953853
 \begin_inset Formula 
 \begin{equation}
 \Delta\lambda=-\varphi\left(\mathbf{U}^{v}\right)\Big/\left(\mathbf{N}^{v}:\frac{\partial\mathbf{U}^{v}}{\partial\lambda}\right)\,,\quad\frac{\partial\mathbf{U}^{v}}{\partial\lambda}=-\xi\,\mathrm{sym}\left(\mathbf{U}^{u}\cdot\hat{\mathbf{N}}^{v}\right)+\frac{\xi}{3}\left[\tilde{\mathbf{U}}^{-1}:\mathrm{sym}\left(\mathbf{U}^{u}\cdot\hat{\mathbf{N}}^{v}\right)\right]\tilde{\mathbf{U}}\,,\quad\tilde{\mathbf{U}}=\mathrm{sym}\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)\,,\label{eq:plasticity-original-newton}
@@ -44066,7 +44050,6 @@ nolink "false"
 
 \end_inset
 
-\change_unchanged
 where the last term is omitted when plastic deformation is not constrained to be isochoric.
  Every third iteration,
  the Newton update is replaced by the root of a quadratic interpolation of 
@@ -44111,18 +44094,8 @@ nolink "false"
 
 \end_inset
 
-\change_deleted 1 1797953853
- and the constraint 
-\begin_inset Formula $\det\mathbf{F}^{vs}=1$
-\end_inset
-
- are
-\change_inserted 1 1797953853
- is
-\change_unchanged
- satisfied exactly only under proportional loading,
+ is satisfied exactly only under proportional loading,
  when all these tensors are coaxial.
-\change_inserted 1 1797953853
  By contrast,
  the constraint 
 \begin_inset Formula $\det\mathbf{F}^{vs}=1$
@@ -44138,7 +44111,6 @@ nolink "false"
 \end_inset
 
 .
-\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -44378,10 +44350,8 @@ secant_tangent
  so that a non-symmetric stiffness matrix (as also required,
  for example,
  by frictional contact) retains the full tangent.
-\change_inserted 1 1797953853
  The same numerical tangent is used when the material is a component of another material (e.g.,
  a solid mixture or the bonds of a reactive viscoelastic material).
-\change_unchanged
 \end_layout
 
 \begin_layout Standard

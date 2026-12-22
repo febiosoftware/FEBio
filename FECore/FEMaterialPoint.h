@@ -214,12 +214,10 @@ template <class T> inline T* FEMaterialPointData::ExtractData()
 //-----------------------------------------------------------------------------
 template <class T> inline void FEMaterialPointData::ExtractAllData(std::vector<T*>& data)
 {
-	// start at the beginning of the list
-	FEMaterialPointData* pt = this;
-	while (pt->m_pPrev) pt = pt->m_pPrev;
-
-	// check all data in the list, and all components of each
-	for (; pt; pt = pt->m_pNext)
+	// Check this data, all the data that follows it in the list, and all components of each.
+	// Do not search backwards: the data of a component of a mixture has the mixture's data as
+	// its previous pointer, so that would visit the mixture again and recurse indefinitely.
+	for (FEMaterialPointData* pt = this; pt; pt = pt->m_pNext)
 	{
 		T* p = dynamic_cast<T*>(pt);
 		if (p) data.push_back(p);
