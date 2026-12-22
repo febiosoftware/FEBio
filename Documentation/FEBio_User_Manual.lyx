@@ -278,6 +278,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 1 "Claude"
 \end_header
 
 \begin_body
@@ -78210,6 +78211,13 @@ uncoupled reactive viscoelastic
 \end_inset
 
 ).
+\change_inserted 1 1797953833
+ The <bond> material may not be history-dependent (e.g.,
+ damage,
+ fatigue or plasticity),
+ since all generations of weak bonds are evaluated on the same material point;
+ such a material is rejected with an error message.
+\change_unchanged
  The <relaxation> material may be selected from the list of reduced relaxation functions provided in Section
 \begin_inset space ~
 \end_inset
@@ -85757,6 +85765,12 @@ The damage criterion provides the functional form of
 
  that determines the evolution of damage.
  It can also be used to define the yield criterion in the reactive plasticity framework.
+\change_inserted 1 1797953833
+ However,
+ only criteria that are functions of stress (von Mises stress, maximum shear stress, maximum normal stress, Drucker, Drucker-Prager and Deshpande-Fleck) can be used as a yield criterion,
+ since the other criteria do not define a flow direction;
+ they are rejected by the reactive plasticity material.
+\change_unchanged
  All the functions currently modeled in FEBio are defined over the range 
 \begin_inset Formula $\Xi\in\left[0,\infty\right[$
 \end_inset
@@ -88303,6 +88317,9 @@ nolink "false"
 \end_inset
 
 a-b)
+\change_inserted 1 1797953833
+, must be positive
+\change_unchanged
 \end_layout
 
 \end_inset
@@ -89285,6 +89302,21 @@ nolink "false"
 \end_inset
 
 .
+\change_inserted 1 1797953833
+ Only yield criteria that are functions of stress may be used (see Section
+\begin_inset space ~
+\end_inset
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Damage-Yield-Criterion"
+nolink "false"
+
+\end_inset
+
+);
+ criteria based on strain or strain energy density do not define a flow direction and are rejected with an error message.
+\change_unchanged
  The <flow_curve> tag encloses a description of the relation between bond mass fractions 
 \begin_inset Formula $w_{\beta}$
 \end_inset
@@ -89313,6 +89345,10 @@ nolink "false"
 \end_inset
 
 .The default value in FEBio is isochoric=1.
+\change_inserted 1 1797953833
+ The <density> must be specified at the level of the reactive plasticity material (as a sibling of <elastic>),
+ since a density specified inside the <elastic> tag is not used by the reactive plasticity material.
+\change_unchanged
  <formulation>:
  
 \emph on
@@ -89393,6 +89429,11 @@ true
 <secant_tangent> is set to 1 by default and should not be changed,
  as there is currently no reliable evaluation of the tangent stiffness in FEBio,
  using an analytical expression.
+\change_inserted 1 1797953833
+ When <secant_tangent> is 1,
+ the numerical tangent is also used when the reactive plasticity material is a component of another material (e.g.,
+ a solid mixture or the bonds of a reactive viscoelastic material).
+\change_unchanged
 \end_layout
 
 \begin_layout Standard
@@ -89407,11 +89448,19 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
   <density>8.05e-9</density>
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>8.05e-9</density>
+\change_inserted 1 1797953833
   <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -89464,15 +89513,23 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <density>7.85e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
+  <density>7.85e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>7.85e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -89545,15 +89602,23 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <density>7.764e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
+  <density>7.764e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>7.764e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -89626,15 +89691,23 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <density>8.00e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
+  <density>8.00e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>8.00e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -89707,15 +89780,23 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <density>2.71e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
+  <density>2.71e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>2.71e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -89788,15 +89869,23 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <density>2.71e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="natural neo-Hookean">
+\change_inserted 1 1797953833
+  <density>2.71e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>2.71e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="natural neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
@@ -91133,15 +91222,23 @@ A-533 Grade B class 1 nuclear pressure vessel steel
 \end_layout
 
 \begin_layout LyX-Code
-  <density>8.00e-9</density>
-\end_layout
-
-\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
+\change_deleted 1 1797953833
   <elastic type="neo-Hookean">
+\change_inserted 1 1797953833
+  <density>8.00e-9</density>
+\change_unchanged
+\end_layout
+
+\begin_layout LyX-Code
+\change_deleted 1 1797953833
+    <density>8.00e-9</density>
+\change_inserted 1 1797953833
+  <elastic type="neo-Hookean">
+\change_unchanged
 \end_layout
 
 \begin_layout LyX-Code
