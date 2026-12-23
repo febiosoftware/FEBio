@@ -161,7 +161,6 @@ SOFTWARE.*/
 #include "FEPrescribedActiveContractionIsotropicUC.h"
 #include "FEGentMaterial.h"
 #include "FECompressibleGentMaterial.h"
-#include "FEWrinkleOgdenMaterial.h"
 #include "FEGenericHyperelastic.h"
 #include "FEGenericHyperelasticUC.h"
 #include "FEGenericTransIsoHyperelastic.h"
@@ -530,8 +529,6 @@ void FEBioMech::InitModule()
 	REGISTER_FECORE_CLASS(FEUncoupledActiveFiberContraction, "uncoupled active_contraction");
 	REGISTER_FECORE_CLASS(FEActiveFiberContraction, "active_contraction");
     REGISTER_FECORE_CLASS(FEForceVelocityContraction, "force-velocity-Estrada");
-	REGISTER_FECORE_CLASS(FEWrinkleOgdenMaterial, "wrinkle Ogden");
-	REGISTER_FECORE_CLASS(FEElasticMembrane, "elastic membrane");
 
 	// active contraction materials
 	REGISTER_FECORE_CLASS(FEPrescribedActiveContractionUniaxial, "prescribed uniaxial active contraction");
