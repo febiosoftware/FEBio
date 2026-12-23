@@ -468,14 +468,12 @@ void FENewtonSolver::Serialize(DumpStream& ar)
 		ar << m_neq;
 		ar << m_maxref;
 //		ar << m_qndefault;
-		ar << m_qnstrategy;
 	}
 	else
 	{
 		ar >> m_neq;
 		ar >> m_maxref;
 //		ar >> m_qndefault;
-		ar >> m_qnstrategy;
 
 		// realloc data
 		if (m_neq > 0 && m_qnstrategy)
