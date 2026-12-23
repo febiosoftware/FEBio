@@ -190,8 +190,13 @@ double FEFluid::StrainEnergyDensity(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! invert pressure-dilatation relation
+//! Delegate to the elastic fluid so that the inverse matches the pressure law
+//! actually used (linear, nonlinear, log-nonlinear, ideal gas isentropic, ...).
+//! The previous linear inverse e = -p/k was only correct for the linear fluid,
+//! and could even give J = 1+e <= 0 for nonlinear fluids (e.g. p = k).
 bool FEFluid::Dilatation(const double T, const double p, double& e)
 {
+    if (m_pElastic) return m_pElastic->Dilatation(T, p, e);
     e = -p/m_k;
     return true;
 }

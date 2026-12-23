@@ -183,6 +183,8 @@ double FEPolarFluid::StrainEnergyDensity(FEMaterialPoint& mp)
 //! invert pressure-dilatation relation
 bool FEPolarFluid::Dilatation(const double T, const double p, double& e)
 {
+    // delegate to the elastic fluid so the inverse matches its pressure law
+    if (m_pElastic) return m_pElastic->Dilatation(T, p, e);
     e = -p/m_k;
     return true;
 }

@@ -28,6 +28,7 @@ SOFTWARE.*/
 #include "FEFluid.h"
 #include <FECore/FEModel.h>
 #include <FECore/FEAnalysis.h>
+#include <FECore/log.h>
 
 //=============================================================================
 BEGIN_FECORE_CLASS(FEInitialFluidPressure, FEInitialCondition)
@@ -87,6 +88,7 @@ void FEInitialFluidPressure::Activate()
 
     // evaluate average prescribed pressure and temperature in each element
     // project them from int points to nodes
+    int nfailed = 0;
     for (int i=0; i<mesh.Elements(); ++i)
     {
         FEElement& el = *mesh.Element(i);
@@ -108,6 +110,7 @@ void FEInitialFluidPressure::Activate()
                     { int l = g2l[el.m_node[j]]; if (l >= 0) efNodes[l].push_back(efo[j]); }
             }
             else {
+                ++nfailed;
                 for (int j=0; j<el.Nodes(); ++j) {
                     efo[j] = 0;
                     { int l = g2l[el.m_node[j]]; if (l >= 0) efNodes[l].push_back(efo[j]); }
@@ -116,7 +119,9 @@ void FEInitialFluidPressure::Activate()
         }
         // skip elements whose material has no fluid (e.g., rigid or solid domains)
     }
-    
+    if (nfailed > 0)
+        feLogWarning("initial fluid pressure: the fluid material could not convert the prescribed pressure to a dilatation in %d element(s); zero dilatation was used there.", nfailed);
+
     //For each node, average the nodal ef
     for (int i=0; i<nodeList.Size(); ++i)
     {
