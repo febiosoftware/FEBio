@@ -23,9 +23,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
-
-
-
 #include "stdafx.h"
 #include "FEOptimizeData.h"
 #include "FELMOptimizeMethod.h"
@@ -33,6 +30,11 @@ SOFTWARE.*/
 #include "FEScanOptimizeMethod.h"
 #include "FEConstrainedLMOptimizeMethod.h"
 #include "FEOptimizeInput.h"
+#include "FEDataFitObjective.h"
+#include "FEMultiDataFitObjective.h"
+#include "FEMinimizeObjective.h"
+#include "FENodeDataObjective.h"
+#include "FEElementDataObjective.h"
 #include <FECore/log.h>
 #include <FECore/xmltool.h>
 #include <FECore/FELogElemMath.h>
@@ -173,10 +175,11 @@ void FEOptimizeInput::ParseObjective(XMLTag& tag)
 	// get the type attribute
 	const char* sztype = tag.AttributeValue("type");
 
-	if      (strcmp(sztype, "data-fit"    ) == 0) ParseObjectiveDataFit(tag);
-	else if (strcmp(sztype, "target"      ) == 0) ParseObjectiveTarget(tag);
-	else if (strcmp(sztype, "element-data") == 0) ParseObjectiveElementData(tag);
-	else if (strcmp(sztype, "node-data"   ) == 0) ParseObjectiveNodeData(tag);
+	if      (strcmp(sztype, "data-fit"      ) == 0) ParseObjectiveDataFit(tag);
+	else if (strcmp(sztype, "multi-data-fit") == 0) ParseObjectiveMultiDataFit(tag);
+	else if (strcmp(sztype, "target"        ) == 0) ParseObjectiveTarget(tag);
+	else if (strcmp(sztype, "element-data"  ) == 0) ParseObjectiveElementData(tag);
+	else if (strcmp(sztype, "node-data"     ) == 0) ParseObjectiveNodeData(tag);
 	else throw XMLReader::InvalidAttributeValue(tag, "type", sztype);
 
 	FEOptimizeMethod* solver = m_opt->GetSolver();
@@ -246,6 +249,85 @@ void FEOptimizeInput::ParseObjectiveDataFit(XMLTag& tag)
 			}
 
 			obj->SetMeasurements(data);
+		}
+		else throw XMLReader::InvalidTag(tag);
+
+		++tag;
+	} while (!tag.isend());
+}
+
+void FEOptimizeInput::ParseObjectiveMultiDataFit(XMLTag& tag)
+{
+	FEModel& fem = *m_opt->GetFEModel();
+	FEMultiDataFitObjective* obj = new FEMultiDataFitObjective(&fem);
+	m_opt->SetObjective(obj);
+
+	++tag;
+	do
+	{
+		if (tag == "dataset")
+		{
+			double w = 1.0;
+			std::unique_ptr<FEDataSource> src;
+			vector<pair<double, double> > data;
+
+			++tag;
+			do
+			{
+				if (tag == "weight")
+				{
+					tag.value(w);
+					if (w < 0) throw XMLReader::InvalidAttributeValue(tag, "weight");
+				}
+				else if (tag == "fnc")
+				{
+					src.reset(ParseDataSource(tag));
+				}
+				else if (tag == "data")
+				{
+					// see if the user wants to read the data from a text file
+					const char* szf = tag.AttributeValue("import", true);
+					if (szf)
+					{
+						// make sure this tag is a leaf
+						if ((tag.isempty() == false) || (tag.isleaf() == false)) throw XMLReader::InvalidValue(tag);
+
+						// read the data form a text file
+						FILE* fp = fopen(szf, "rt");
+						if (fp == nullptr) throw XMLReader::InvalidAttributeValue(tag, "import", szf);
+						char szline[256] = { 0 };
+						do
+						{
+							fgets(szline, 255, fp);
+							double t, v;
+							int n = sscanf(szline, "%lg%lg", &t, &v);
+							if (n == 2)
+							{
+								pair<double, double> pt(t, v);
+								data.push_back(pt);
+							}
+							else break;
+						} while ((feof(fp) == 0) && (ferror(fp) == 0));
+
+						fclose(fp);
+					}
+					else
+					{
+						double v[2] = { 0 };
+						++tag;
+						do
+						{
+							tag.value(v, 2);
+							pair<double, double> p(v[0], v[1]);
+							data.push_back(p);
+							++tag;
+						} while (!tag.isend());
+					}
+				}
+				++tag;
+			} while (!tag.isend());
+			
+			obj->AddDataSet(src.release(), data, w);
 		}
 		else throw XMLReader::InvalidTag(tag);
 
@@ -323,7 +405,7 @@ void FEOptimizeInput::ParseObjectiveTarget(XMLTag& tag)
 void FEOptimizeInput::ParseObjectiveElementData(XMLTag& tag)
 {
 	FEModel& fem = *m_opt->GetFEModel();
-	FEElementDataTable* obj = new FEElementDataTable(&fem);
+	FEElementDataObjective* obj = new FEElementDataObjective(&fem);
 	m_opt->SetObjective(obj);
 
 	++tag;
@@ -380,7 +462,7 @@ void FEOptimizeInput::ParseObjectiveElementData(XMLTag& tag)
 void FEOptimizeInput::ParseObjectiveNodeData(XMLTag& tag)
 {
 	FEModel& fem = *m_opt->GetFEModel();
-	FENodeDataTable* obj = new FENodeDataTable(&fem);
+	FENodeDataObjective* obj = new FENodeDataObjective(&fem);
 	m_opt->SetObjective(obj);
 
 	int nvars = 0;
