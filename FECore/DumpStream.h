@@ -511,8 +511,12 @@ template <typename T> DumpStream& DumpStream::operator >> (std::vector<T*>& o)
 	if (m_btypeInfo) readType(TypeID::TYPE_UNKNOWN);
 	size_t N = 0;
 	m_bytes_serialized += read(&N, sizeof(size_t), 1);
+	// Shallow archives restore existing objects; they cannot change vector size.
+	if (IsShallow() && N != o.size()) throw DumpStream::ReadError();
 	if (N > 0)
 	{
+		// NOTE: This is potentially dangerous since we don't know whether o owns the objects it points to. 
+		// If it does, then we may be leaking memory here.
 		o.resize(N);
 		for (size_t i = 0; i < N; ++i)
 		{

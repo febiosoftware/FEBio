@@ -287,7 +287,7 @@ public:
 			int n = 0;
 			ar >> n;
 			if (ar.IsShallow() == false) m_pmp->assign(n, nullptr);
-			assert(m_pmp->size() == n);
+			if (m_pmp->size() != n) throw DumpStream::ReadError();
 			for (int i = 0; i<n; ++i)
 			{
 				ar >> (*m_pmp)[i];
