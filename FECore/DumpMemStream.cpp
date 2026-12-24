@@ -34,12 +34,13 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 DumpMemStream::DumpMemStream(FEModel& fem) : DumpStream(fem)
 {
-	m_pb = 0;
-	m_pd = 0;
+	m_pb = nullptr;
+	m_pd = nullptr;
 	m_nsize = 0;
 	m_nreserved = 0;
 	m_growsize = 16777216;
 	m_growcounter = 0;
+	m_eof = false;
 
 	Open(true, true);
 }
@@ -49,6 +50,7 @@ void DumpMemStream::clear()
 {
 	m_pd = m_pb;
 	m_nsize = 0;
+	m_eof = false;
 
 	// Since we can't read from an empty stream
 	// we restore write mode.
@@ -59,26 +61,20 @@ void DumpMemStream::clear()
 void DumpMemStream::Open(bool bsave, bool bshallow)
 {
 	DumpStream::Open(bsave, bshallow);
-	if (m_pb) set_position(0);
+	m_pd = m_pb;
+	m_eof = false;
 }
 
 //-----------------------------------------------------------------------------
 bool DumpMemStream::EndOfStream() const
 {
-	return (bytesSerialized() >= m_nsize);
+	return m_eof;
 }
 
 //-----------------------------------------------------------------------------
 DumpMemStream::~DumpMemStream()
 {
 	delete[] m_pb;
-}
-
-//-----------------------------------------------------------------------------
-void DumpMemStream::set_position(size_t l)
-{
-	assert((l >= 0) && (l < m_nreserved));
-	m_pd = m_pb + l;
 }
 
 //-----------------------------------------------------------------------------
@@ -124,8 +120,20 @@ size_t DumpMemStream::write(const void* pd, size_t size, size_t count)
 size_t DumpMemStream::read(void* pd, size_t size, size_t count)
 {
 	assert(IsSaving()==false);
+	if (m_pb == nullptr)
+	{
+		m_eof = true;
+		return 0;
+	}
 	size_t nsize = count*size;
-	memcpy(pd, m_pd, nsize);
+	// make sure we don't read past the end of the stream
+	size_t lpos = (size_t)(m_pd - m_pb);
+	if (nsize > m_nsize - lpos)
+	{
+		nsize = m_nsize - lpos;
+		m_eof = true;
+	}
+	if (nsize > 0) memcpy(pd, m_pd, nsize);
 	m_pd += nsize;
 	return nsize;
 }
