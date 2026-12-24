@@ -74,6 +74,8 @@ public:
     vector<double>          m_dy;       //!< individual family yield damage (0 = no damage, 1 = complete damage)
     vector<double>          m_d;        //!< total damage for individual family (0 = no damage, 1 = complete damage)
     vector<bool>            m_byld;     //!< flag on which bonds have already yielded at start of current time
+    vector<double>          m_phif;     //!< |phi|/Ky of an unconverged return at the latest evaluation (0 if converged)
+    double                  m_ovs = 0;  //!< substep overshoot phi/Ky when the substep limit was reached at the latest evaluation (0 otherwise)
     vector<bool>            m_byldt;    //!< trial value of m_byld
     FEReactivePlasticDamage*   m_pMat;     //!< parent material
 };

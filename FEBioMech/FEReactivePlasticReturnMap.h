@@ -32,6 +32,7 @@ SOFTWARE.*/
 class FEMaterialPoint;
 class FEElasticMaterial;
 class FEDamageCriterion;
+class FEModel;
 
 //-----------------------------------------------------------------------------
 // Return mapping for a single bond family of the reactive plasticity materials
@@ -48,6 +49,10 @@ public:
         double  Kv;     // yield measure evaluated at the final elastic deformation
         double  phi;    // remaining yield function Kv - Ky
         bool    conv;   // true if |phi| <= rtol*Ky
+        bool    moved;  // false if no plastic update was made (vanishing normal or
+                        // nonfinite iterates); Fvsi then equals the input Fusi
+        double  ovs = 0;    // overshoot of each substep's predictor, phi/Ky (Substepped only)
+        bool    capped = false; // true if the number of substeps was limited by maxsub
     };
 
 public:
@@ -63,6 +68,14 @@ public:
     // re-evaluated (G = G0 - lam*Nhat) until phi = 0 or phi stops decreasing.
     Result Symmetric(FEMaterialPoint& pt, const mat3d& Fs, const mat3d& Fusi, double Ky, bool mandel);
 
+    // Return map with substepping: the increment of the total deformation gradient from
+    // Fp (converged solution at the start of the time step) to Fs is divided into n equal
+    // substeps, with n chosen so that the elastic predictor of each substep overshoots the
+    // yield surface by about ovs*Ky at most (n <= maxsub). The return map of each substep
+    // starts from the result of the previous one. With maxsub = 1 this is a single return.
+    Result Substepped(FEMaterialPoint& pt, const mat3d& Fp, const mat3d& Fs, const mat3d& Fusi,
+                      double Ky, bool symmetric, bool mandel, int maxsub, double ovs = 1.0);
+
     // get the tensor M such that dPhi = M : L, where L = dF*F^-1 (Eq. 3.27)
     mat3d YieldStressTangent(FEMaterialPoint& mp);
 
@@ -72,6 +85,52 @@ public:
 private:
     FEElasticMaterial*  m_pBase;    // base elastic material
     FEDamageCriterion*  m_pCrit;    // yield criterion
+
+    // reject a nonfinite result and record whether a plastic update was made
+    static void Finalize(Result& r, const mat3d& Fusi, double Kv0, double Ky);
     bool                m_isochrc;  // flag for constraining plastic def grad to be isochoric
     double              m_rtol;     // relative tolerance on the yield function
 };
+
+//-----------------------------------------------------------------------------
+// Scan the material points of the mesh that belong to material pmat (point data of
+// type T, including points nested in mixtures) and report the number of bond families
+// whose latest return map did not converge to within tol (|phi|/Ky > tol), and the
+// largest |phi|/Ky among them, as well as the number of points whose return map reached
+// the substep limit and the largest overshoot per substep among them. The latest evaluation is the one at the converged
+// solution when this is called at the end of the nonlinear iterations.
+#include <FECore/FEModel.h>
+#include <FECore/FEMesh.h>
+#include <FECore/FEDomain.h>
+#include <FECore/FEElement.h>
+#include <FECore/FEMaterialPoint.h>
+
+template <class T> void ReturnMapFailures(FEMaterialPoint* mp, const void* pmat, double tol, int& count, double& phimax, int& ncap, double& ovsmax)
+{
+    if (mp == nullptr) return;
+    T* pp = mp->ExtractData<T>();
+    if (pp && (pp->m_pMat == pmat)) {
+        for (double phif : pp->m_phif)
+            if (phif > tol) { ++count; if (phif > phimax) phimax = phif; }
+        if (pp->m_ovs > 0) { ++ncap; if (pp->m_ovs > ovsmax) ovsmax = pp->m_ovs; }
+    }
+    for (int c=0; c<mp->Components(); ++c)
+        ReturnMapFailures<T>(mp->GetPointData(c), pmat, tol, count, phimax, ncap, ovsmax);
+}
+
+template <class T> void ReturnMapFailures(FEModel* fem, const void* pmat, double tol, int& count, double& phimax, int& ncap, double& ovsmax)
+{
+    count = 0; phimax = 0; ncap = 0; ovsmax = 0;
+    FEMesh& mesh = fem->GetMesh();
+    for (int d=0; d<mesh.Domains(); ++d) {
+        FEDomain& dom = mesh.Domain(d);
+        if (!dom.IsActive()) continue;
+        for (int i=0; i<dom.Elements(); ++i) {
+            FEElement& el = dom.ElementRef(i);
+            if (!el.isActive()) continue;
+            for (int n=0; n<el.GaussPoints(); ++n)
+                ReturnMapFailures<T>(el.GetMaterialPoint(n), pmat, tol, count, phimax, ncap, ovsmax);
+        }
+    }
+}
+

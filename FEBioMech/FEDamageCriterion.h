@@ -44,6 +44,16 @@ public:
     //! criterion tangent with respect to stress
     virtual mat3ds CriterionStressTangent(FEMaterialPoint& pt) { return mat3ds(0); }
 
+    //! criterion tangent with respect to the deformation: the tensor M such that
+    //! dPhi = M : L, where L = dF*F^-1. Returns false for criteria that depend on the
+    //! deformation only through the Cauchy stress; M then follows from
+    //! CriterionStressTangent and the elasticity tensor of the elastic material.
+    virtual bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) { return false; }
+
+    //! true if the criterion is a function of the Cauchy stress, so that
+    //! CriterionStressTangent is defined
+    virtual bool IsStressBased() const { return true; }
+
     FECORE_BASE_CLASS(FEDamageCriterion);
 };
 
@@ -56,7 +66,13 @@ public:
 	FEDamageCriterionSimo(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
 	//! damage
-	double DamageCriterion(FEMaterialPoint& pt);
+	double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -68,7 +84,13 @@ public:
 	FEDamageCriterionSED(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
 	//! damage
-	double DamageCriterion(FEMaterialPoint& pt);
+	double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -80,7 +102,13 @@ public:
     FEDamageCriterionSSE(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
     //! damage
-    double DamageCriterion(FEMaterialPoint& pt);
+    double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -157,7 +185,13 @@ public:
 	FEDamageCriterionMNLS(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
 	//! damage
-	double DamageCriterion(FEMaterialPoint& pt);
+	double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -169,7 +203,13 @@ public:
     FEDamageCriterionOSS(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
     //! damage
-    double DamageCriterion(FEMaterialPoint& pt);
+    double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------
@@ -181,7 +221,13 @@ public:
     FEDamageCriterionONS(FEModel* pfem) : FEDamageCriterion(pfem) {}
     
     //! damage
-    double DamageCriterion(FEMaterialPoint& pt);
+    double DamageCriterion(FEMaterialPoint& pt) override;
+
+    //! criterion tangent with respect to the deformation (dPhi = M : L)
+    bool CriterionDeformationTangent(FEMaterialPoint& pt, mat3d& M) override;
+
+    //! this criterion is not a function of the Cauchy stress
+    bool IsStressBased() const override { return false; }
 };
 
 //-----------------------------------------------------------------------------

@@ -43,6 +43,10 @@ public:
 public:
     //! data initialization and checking
     bool Init() override;
+
+    //! reject a converged solution at which a return map did not converge
+    bool CheckReturnMaps();
+    static bool CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd);
     
 	//! calculate stress at material point
 	mat3ds Stress(FEMaterialPoint& pt) override;
@@ -94,6 +98,9 @@ public:
     double      m_rtol;     // user-defined relative tolerance
     int         m_formulation;  // 0 = original (stretch-based, shared rotation), 1 = symmetric G
     bool        m_mandel;   // flow direction normal to yield surface in Mandel stress space (formulation 1 only)
+    int         m_maxsub;   // maximum number of substeps of the return map
+    bool        m_bcheck = false;
+    bool        m_bsubwarn = false; // substep limit warning issued   // converged-state check registered
     double      m_bias;     // biasing factor for intervals in yield measures and bond fractions
     bool        m_secant_tangent;   //!< flag for using secant tangent
 

@@ -64,6 +64,8 @@ public:
     vector<double>          m_gpp;      //!< previous value of octahedral plastic shear strain
     vector<double>          m_gc;       //!< cumulative value of octahedral plastic shear strain
     vector<bool>            m_byld;     //!< flag on which bonds have already yielded at start of current time
+    vector<double>          m_phif;     //!< |phi|/Ky of an unconverged return at the latest evaluation (0 if converged)
+    double                  m_ovs = 0;  //!< substep overshoot phi/Ky when the substep limit was reached at the latest evaluation (0 otherwise)
     mat3d                   m_Fp;       //!< deformation gradient at previous time
     double                  m_Rhat;     //!< reactive heat supply density
     FEElasticMaterial*      m_pMat;     //!< parent material

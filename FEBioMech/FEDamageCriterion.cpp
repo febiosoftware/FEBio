@@ -341,3 +341,98 @@ mat3ds FEDamageCriterionDeshpandeFleck::CriterionStressTangent(FEMaterialPoint& 
     mat3dd I(1);
     return (s.dev()/2+I*(beta*beta*sm))*(3/(sqrt(se*se+pow(3*beta*sm,2))*sqrt(1+beta*beta)));
 }
+
+//=============================================================================
+// Deformation tangents M of criteria that are not functions of the Cauchy stress,
+// such that dPhi = M : L, where L = dF*F^-1 is evaluated with the deformation gradient
+// F of the material point (e.g., the elastic deformation gradient of a bond generation).
+//=============================================================================
+
+//-----------------------------------------------------------------------------
+// strain energy density W of the elastic material, for which dW = J*s : L
+static mat3d StrainEnergyDensityTangent(FEDamageCriterion* pc, FEMaterialPoint& mp)
+{
+    FEElasticMaterial* m_pMat = dynamic_cast<FEElasticMaterial*>(pc->GetParent());
+    FEElasticMaterial* m_pBase = m_pMat->GetElasticMaterial();
+    FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
+    mat3ds s = m_pBase->Stress(mp);
+    return mat3d(s*pt.m_J);
+}
+
+//-----------------------------------------------------------------------------
+// Phi = sqrt(2*W) => dPhi = dW/Phi
+bool FEDamageCriterionSimo::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    double Phi = DamageCriterion(mp);
+    M = (Phi > 0) ? StrainEnergyDensityTangent(this, mp)/Phi : mat3d(mat3ds(0));
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// Phi = W => dPhi = J*s : L
+bool FEDamageCriterionSED::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    M = StrainEnergyDensityTangent(this, mp);
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// Phi = W/rho_r, where the referential density rho_r is constant
+bool FEDamageCriterionSSE::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    FEElasticMaterial* m_pMat = dynamic_cast<FEElasticMaterial*>(GetParent());
+    FEElasticMaterial* m_pBase = m_pMat->GetElasticMaterial();
+    M = StrainEnergyDensityTangent(this, mp)/m_pBase->Density(mp);
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// Phi = max eigenvalue of E, with dE = F^T*D*F => dPhi = (F*n)x(F*n) : L, where n is the
+// associated principal direction (averaged over repeated eigenvalues)
+bool FEDamageCriterionMNLS::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
+    mat3ds E = pt.Strain();
+    double d[3]; vec3d n[3];
+    E.eigen2(d, n);
+    double dmax = max(max(d[0], d[1]), d[2]);
+    double tol = 1e-10*max(1.0, fabs(dmax));
+    mat3ds Ms; Ms.zero();
+    int k = 0;
+    for (int i=0; i<3; ++i) {
+        if (dmax - d[i] <= tol) {
+            vec3d Fn = pt.m_F*n[i];
+            Ms += dyad(Fn);
+            ++k;
+        }
+    }
+    M = mat3d(Ms/k);
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// Phi = sqrt(2/3 devE:devE) => dPhi = 2/(3*Phi) devE : dE = 2/(3*Phi) F*devE*F^T : L
+bool FEDamageCriterionOSS::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
+    mat3ds devE = pt.Strain().dev();
+    double Phi = sqrt(devE.dotdot(devE)*(2./3.));
+    if (Phi > 0) {
+        mat3d F = pt.m_F;
+        M = F*devE*F.transpose()*(2./(3.*Phi));
+    }
+    else M = mat3d(mat3ds(0));
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// Phi = sqrt(2/3 devh:devh), with h = ln(b)/2. Since devh is coaxial with b,
+// devh : dh = devh : D, so that dPhi = 2/(3*Phi) devh : L
+bool FEDamageCriterionONS::CriterionDeformationTangent(FEMaterialPoint& mp, mat3d& M)
+{
+    FEElasticMaterialPoint& pt = *mp.ExtractData<FEElasticMaterialPoint>();
+    mat3ds devh = pt.LeftHencky().dev();
+    double Phi = sqrt(devh.dotdot(devh)*(2./3.));
+    M = (Phi > 0) ? mat3d(devh*(2./(3.*Phi))) : mat3d(mat3ds(0));
+    return true;
+}

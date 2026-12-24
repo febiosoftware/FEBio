@@ -75,6 +75,31 @@ public:
     // false otherwise
     virtual bool InitFlowCurve(FEMaterialPoint& mp) = 0;
     
+    // validate the flow curve when its parameters are constant
+    bool Init() override;
+    
+    // initialize the flow curve at a material point (if not done yet) and validate it.
+    // Returns true when the point was initialized in this call. An invalid flow curve
+    // leaves the point with no bond families and is recorded (see Failed), since it
+    // cannot be reported by an exception from within the (parallel) stress evaluation.
+    bool InitFlowCurveChecked(FEMaterialPoint& mp);
+    
+    // true if the flow curve was found invalid at some material point
+    bool Failed() const { return m_bfailed; }
+    const std::string& FailureMessage() const { return m_err; }
+    
+    // check that the bond yield thresholds are finite, positive and non-decreasing,
+    // and that the bond mass fractions lie in [0,1] and sum to one
+    static bool ValidateFlowCurve(const vector<double>& Ky, const vector<double>& w, std::string& err);
+    
+protected:
+    // true if the flow curve is the same at every material point
+    virtual bool ConstantParameters() { return true; }
+    
+private:
+    bool        m_bfailed = false;
+    std::string m_err;
+    
     FECORE_BASE_CLASS(FEPlasticFlowCurve);
 };
 
@@ -87,6 +112,9 @@ public:
     FEPlasticFlowCurvePaper(FEModel* pfem);
     
     bool InitFlowCurve(FEMaterialPoint& mp) override;
+    
+protected:
+    bool ConstantParameters() override;
     
 public:
     FEParamDouble   m_wmin;     // initial fraction of yielding bonds

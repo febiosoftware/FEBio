@@ -7,6 +7,9 @@
 //
 
 #include "FEPlasticFlowCurve.h"
+#include <cmath>
+#include <cstdio>
+#include <limits>
 #include <FECore/log.h>
 
 //-----------------------------------------------------------------------------
@@ -68,11 +71,100 @@ FEMaterialPointData* FEPlasticFlowCurve::CreateMaterialPointData()
 }
 
 //-----------------------------------------------------------------------------
+bool FEPlasticFlowCurve::ValidateFlowCurve(const vector<double>& Ky, const vector<double>& w, std::string& err)
+{
+    char buf[256];
+    size_t n = Ky.size();
+    if (n == 0) { err = "the plastic flow curve has no bond families"; return false; }
+    if (w.size() != n+1) { err = "the plastic flow curve has inconsistent bond mass fractions"; return false; }
+    // a bond family with zero mass fraction may have an infinite threshold (it never yields)
+    for (size_t i=0; i<n; ++i) {
+        bool ok = std::isfinite(Ky[i]) || ((Ky[i] > 0) && std::isinf(Ky[i]) && (w[i] == 0));
+        if (!ok) {
+            snprintf(buf, sizeof(buf), "the yield threshold of bond family %d is not finite", (int)i);
+            err = buf; return false;
+        }
+    }
+    if (Ky[0] <= 0) {
+        snprintf(buf, sizeof(buf), "the initial yield threshold must be positive (it is %lg)", Ky[0]);
+        err = buf; return false;
+    }
+    for (size_t i=1; i<n; ++i) {
+        if (Ky[i] < Ky[i-1]) {
+            snprintf(buf, sizeof(buf), "the yield thresholds must not decrease (bond family %d: %lg < %lg)", (int)i, Ky[i], Ky[i-1]);
+            err = buf; return false;
+        }
+    }
+    const double eps = 1e-9;
+    double sw = 0;
+    for (size_t i=0; i<=n; ++i) {
+        if (!std::isfinite(w[i]) || (w[i] < -eps) || (w[i] > 1+eps)) {
+            snprintf(buf, sizeof(buf), "the mass fraction of bond family %d (%lg) is not in [0,1]", (int)i, w[i]);
+            err = buf; return false;
+        }
+        sw += w[i];
+    }
+    if (fabs(sw - 1) > 1e-6) {
+        snprintf(buf, sizeof(buf), "the bond mass fractions must sum to 1 (they sum to %lg)", sw);
+        err = buf; return false;
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+bool FEPlasticFlowCurve::Init()
+{
+    if (FEMaterialProperty::Init() == false) return false;
+    
+    // when the flow curve is the same everywhere, report an invalid one before solving
+    if (ConstantParameters()) {
+        FEMaterialPoint mp(CreateMaterialPointData());
+        FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+        if (InitFlowCurve(mp) == false) {
+            feLogError("invalid plastic flow curve");
+            return false;
+        }
+        std::string err;
+        if (ValidateFlowCurve(fp.m_Ky, fp.m_w, err) == false) {
+            feLogError("invalid plastic flow curve: %s", err.c_str());
+            return false;
+        }
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+bool FEPlasticFlowCurve::InitFlowCurveChecked(FEMaterialPoint& mp)
+{
+    FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+    if (fp.m_binit) return false;
+    
+    // InitFlowCurve returns false here only when it failed
+    std::string err = "the flow curve could not be initialized";
+    bool ok = InitFlowCurve(mp);
+    if (ok) ok = ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
+    if (!ok) {
+        fp.m_Ky.clear();
+        fp.m_w.clear();
+        fp.m_binit = true;
+#pragma omp critical(FEPlasticFlowCurve_failure)
+        {
+            if (!m_bfailed) {
+                m_bfailed = true;
+                m_err = "invalid plastic flow curve: " + err;
+                feLogError("%s", m_err.c_str());
+            }
+        }
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------------
 //              F E P L A S T I C F L O W C U R V E P A P E R
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPlasticFlowCurvePaper, FEPlasticFlowCurve)
-    ADD_PARAMETER(m_Ymin   , FE_RANGE_GREATER_OR_EQUAL(0.0), "Y0"  );
+    ADD_PARAMETER(m_Ymin   , FE_RANGE_GREATER(0.0)         , "Y0"  );
     ADD_PARAMETER(m_Ymax   , FE_RANGE_GREATER_OR_EQUAL(0.0), "Ymax");
     ADD_PARAMETER(m_wmin   , FE_RANGE_CLOSED(0.0, 1.0)     , "w0"  );
     ADD_PARAMETER(m_we     , FE_RANGE_CLOSED(0.0, 1.0)     , "we"  );
@@ -91,6 +183,22 @@ FEPlasticFlowCurvePaper::FEPlasticFlowCurvePaper(FEModel* pfem) : FEPlasticFlowC
     m_Ymin = 0;
     m_Ymax = 0;
     m_bias = 0.9;
+}
+
+//-----------------------------------------------------------------------------
+// threshold of the next bond family, given the increment dKp of the flow curve and the
+// mass fraction sw of the families that have already yielded. When sw = 1 the remaining
+// families have zero mass fraction and never yield, so their threshold is infinite.
+static double NextThreshold(double Ky, double dKp, double sw)
+{
+    return (sw < 1) ? Ky + dKp/(1-sw) : std::numeric_limits<double>::infinity();
+}
+
+//-----------------------------------------------------------------------------
+bool FEPlasticFlowCurvePaper::ConstantParameters()
+{
+    return m_wmin.isConst() && m_wmax.isConst() && m_we.isConst() && m_Ymin.isConst()
+        && m_Ymax.isConst() && m_bias.isConst();
 }
 
 //-----------------------------------------------------------------------------
@@ -135,7 +243,7 @@ bool FEPlasticFlowCurvePaper::InitFlowCurve(FEMaterialPoint& mp)
                 for (int i=1; i<m_n; ++i) {
                     fp.m_w[i] = (wmax - wmin)/(m_n-1);
                     Kp[i] = Ymin + (Ymax - Ymin)*i/(m_n-1);
-                    fp.m_Ky[i] = fp.m_Ky[i-1] + (Kp[i]-Kp[i-1])/(1-sw);
+                    fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
                     sw += fp.m_w[i];
                 }
             }
@@ -147,12 +255,12 @@ bool FEPlasticFlowCurvePaper::InitFlowCurve(FEMaterialPoint& mp)
                 Kp[1] = Kp[0] + c*(Ymax - Ymin);
                 double sw = fp.m_w[0];
                 fp.m_Ky[0] = Kp[0];
-                fp.m_Ky[1] = fp.m_Ky[0] + (Kp[1]-Kp[0])/(1-sw);
+                fp.m_Ky[1] = NextThreshold(fp.m_Ky[0], Kp[1]-Kp[0], sw);
                 sw += fp.m_w[1];
                 for (int i=2; i<m_n; ++i) {
                     fp.m_w[i] = fp.m_w[i-1]*r;
                     Kp[i] = Kp[i-1] + (Kp[i-1]-Kp[i-2])*r;
-                    fp.m_Ky[i] = fp.m_Ky[i-1] + (Kp[i]-Kp[i-1])/(1-sw);
+                    fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
                     sw += fp.m_w[i];
                 }
             }
@@ -200,6 +308,10 @@ bool FEPlasticFlowCurveUser::InitFlowCurve(FEMaterialPoint& mp)
         // get first point on assumption that it represents the yield point
         // and extract Young's modulus
         LOADPOINT p = m_Y->LoadPoint(0);
+        if ((p.time <= 0) || (p.value <= 0)) {
+            feLogError("the first point of the plastic flow curve (the yield point) must have positive strain and stress");
+            return false;
+        }
         double Ey = p.value/p.time;
         for (int i=0; i<m_n; ++i) {
             LOADPOINT p = m_Y->LoadPoint(i);
@@ -296,7 +408,7 @@ bool FEPlasticFlowCurveMath::InitFlowCurve(FEMaterialPoint& mp)
         }
         
         fp.m_binit = true;
-        return FEPlasticFlowCurve::Init();
+        return true;
     }
     return false;
 }

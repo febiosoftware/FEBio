@@ -35,6 +35,9 @@
 #include "FECore/FECoreKernel.h"
 #include <FECore/FEMesh.h>
 #include <FECore/log.h>
+#include <FECore/FEException.h>
+#include <FECore/Callback.h>
+#include <stdexcept>
 #include <FECore/matrix.h>
 
 #ifndef max
@@ -54,11 +57,12 @@ BEGIN_FECORE_CLASS(FEReactivePlasticDamage, FEElasticMaterial)
     ADD_PROPERTY(m_pIDCrit, "elastic_damage_criterion", FEProperty::Optional);
 
     ADD_PARAMETER(m_isochrc, "isochoric");
-    ADD_PARAMETER(m_rtol   , FE_RANGE_GREATER_OR_EQUAL(0.0), "rtol");
+    ADD_PARAMETER(m_rtol   , FE_RANGE_GREATER(0.0), "rtol");
 
     ADD_PARAMETER(m_secant_tangent, "secant_tangent");
     ADD_PARAMETER(m_formulation, "formulation")->setEnums("original\0symmetric\0");
     ADD_PARAMETER(m_mandel, "mandel_normal");
+    ADD_PARAMETER(m_maxsub , FE_RANGE_GREATER_OR_EQUAL(1), "max_substeps");
 
 END_FECORE_CLASS();
 
@@ -78,6 +82,7 @@ FEReactivePlasticDamage::FEReactivePlasticDamage(FEModel* pfem) : FEElasticMater
     m_secant_tangent = true;
     m_formulation = 0;
     m_mandel = false;
+    m_maxsub = 100;
 }
 
 //-----------------------------------------------------------------------------
@@ -89,15 +94,57 @@ bool FEReactivePlasticDamage::Init()
         feLogError("mandel_normal requires formulation = symmetric");
         return false;
     }
+    if (m_mandel && m_pCrit && !m_pCrit->IsStressBased()) {
+        feLogError("mandel_normal requires a yield criterion expressed in terms of the stress");
+        return false;
+    }
+
+    // check the return maps at the converged solution of each time step
+    if (!m_bcheck) {
+        GetFEModel()->AddCallback(CheckReturnMapsCB, CB_QUASIN_CONVERGED, this);
+        m_bcheck = true;
+    }
 
     return FEElasticMaterial::Init();
+}
+
+//-----------------------------------------------------------------------------
+bool FEReactivePlasticDamage::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd)
+{
+    return static_cast<FEReactivePlasticDamage*>(pd)->CheckReturnMaps();
+}
+
+//-----------------------------------------------------------------------------
+//! The nonlinear iterations evaluate the stress at each trial solution, and a return map
+//! that does not converge at an intermediate iterate is tolerated (its best iterate is
+//! used). At the converged solution, however, every yielding bond family must satisfy
+//! the yield condition; otherwise its stress exceeds the yield threshold and the time
+//! step is rejected, so that the auto time stepper can retry it with a smaller increment.
+bool FEReactivePlasticDamage::CheckReturnMaps()
+{
+    // an invalid flow curve found at a material point aborts the analysis
+    if (m_pFlow->Failed()) throw std::runtime_error(m_pFlow->FailureMessage());
+
+    int count = 0, ncap = 0; double phimax = 0, ovsmax = 0;
+    ReturnMapFailures<FEReactivePlasticDamageMaterialPoint>(GetFEModel(), this, m_rtol, count, phimax, ncap, ovsmax);
+    // the accuracy of the converged solution may depend on the time step size when the
+    // number of substeps of the return map was limited by max_substeps (warn once)
+    if ((ncap > 0) && !m_bsubwarn) {
+        m_bsubwarn = true;
+        feLogWarning("The plasticity return map needed more than max_substeps = %d substeps at %d material point%s of the converged solution (each substep exceeds the yield threshold by up to %lg times); the response may depend on the time step size. Reduce the time step or increase max_substeps.\n", m_maxsub, ncap, (ncap == 1 ? "" : "s"), ovsmax);
+    }
+    if (count > 0) {
+        feLogError("Plasticity return map failed at the converged solution for %d bond famil%s (max |phi|/Ky = %lg); rejecting time step.\n", count, (count == 1 ? "y" : "ies"), phimax);
+        throw IterationFailure();
+    }
+    return true;
 }
 
 //-----------------------------------------------------------------------------
 void FEReactivePlasticDamage::Serialize(DumpStream& ar)
 {
     FEElasticMaterial::Serialize(ar);
-    ar & m_isochrc & m_rtol & m_formulation & m_mandel;
+    ar & m_isochrc & m_rtol & m_formulation & m_mandel & m_maxsub;
 }
 
 //-----------------------------------------------------------------------------
@@ -115,7 +162,7 @@ FEMaterialPointData* FEReactivePlasticDamage::CreateMaterialPointData()
 void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 {
     // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurve(pt)) {
+    if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
         pp.Init();
     }
@@ -126,6 +173,8 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
     // extract inverse of plastic deformation gradient and evaluate elastic deformation gradient
     FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
     FEPlasticFlowCurveMaterialPoint& fp = *pt.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+    pp.m_phif.assign(n, 0);
+    pp.m_ovs = 0;
 
     for (int i=0; i<n; ++i) {
         // total deformation gradient (for EAS and ANS shells, the shell domain sets
@@ -152,8 +201,24 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
             continue;
         }
         
-        // check if i-th bond family is yielding
-        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] < fp.m_Ky[i]*(1+m_rtol))) {
+        // find Fv
+        FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, m_rtol);
+        FEReactivePlasticReturnMap::Result r = rm.Substepped(pt, pp.m_Fp, Fs, pp.m_Fusi[i], fp.m_Ky[i],
+            (m_formulation == 1), m_mandel, m_maxsub);
+        if (r.capped && (r.ovs > pp.m_ovs)) pp.m_ovs = r.ovs;
+        if (!r.conv) {
+            // record the failure; a converged solution with an unconverged return
+            // is rejected at the end of the nonlinear iterations (CheckReturnMaps)
+            pp.m_phif[i] = fabs(r.phi)/fp.m_Ky[i];
+            if (!r.moved)
+                feLogWarning("Plasticity return failed for bond family %d: the yield criterion provides no flow direction (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
+            else
+                feLogWarning("Plasticity iterations did not converge for bond family %d (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
+        }
+
+        // check if i-th bond family is yielding; it acquires its yielded mass
+        // fraction only when a plastic update was made
+        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] < fp.m_Ky[i]*(1+m_rtol)) && (r.conv || r.moved)) {
             if (pp.m_byldt[i] == false) {
                 pp.m_byldt[i] = true;
                 pp.m_wy[i] = (1.0-pp.m_di[i])*fp.m_w[i];
@@ -166,14 +231,6 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
             pp.m_byldt[i] = false;
             pp.m_wy[i] = 0;
         }
-
-        // find Fv
-        FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, m_rtol);
-        FEReactivePlasticReturnMap::Result r = (m_formulation == 1) ?
-            rm.Symmetric(pt, Fs, pp.m_Fusi[i], fp.m_Ky[i], m_mandel) :
-            rm.Original(pt, Fs, pp.m_Fusi[i], fp.m_Ky[i]);
-        if (!r.conv)
-            feLogWarning("Plasticity iterations did not converge for bond family %d (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
         // m_Kv holds the actual yield measure evaluated at the final Fv
         pp.m_Kv[i] = r.Kv;
         pp.m_Fvsi[i] = r.Fvsi;
@@ -191,7 +248,7 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 void FEReactivePlasticDamage::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
 {
     // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurve(pt)) {
+    if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
         pp.Init();
     }
