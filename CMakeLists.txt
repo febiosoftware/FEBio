@@ -405,6 +405,22 @@ if (APPLE)
   target_link_libraries(numcore PRIVATE "-framework Accelerate")
 endif()
 
+# Linux without MKL: every library is compiled with -fopenmp, so link the system
+# OpenMP runtime to each of them. SuperLU_MT also needs a BLAS, which macOS gets
+# from the Accelerate framework above; on Linux, find one.
+if(NOT WIN32 AND NOT APPLE AND NOT USE_MKL)
+    if(OpenMP_CXX_FOUND)
+        foreach(name IN LISTS FEBIO_LIBS STATIC_FEBIO_LIBS)
+            string(TOLOWER ${name} lname)
+            target_link_libraries(${lname} PRIVATE OpenMP::OpenMP_CXX)
+        endforeach()
+    endif()
+    if(USE_SUPERLU_MT)
+        find_package(BLAS REQUIRED)
+        target_link_libraries(numcore PRIVATE ${BLAS_LIBRARIES})
+    endif()
+endif()
+
 # Link MMG
 if(USE_MMG)
 	target_include_directories(feamr PRIVATE ${MMG_INC})
