@@ -7,6 +7,7 @@
 \textclass extbook
 \begin_preamble
 \usepackage{hyperref}
+\setlength{\emergencystretch}{3em}
 \end_preamble
 \use_default_options true
 \begin_modules
@@ -196,12 +197,12 @@ status open
 
 
 \series default
-Theory Manual Version 4.13
+Theory Manual Version 4.14
 \end_layout
 
 \begin_layout Date
 Last Updated:
- August 3,
+ December 24,
  2026
 \end_layout
 
@@ -861,11 +862,11 @@ v
 \begin_inset Formula $i$
 \end_inset
 
-or 
+ or 
 \begin_inset Formula $I$
 \end_inset
 
-will range from 1 to 3.
+ will range from 1 to 3.
  In matrix form a vector will be represented as a column vector and its transpose as a row vector:
  
 \begin_inset Formula 
@@ -1317,7 +1318,7 @@ Higher order tensors can be constructed from second order tensors in a similar w
 \end_inset
 
  are second order tensors,
- then the following fourth order tensors can be defind by requiring that the following must hold for any second order tensor 
+ then the following fourth order tensors can be defined by requiring that the following must hold for any second order tensor 
 \begin_inset Formula $\mathbf{X}$
 \end_inset
 
@@ -2053,7 +2054,7 @@ The axioms of conservation presented above have introduced several functions of 
 \end_inset
 
 .
- These axioms of conservation have a total of ten scalar unknowns (six compoments of 
+ These axioms of conservation have a total of ten scalar unknowns (six components of 
 \begin_inset Formula $\boldsymbol{\sigma}$
 \end_inset
 
@@ -2124,7 +2125,7 @@ nolink "false"
 \end_inset
 
  in the entropy inequality.
- This may be achived by multiplying the entropy inequality in 
+ This may be achieved by multiplying the entropy inequality in 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:axiom-entropy-inequality"
@@ -2592,7 +2593,7 @@ Deformation Gradient
 
 \begin_layout Standard
 For a continuum,
- the increment in motion between the neigboring points 
+ the increment in motion between the neighboring points 
 \begin_inset Formula $\mathbf{X}$
 \end_inset
 
@@ -4380,7 +4381,7 @@ state variables
 \end_layout
 
 \begin_layout Standard
-For solid materials we have found that that the mass density is dependent on the strain (eq.
+For solid materials we have found that the mass density is dependent on the strain (eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq88"
@@ -5166,7 +5167,7 @@ Since
 \end_layout
 
 \begin_layout Standard
-The inverse relations for these various stresses are are 
+The inverse relations for these various stresses are 
 \begin_inset Formula 
 \begin{equation}
 \boldsymbol{\mathbf{\sigma}}=\frac{1}{J}\boldsymbol{\tau}\,,\quad\boldsymbol{\sigma}=\frac{1}{J}\mathbf{P}\cdot\mathbf{F}^{T}\,,\quad\boldsymbol{\sigma}=\frac{1}{J}\mathbf{F}\cdot\mathbf{S}\cdot\mathbf{F}^{T}\,.\label{eq52}
@@ -5460,7 +5461,7 @@ left Cauchy-Green tensor
 
 \series default
 ,
- the quantities
+ the quantities 
 \begin_inset Formula $\Psi_{1}$
 \end_inset
 
@@ -6304,7 +6305,7 @@ nolink "false"
 
 where the 
 \emph on
-fictitious second Piola-Kirchoff 
+fictitious second Piola-Kirchhoff 
 \emph default
 tensor 
 \begin_inset CommandInset citation
@@ -10314,7 +10315,7 @@ and
 \begin_inset Formula $\mathbf{F}^{\sigma s}$
 \end_inset
 
- satisy frame indifference since they depend on material vectors 
+ satisfy frame indifference since they depend on material vectors 
 \begin_inset Formula $\mathbf{a}_{i}$
 \end_inset
 
@@ -10661,7 +10662,7 @@ Consider a porous medium with an interstitial fluid that consists of a solvent a
 \begin_inset Formula $c^{\ast}$
 \end_inset
 
-is the osmolarity of the external environment.
+ is the osmolarity of the external environment.
  Using eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
@@ -11004,7 +11005,7 @@ name "sec:Chemical-Reactions"
 \end_layout
 
 \begin_layout Standard
-Chemical reactions may be incorportated into a multiphasic mixture by adding a mass supply term to the equation of mass balance,
+Chemical reactions may be incorporated into a multiphasic mixture by adding a mass supply term to the equation of mass balance,
  
 \begin_inset Formula 
 \begin{equation}
@@ -11021,7 +11022,7 @@ Where
 \begin_inset Formula $\alpha$
 \end_inset
 
- resulting from chemical reactions with all other mixture constitutents.
+ resulting from chemical reactions with all other mixture constituents.
  Since mass must be conserved over all constituents,
  mass supply terms are constrained by 
 \begin_inset Formula 
@@ -11036,7 +11037,7 @@ In a mixture containing a solid constituent (denoted by
 \end_inset
 
  ),
- it is conveniemt to define the mixture domain (and thus the finite element mesh) on the solid and evaluate mass fluxes of constituents relative to the solid,
+ it is convenient to define the mixture domain (and thus the finite element mesh) on the solid and evaluate mass fluxes of constituents relative to the solid,
  
 \begin_inset Formula 
 \begin{equation}
@@ -11757,7 +11758,7 @@ nolink "false"
 \begin_inset Formula $\mathbf{w}=\varphi^{w}\left(\mathbf{v}^{w}-\mathbf{v}^{s}\right)$
 \end_inset
 
- is the volumetrix flux of solvent relative to the solid.
+ is the volumetric flux of solvent relative to the solid.
  Thus,
  the mixture mass balance may be reduced to 
 \begin_inset Formula 
@@ -16851,11 +16852,11 @@ The term in parentheses defines the constitutive component of the tangent matrix
 \begin_inset Formula $a$
 \end_inset
 
-to node 
+ to node 
 \begin_inset Formula $b$
 \end_inset
 
-in element 
+ in element 
 \begin_inset Formula $e$
 \end_inset
 
@@ -16920,7 +16921,7 @@ is constructed from the components of the fourth-order tensor
 \begin_inset Formula $D_{IJ}=\mathcal{C}_{ijkl}$
 \end_inset
 
-where
+ where
 \end_layout
 
 \begin_layout Standard
@@ -17206,7 +17207,7 @@ name "sec:sec:Biphasic-weak-formulation"
 \end_layout
 
 \begin_layout Standard
-A weak form of the statement conservation of linear momemtum for the quasi-static case is obtained by using Eqs.
+A weak form of the statement conservation of linear momentum for the quasi-static case is obtained by using Eqs.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq103"
@@ -17496,12 +17497,21 @@ where
 \begin_inset Formula $\boldsymbol{\mathcal{C}}$
 \end_inset
 
- is the fourth-order spatial elasticity tensor for the mixture and 
-\begin_inset Formula $\Delta\boldsymbol{\varepsilon}=\left(\grad\Delta\mathbf{u}+\grad^{T}\Delta\mathbf{u}\right)/2$
+ is the fourth-order spatial elasticity tensor for the mixture.
+ Here,
+ the infinitesimal strain increment 
+\begin_inset Formula $\Delta\boldsymbol{\varepsilon}$
 \end_inset
 
-.
- Based on the relation of eq.
+ is
+\begin_inset Formula 
+\begin{equation}
+\Delta\boldsymbol{\varepsilon}=\frac{1}{2}\left(\grad\Delta\mathbf{u}+\grad^{T}\Delta\mathbf{u}\right)\,.\label{eq:infinitesimal-strain-increment}
+\end{equation}
+
+\end_inset
+
+Based on the relation of eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq104"
@@ -21390,7 +21400,7 @@ nolink "false"
 \end_inset
 
 .
- This equation may be rewritted as a polynomial in 
+ This equation may be rewritten as a polynomial in 
 \begin_inset Formula $\zeta$
 \end_inset
 
@@ -21427,7 +21437,7 @@ Here,
 \begin_inset Formula $z^{\min}=\min_{\alpha}z^{\alpha}$
 \end_inset
 
- and the polynomial degress is 
+ and the polynomial degree is 
 \begin_inset Formula $n=z^{\max}-z^{\min}$
 \end_inset
 
@@ -21469,7 +21479,7 @@ nolink "false"
 \begin_inset Formula $a_{i}$
 \end_inset
 
- shows tht there is only one sign change in the polynomial,
+ shows that there is only one sign change in the polynomial,
  regardless of the sign of 
 \begin_inset Formula $c^{F}$
 \end_inset
@@ -23790,7 +23800,7 @@ for second-order systems,
  This parameter is the spectral radius for an infinite time step,
  which controls the amount of damping of high frequencies;
  a value of zero produces the greatest amount of damping,
- anihilating the highest frequency in one step,
+ annihilating the highest frequency in one step,
  whereas a value of one preserves the highest frequency.
  Since the solid motion is governed by a second-order differential equation in time,
  we adopt the formulas for second-order systems.
@@ -24616,7 +24626,8 @@ Linearization of
 \[
 \begin{aligned} & D\left(\int_{B}\delta J^{f}\left[\frac{1}{J^{f}}\left(J\dot{J}^{f}+\Grad J^{f}\cdot\mathbf{W}\right)-\dot{J}\right]\,dV\right)\left[\Delta\mathbf{u}\right]\\
  & =\int_{B}\delta J^{f}\left[\frac{1}{J^{f}}\left(DJ\left[\Delta\mathbf{u}\right]\dot{J}^{f}+\Grad J^{f}\cdot D\mathbf{W}\left[\Delta\mathbf{u}\right]\right)-D\dot{J}\left[\Delta\mathbf{u}\right]\right]\,dV\\
- & =\int_{b}\delta J^{f}\alpha_{f}\left[\left(\frac{\dot{J}^{f}}{J^{f}}-\divg\mathbf{v}^{s}-\frac{\gamma}{\beta\Delta t}\right)\left(\divg\Delta\mathbf{u}\right)+\mathbf{w}\cdot\left[\left(\divg\Delta\mathbf{u}\right)\mathbf{I}-\grad^{T}\Delta\mathbf{u}\right]\cdot\frac{\grad J^{f}}{J^{f}}+\left(\grad\Delta\mathbf{u}\right)^{T}:\mathbf{L}^{s}\right]\,dv
+ & =\int_{b}\delta J^{f}\alpha_{f}\left[\left(\frac{\dot{J}^{f}}{J^{f}}-\divg\mathbf{v}^{s}-\frac{\gamma}{\beta\Delta t}\right)\left(\divg\Delta\mathbf{u}\right)+\mathbf{w}\cdot\left[\left(\divg\Delta\mathbf{u}\right)\mathbf{I}-\grad^{T}\Delta\mathbf{u}\right]\cdot\frac{\grad J^{f}}{J^{f}}\right]\,dv\\
+ & +\int_{b}\delta J^{f}\alpha_{f}\left[\left(\grad\Delta\mathbf{u}\right)^{T}:\mathbf{L}^{s}\right]\,dv
 \end{aligned}
 \]
 
@@ -24675,7 +24686,9 @@ The discretization of these terms produces
 where
 \begin_inset Formula 
 \begin{equation}
-\boxed{\begin{aligned}\mathbf{k}^{Ju}_{ab} & =\alpha_{f}N_{a}\left[\left(\frac{\dot{J}^{f}}{J^{f}}-\divg\mathbf{v}^{s}-\frac{\gamma}{\beta\Delta t}\right)\grad N_{b}+\left(\grad N_{b}\otimes\frac{\grad J^{f}}{J^{f}}-\frac{\grad J^{f}}{J^{f}}\otimes\grad N_{b}\right)\cdot\mathbf{w}+\left(\mathbf{L}^{s}\right)^{T}\cdot\grad N_{b}\right]\end{aligned}
+\boxed{\begin{aligned}\mathbf{k}^{Ju}_{ab} & =\alpha_{f}N_{a}\left[\left(\frac{\dot{J}^{f}}{J^{f}}-\divg\mathbf{v}^{s}-\frac{\gamma}{\beta\Delta t}\right)\grad N_{b}\right]\\
+ & +\alpha_{f}N_{a}\left[\left(\grad N_{b}\otimes\frac{\grad J^{f}}{J^{f}}-\frac{\grad J^{f}}{J^{f}}\otimes\grad N_{b}\right)\cdot\mathbf{w}+\left(\mathbf{L}^{s}\right)^{T}\cdot\grad N_{b}\right]
+\end{aligned}
 }\label{eq:fsi-term-5-kJu}
 \end{equation}
 
@@ -24952,7 +24965,9 @@ At a fluid-solid interface
 The linearization of this work is given by
 \begin_inset Formula 
 \[
-D\delta G\left[\Delta\mathbf{u}\right]=\int_{\Gamma_{\eta}}-\delta\mathbf{v}^{s}\cdot\alpha_{f}\left[\left(\boldsymbol{\mathcal{C}}^{v}:\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)+\boldsymbol{\sigma}^{f}\cdot\left(\frac{\partial\Delta\mathbf{u}}{\partial\eta^{1}}\times\mathbf{g}_{2}+\mathbf{g}_{1}\times\frac{\partial\Delta\mathbf{u}}{\partial\eta^{2}}\right)\right]\,d\eta^{1}d\eta^{2}
+\begin{aligned}D\delta G\left[\Delta\mathbf{u}\right] & =\int_{\Gamma_{\eta}}-\delta\mathbf{v}^{s}\cdot\alpha_{f}\left[\left(\boldsymbol{\mathcal{C}}^{v}:\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\right]\,d\eta^{1}d\eta^{2}\\
+ & +\int_{\Gamma_{\eta}}-\delta\mathbf{v}^{s}\cdot\alpha_{f}\left[\boldsymbol{\sigma}^{f}\cdot\left(\frac{\partial\Delta\mathbf{u}}{\partial\eta^{1}}\times\mathbf{g}_{2}+\mathbf{g}_{1}\times\frac{\partial\Delta\mathbf{u}}{\partial\eta^{2}}\right)\right]\,d\eta^{1}d\eta^{2}
+\end{aligned}
 \]
 
 \end_inset
@@ -26946,7 +26961,8 @@ nolink "false"
  & +\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(-\frac{\varphi^{s}}{\varphi^{f^{2}}}\left(\divg\Delta\mathbf{u}\right)\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
  & +\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(2\frac{\varphi^{s}}{\varphi^{f^{3}}}\left(\divg\Delta\mathbf{u}\right)\mathbf{w}\otimes\grad\varphi^{f}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
  & +\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(-\frac{1}{\varphi^{f^{2}}}\mathbf{w}\otimes\left(-\grad^{T}\Delta\mathbf{u}\cdot\grad\varphi^{f}\right)\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
- & +\int_{\partial\Omega^{b}}\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(\frac{\varphi^{s}}{\varphi^{f^{2}}}\mathbf{w}\otimes\left(-\frac{1}{J}\left(\divg\Delta\mathbf{u}\right)\grad J+\grad\left(\divg\Delta\mathbf{u}\right)\right)\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
+ & +\int_{\partial\Omega^{b}}\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(\frac{\varphi^{s}}{\varphi^{f^{2}}}\mathbf{w}\otimes\left(-\frac{1}{J}\left(\divg\Delta\mathbf{u}\right)\grad J\right)\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
+ & +\int_{\partial\Omega^{b}}\delta\mathbf{v}\cdot\boldsymbol{\mathcal{C}}^{\tau}:\alpha_{f}\left(\frac{\varphi^{s}}{\varphi^{f^{2}}}\mathbf{w}\otimes\left(\grad\left(\divg\Delta\mathbf{u}\right)\right)\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\\
  & +\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\alpha_{f}\boldsymbol{\tau}\cdot\left(\frac{\partial\Delta\mathbf{u}}{\partial\eta^{1}}\times\mathbf{g}_{2}+\mathbf{g}_{1}\times\frac{\partial\Delta\mathbf{u}}{\partial\eta^{2}}\right)\thinspace d\eta^{1}d\eta^{2}\,,\\
 D\delta F\left[\Delta\mathbf{w}\right] & =\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\alpha_{f}\boldsymbol{\mathcal{C}}^{\tau}:\left(\frac{1}{\varphi^{f}}\grad\Delta\mathbf{w}-\frac{1}{\varphi^{f^{2}}}\Delta\mathbf{w}\otimes\grad\varphi^{f}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\thinspace d\eta^{1}d\eta^{2}\,,\\
 D\delta F\left[\Delta J^{f}\right] & =\int_{\partial\Omega^{b}}-\delta\mathbf{v}\cdot\alpha_{f}\left(-p^{\prime}\mathbf{I}+\boldsymbol{\tau}^{\prime}_{J}\right)\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)\Delta J^{f}\thinspace d\eta^{1}d\eta^{2}\,.
@@ -27673,7 +27689,8 @@ D\left(\delta W^{c}_{int}\right)\left[\Delta J^{f}\right] & =\sum_{\iota}\int_{\
  & -\delta\tilde{c}^{\iota}\alpha_{f}\frac{1}{J^{f}}\left(\tilde{\kappa}^{\iota}\frac{D^{f}\tilde{c}^{\iota}}{Dt}+\tilde{c}^{\iota}\sum_{\gamma}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\gamma}}\frac{D^{f}\tilde{c}^{\gamma}}{Dt}\right)\Delta J^{f}\\
  & -\delta\tilde{c}^{\iota}\alpha_{f}\left(\frac{\partial\tilde{\kappa}^{\iota}}{\partial J^{f}}\frac{D^{f}\tilde{c}^{\iota}}{Dt}+\tilde{c}^{\iota}\sum_{\gamma}\left(\frac{\partial^{2}\tilde{\kappa}^{\iota}}{\partial J^{f}\partial\tilde{c}^{\gamma}}\right)\frac{D^{f}\tilde{c}^{\gamma}}{Dt}\right)\Delta J^{f}\\
  & +\alpha_{f}\delta\tilde{c}^{\iota}\nu^{\iota}\frac{\partial\hat{\zeta}}{\partial J^{f}}\Delta J^{f}-\alpha_{f}\grad\delta\tilde{c}^{\iota}\cdot\left(\frac{\partial\tilde{\kappa}^{\iota}}{\partial J^{f}}d^{\iota}_{0}\grad\tilde{c}^{\iota}+\sum_{\gamma}z^{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J^{f}}d^{\gamma}_{0}\grad\tilde{c}^{\gamma}\right)\Delta J^{f}dv\\
-D\left(\delta W^{c}_{int}\right)\left[\Delta\tilde{c}^{\beta}\right] & =\sum_{\iota}\int_{\Omega^{f}}-\delta\tilde{c}^{\iota}\alpha_{f}\left(\delta_{\iota\beta}\tilde{\kappa}^{\beta}+\tilde{c}^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}\right)\left(\left(\frac{\alpha_{m}}{\alpha_{f}\gamma}\frac{1}{\Delta t}+\frac{1}{J^{f}}\frac{D^{f}J^{f}}{Dt}\right)\Delta\tilde{c}^{\beta}+\grad\Delta\tilde{c}^{\beta}\cdot\mathbf{v}^{f}\right)\\
+D\left(\delta W^{c}_{int}\right)\left[\Delta\tilde{c}^{\beta}\right] & =\sum_{\iota}\int_{\Omega^{f}}-\delta\tilde{c}^{\iota}\alpha_{f}\left(\delta_{\iota\beta}\tilde{\kappa}^{\beta}+\tilde{c}^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}\right)\left(\frac{\alpha_{m}}{\alpha_{f}\gamma}\frac{1}{\Delta t}+\frac{1}{J^{f}}\frac{D^{f}J^{f}}{Dt}\right)\Delta\tilde{c}^{\beta}\\
+ & +\sum_{\iota}\int_{\Omega^{f}}-\delta\tilde{c}^{\iota}\alpha_{f}\left(\delta_{\iota\beta}\tilde{\kappa}^{\beta}+\tilde{c}^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}\right)\left(\grad\Delta\tilde{c}^{\beta}\cdot\mathbf{v}^{f}\right)\\
  & +\delta\tilde{c}^{\iota}\alpha_{f}\nu^{\iota}\frac{\partial\hat{\zeta}}{\partial\tilde{c}^{\beta}}\Delta\tilde{c}^{\beta}\\
  & -\alpha_{f}\grad\delta\tilde{c}^{\iota}\cdot\left(\delta_{\iota\beta}\tilde{\kappa}^{\beta}d^{\beta}_{0}\grad\Delta\tilde{c}^{\beta}+\Delta\tilde{c}^{\beta}\left(\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}d^{\iota}_{0}+\tilde{\kappa}^{\iota}\frac{\partial d^{\iota}_{0}}{\partial\tilde{c}^{\beta}}\right)\grad\tilde{c}^{\iota}\right)\\
  & -\alpha_{f}\grad\delta\tilde{c}^{\iota}\cdot\left(z^{\beta}\tilde{\kappa}^{\beta}d^{\beta}_{0}\grad\Delta\tilde{c}^{\beta}+\Delta\tilde{c}^{\beta}\sum_{\gamma}z^{\gamma}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}d^{\gamma}_{0}+\tilde{\kappa}^{\gamma}\frac{\partial d^{\gamma}_{0}}{\partial\tilde{c}^{\beta}}\right)\grad\tilde{c}^{\gamma}\right)dv
@@ -27742,7 +27759,8 @@ and
 \[
 \begin{aligned}D\left(\delta G^{c}_{ext}\right)\left[\Delta\mathbf{v}^{f}\right] & =\mathbf{0}\\
 D\left(\delta G^{c}_{ext}\right)\left[\Delta J^{f}\right] & =-\sum_{\iota}\alpha_{f}\int_{\Omega^{f}}\grad\delta\tilde{c}^{\iota}\cdot\left(s^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial J^{f}}\tilde{c}^{\iota}\mathbf{b}^{\iota}+\sum_{\gamma}z^{\gamma}s^{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J^{f}}\tilde{c}^{\gamma}\mathbf{b}^{\gamma}\right)\Delta J^{f}dv\\
-D\left(\delta G^{c}_{ext}\right)\left[\Delta\tilde{c}^{\beta}\right] & =-\sum_{\iota}\alpha_{f}\int_{\Omega^{f}}\grad\delta\tilde{c}^{\iota}\cdot\left(\left(\delta_{\iota\beta}+z^{\beta}\right)s^{\beta}\tilde{\kappa}^{\beta}\mathbf{b}^{\beta}+s^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}\tilde{c}^{\iota}\mathbf{b}^{\iota}+\sum_{\gamma}z^{\gamma}s^{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}\tilde{c}^{\gamma}\mathbf{b}^{\gamma}\right)\Delta\tilde{c}^{\beta}\,dv
+D\left(\delta G^{c}_{ext}\right)\left[\Delta\tilde{c}^{\beta}\right] & =-\sum_{\iota}\alpha_{f}\int_{\Omega^{f}}\grad\delta\tilde{c}^{\iota}\cdot\left(\left(\delta_{\iota\beta}+z^{\beta}\right)s^{\beta}\tilde{\kappa}^{\beta}\mathbf{b}^{\beta}+s^{\iota}\frac{\partial\tilde{\kappa}^{\iota}}{\partial\tilde{c}^{\beta}}\tilde{c}^{\iota}\mathbf{b}^{\iota}\right)\Delta\tilde{c}^{\beta}\,dv\\
+ & -\sum_{\iota}\alpha_{f}\int_{\Omega^{f}}\grad\delta\tilde{c}^{\iota}\cdot\left(\sum_{\gamma}z^{\gamma}s^{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}\tilde{c}^{\gamma}\mathbf{b}^{\gamma}\right)\Delta\tilde{c}^{\beta}\,dv
 \end{aligned}
 \]
 
@@ -28137,7 +28155,7 @@ Since the virtual velocities
 \begin_inset Formula $\delta\mathbf{v}$
 \end_inset
 
-are arbitrary,
+ are arbitrary,
  a discretized Newton-Raphson scheme can be formulated as follows:
  
 \begin_inset Formula 
@@ -28252,13 +28270,13 @@ where
 \begin_inset Formula $s$
 \end_inset
 
-is determined from the line search.
+ is determined from the line search.
  With the updated position calculated,
  
 \begin_inset Formula $\mathbf{R}_{k}$
 \end_inset
 
-can be evaluated.
+ can be evaluated.
  Also,
  using equations 
 \begin_inset CommandInset ref
@@ -28285,7 +28303,7 @@ nolink "false"
 \begin_inset Formula $\mathbf{G}_{k}$
 \end_inset
 
- can be evaluted.
+ can be evaluated.
  The stiffness update can now be expressed as 
 \begin_inset Formula 
 \begin{equation}
@@ -28451,11 +28469,11 @@ The value of
 \begin_inset Formula $s$
 \end_inset
 
-is usually chosen so that the total potential energy 
+ is usually chosen so that the total potential energy 
 \begin_inset Formula $W\left(s\right)=W\left(\mathbf{x}_{k}+s\mathbf{u}\right)$
 \end_inset
 
-at the end of the iteration is minimized in the direction of 
+ at the end of the iteration is minimized in the direction of 
 \series bold
 
 \begin_inset Formula $\mathbf{u}$
@@ -28468,7 +28486,7 @@ at the end of the iteration is minimized in the direction of
 \begin_inset Formula $\mathbf{R}\left(\mathbf{x}_{k}+s\mathbf{u}\right)$
 \end_inset
 
-at the end of the iteration is orthogonal to 
+ at the end of the iteration is orthogonal to 
 \series bold
 
 \begin_inset Formula $\mathbf{u}$
@@ -28490,7 +28508,7 @@ However,
 \begin_inset Formula $s$
 \end_inset
 
-such that,
+ such that,
  
 \begin_inset Formula 
 \begin{equation}
@@ -28523,12 +28541,12 @@ nolink "false"
 \begin_inset Formula $s$
 \end_inset
 
-needs to be obtained.
+ needs to be obtained.
  For this reason it is convenient to approximate 
 \begin_inset Formula $R\left(s\right)$
 \end_inset
 
-as a quadratic in 
+ as a quadratic in 
 \begin_inset Formula $s$
 \end_inset
 
@@ -28545,7 +28563,7 @@ which yields a value for
 \begin_inset Formula $s$
 \end_inset
 
-as 
+ as 
 \begin_inset Formula 
 \begin{equation}
 s=\frac{r}{2}\pm\sqrt{\left(\frac{r}{2}\right)^{2}-r}\,,\quad r=\frac{R\left(0\right)}{R\left(1\right)}\,.\label{eq371}
@@ -28562,7 +28580,7 @@ If
 \begin_inset Formula $s$
 \end_inset
 
-is obtained:
+ is obtained:
  
 \begin_inset Formula 
 \begin{equation}
@@ -28579,7 +28597,7 @@ If
 \begin_inset Formula $s$
 \end_inset
 
-can be obtained by using the value that minimizes the quadratic function,
+ can be obtained by using the value that minimizes the quadratic function,
  that is,
  
 \begin_inset Formula $s_{1}=r/2$
@@ -28895,7 +28913,7 @@ where
  This parameter is the spectral radius for an infinite time step,
  which controls the amount of damping of high frequencies;
  a value of zero produces the greatest amount of damping,
- anihilating the highest frequency in one step,
+ annihilating the highest frequency in one step,
  whereas a value of one preserves the highest frequency.
 \end_layout
 
@@ -29178,7 +29196,7 @@ Here,
 \begin_inset Formula $\mathbf{r}_{i}$
 \end_inset
 
-are the location of the integration points in isoparametric coordinates,
+ are the location of the integration points in isoparametric coordinates,
  
 \begin_inset Formula $J$
 \end_inset
@@ -33575,7 +33593,7 @@ compatible strain
 \emph default
  formulation,
  where the calculation of strain components is based only on nodal displacements,
- similar to hexahedral or pentrahedral elements.
+ similar to hexahedral or pentahedral elements.
  Users should be aware that this compatible strain formulation is very susceptible to element locking when the shell thickness is much smaller than the shell size (e.g.,
  when the aspect ratio is less than 0.01).
  Therefore,
@@ -33776,6 +33794,7 @@ status open
 \align center
 \begin_inset Graphics
 	filename Figures/FigShellElementsTM.png
+	scale 75
 
 \end_inset
 
@@ -34318,7 +34337,7 @@ from which we may evaluate the contravariant basis vectors
 \end_inset
 
  is evaluated from the user-defined referential shell thickness,
- and the surface surface normals evaluated at each node.
+ and the surface normals evaluated at each node.
  If the shell surface is not planar in the reference configuration,
  users must be careful to select shell thicknesses that don't produce inverted elements (negative Jacobians) as a result of this extrapolation.
 \end_layout
@@ -34622,7 +34641,8 @@ where
 The linearization of the external work is
 \begin_inset Formula 
 \begin{equation}
-\begin{aligned}D\left(\delta W_{ext}\right) & =\sum^{m}_{a=1}\sum^{m}_{b=1}\int_{v}\left(\frac{1+\xi_{3}}{2}M_{a}\delta\mathbf{u}_{a}+\frac{1-\xi_{3}}{2}M_{a}\delta\mathbf{w}_{a}\right)\cdot\rho\grad\mathbf{b}\cdot\left(\frac{1+\xi_{3}}{2}\Delta\mathbf{u}_{b}+\frac{1-\xi_{3}}{2}M_{b}\Delta\mathbf{w}_{b}\right)\,dv\\
+\begin{aligned}D\left(\delta W_{ext}\right) & =\sum^{m}_{a=1}\sum^{m}_{b=1}\int_{v}\left(\frac{1+\xi_{3}}{2}M_{a}\delta\mathbf{u}_{a}+\frac{1-\xi_{3}}{2}M_{a}\delta\mathbf{w}_{a}\right)\cdot\rho\grad\mathbf{b}\cdot\left(\frac{1+\xi_{3}}{2}\Delta\mathbf{u}_{b}\right)\,dv\\
+ & +\sum^{m}_{a=1}\sum^{m}_{b=1}\int_{v}\left(\frac{1+\xi_{3}}{2}M_{a}\delta\mathbf{u}_{a}+\frac{1-\xi_{3}}{2}M_{a}\delta\mathbf{w}_{a}\right)\cdot\rho\grad\mathbf{b}\cdot\left(\frac{1-\xi_{3}}{2}M_{b}\Delta\mathbf{w}_{b}\right)\,dv\\
  & =\sum_{a}\sum_{b}\left[\begin{array}{cc}
 \delta\mathbf{u}_{a} & \delta\mathbf{w}_{a}\end{array}\right]\left[\begin{array}{cc}
 \mathbf{K}^{uu}_{ab} & \mathbf{K}^{uw}_{ab}\\
@@ -34716,7 +34736,7 @@ Shell sandwiched between solid elements
 
 \begin_layout Standard
 When a shell is sandwiched between two solid elements,
- we reassign the DOF ID's of the the solid 
+ we reassign the DOF ID's of the solid 
 \begin_inset Formula $\mathbf{u}_{b}$
 \end_inset
 
@@ -36345,15 +36365,15 @@ where
 \begin_inset Formula $I_{1}$
 \end_inset
 
-and 
+ and 
 \begin_inset Formula $I_{2}$
 \end_inset
 
-are the first and second invariants of the right Cauchy-Green tensor and 
+ are the first and second invariants of the right Cauchy-Green tensor and 
 \begin_inset Formula $J$
 \end_inset
 
-the jacobian of the deformation.
+ the jacobian of the deformation.
  Furthermore,
  
 \begin_inset Formula 
@@ -37479,7 +37499,7 @@ where
 \begin_inset Formula $\alpha\geqslant0$
 \end_inset
 
-and 
+ and 
 \begin_inset Formula $\beta\geqslant2$
 \end_inset
 
@@ -38326,7 +38346,7 @@ Here,
 \begin_inset Formula $F_{2}$
 \end_inset
 
-represents the contribution from the fiber family.
+ represents the contribution from the fiber family.
  The strain energy of the fiber family is as follows:
  
 \begin_inset Formula 
@@ -38614,7 +38634,7 @@ where
 \begin_inset Formula $\alpha\geqslant0$
 \end_inset
 
-and 
+ and 
 \begin_inset Formula $\beta\geqslant2$
 \end_inset
 
@@ -38653,7 +38673,7 @@ Note:
 \begin_inset Formula $\beta>2$
 \end_inset
 
-when a smooth transition in the stress is desired from compression to tension.
+ when a smooth transition in the stress is desired from compression to tension.
 \end_layout
 
 \begin_layout Subsection
@@ -39620,7 +39640,7 @@ nolink "false"
 \end_inset
 
 .
- This constitutive model is insensitive to flipping the spring and dashopt sequence in the Maxwell element,
+ This constitutive model is insensitive to flipping the spring and dashpot sequence in the Maxwell element,
  as should be expected.
  Now,
  for an instantaneous step strain,
@@ -40856,7 +40876,7 @@ To satisfy
 \begin_inset Formula $g\left(0\right)=1$
 \end_inset
 
- the continous relaxation spectrum 
+ the continuous relaxation spectrum 
 \begin_inset Formula $\hat{\gamma}\left(\tau\right)$
 \end_inset
 
@@ -41645,7 +41665,7 @@ The referential mass density of the solid mixture is
 \begin_inset Formula $\rho^{b}_{r},$
 \end_inset
 
-such that the mixture mass balance is satisfied by
+ such that the mixture mass balance is satisfied by
 \begin_inset Formula 
 \begin{equation}
 \rho_{r}=\rho^{i}_{r}+\rho^{b}_{r}\,.\label{eq:dmg-mass-balance}
@@ -43195,20 +43215,15 @@ yield measure
 \end_inset
 
  is the right stretch tensor from the polar decomposition 
-\begin_inset Formula $\mathbf{F}^{\sigma}=\mathbf{R}\cdot\mathbf{U}^{\sigma}$
+\begin_inset Formula $\mathbf{F}^{\sigma}=\mathbf{R}^{\sigma}\cdot\mathbf{U}^{\sigma}$
 \end_inset
 
 ,
  and 
-\begin_inset Formula $\mathbf{R}$
+\begin_inset Formula $\mathbf{R}^{\sigma}$
 \end_inset
 
- is the rotation tensor,
- assumed to also be the rotation tensor of 
-\begin_inset Formula $\mathbf{F}^{s}$
-\end_inset
-
-.
+ is the associated rotation tensor.
  Thus,
  according to eq.
 \begin_inset CommandInset ref
@@ -43223,10 +43238,115 @@ nolink "false"
 
 ,
  
-\begin_inset Formula $\mathbf{U}^{s}=\mathbf{U}^{\sigma}\cdot\mathbf{F}^{\sigma s}$
+\begin_inset Formula $\mathbf{F}^{s}=\mathbf{F}^{\sigma}\cdot\mathbf{F}^{\sigma s}$
 \end_inset
 
 .
+ Since 
+\begin_inset Formula $\mathbf{F}^{\sigma s}$
+\end_inset
+
+ is a time-invariant mapping between reference configurations,
+ it is unaffected by a superposed rigid-body motion,
+ under which 
+\begin_inset Formula $\mathbf{F}^{s}\to\mathbf{Q}\cdot\mathbf{F}^{s}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathbf{F}^{\sigma}\to\mathbf{Q}\cdot\mathbf{F}^{\sigma}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\mathbf{Q}$
+\end_inset
+
+ is a proper orthogonal tensor;
+ it follows that 
+\begin_inset Formula $\mathbf{F}^{\sigma s}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\mathbf{C}^{s}$
+\end_inset
+
+ (where 
+\begin_inset Formula $\mathbf{C}^{s}=\left(\mathbf{F}^{s}\right)^{T}\cdot\mathbf{F}^{s}$
+\end_inset
+
+ is the right Cauchy-Green tensor of the master constituent) and 
+\begin_inset Formula $\mathbf{U}^{\sigma}$
+\end_inset
+
+ = 
+\begin_inset Formula $\left[\left(\mathbf{F}^{\sigma s}\right)^{-T}\cdot\mathbf{C}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}\right]^{1/2}$
+\end_inset
+
+ are invariant to orthogonal transformations.
+ In general,
+ the rotation 
+\begin_inset Formula $\mathbf{R}^{\sigma}$
+\end_inset
+
+ differs from the rotation tensor 
+\begin_inset Formula $\mathbf{R}^{s}$
+\end_inset
+
+ of 
+\begin_inset Formula $\mathbf{F}^{s}$
+\end_inset
+
+,
+ since 
+\begin_inset Formula $\mathbf{U}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}$
+\end_inset
+
+ is not symmetric unless 
+\begin_inset Formula $\mathbf{U}^{s}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathbf{F}^{\sigma s}$
+\end_inset
+
+ are suitably coaxial;
+ therefore 
+\begin_inset Formula $\mathbf{F}^{\sigma}$
+\end_inset
+
+ must be evaluated from Eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:general-total-def-grad"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ rather than by assuming that all generations share the rotation of 
+\begin_inset Formula $\mathbf{F}^{s}$
+\end_inset
+
+ (an assumption retained in the original formulation of Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Reactive-Plasticity-Numerical"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
@@ -43309,7 +43429,7 @@ literal "false"
 ,
 \begin_inset Formula 
 \begin{equation}
-\mathbf{N}^{\sigma}=\frac{1}{2}\left(\mathbf{R}^{T}\cdot\mathbf{M}^{\sigma}\cdot\mathbf{R}\cdot\left(\mathbf{U}^{\sigma}\right)^{-1}+\left(\mathbf{U}^{\sigma}\right)^{-1}\cdot\mathbf{R}^{T}\cdot\left(\mathbf{M}^{\sigma}\right)^{T}\cdot\mathbf{R}\right)\,,\label{eq:plasticity-normal-analytical}
+\mathbf{N}^{\sigma}=\frac{1}{2}\left(\left(\mathbf{R}^{\sigma}\right)^{T}\cdot\mathbf{M}^{\sigma}\cdot\mathbf{R}^{\sigma}\cdot\left(\mathbf{U}^{\sigma}\right)^{-1}+\left(\mathbf{U}^{\sigma}\right)^{-1}\cdot\left(\mathbf{R}^{\sigma}\right)^{T}\cdot\left(\mathbf{M}^{\sigma}\right)^{T}\cdot\mathbf{R}^{\sigma}\right)\,,\label{eq:plasticity-normal-analytical}
 \end{equation}
 
 \end_inset
@@ -43330,7 +43450,18 @@ and
 \begin_inset Formula $\sigma$
 \end_inset
 
-.
+,
+ i.e.,
+ the push-forward of 
+\begin_inset Formula $\mathbb{C}^{\sigma}=\partial\mathbf{S}^{\sigma}/\partial\mathbf{E}^{\sigma}$
+\end_inset
+
+ divided by 
+\begin_inset Formula $J^{\sigma}$
+\end_inset
+
+,
+ which is associated with the Truesdell rate of the Cauchy stress.
  The tensor 
 \begin_inset Formula $\mathbf{M}^{\sigma}$
 \end_inset
@@ -43346,6 +43477,63 @@ and
 
 ,
  a property used in the numerical implementation below.
+ This property holds when 
+\begin_inset Formula $\Phi$
+\end_inset
+
+ depends on the deformation only through 
+\begin_inset Formula $\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+;
+ frame invariance then requires 
+\begin_inset Formula $\Phi$
+\end_inset
+
+ to be an isotropic function of 
+\begin_inset Formula $\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+,
+ so that 
+\begin_inset Formula $\partial\Phi/\partial\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+ commutes with 
+\begin_inset Formula $\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathbf{M}^{\sigma}$
+\end_inset
+
+ is symmetric.
+ Yield measures expressed in terms of strain or strain energy are not functions of 
+\begin_inset Formula $\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+;
+ for these,
+ 
+\begin_inset Formula $\mathbf{M}^{\sigma}$
+\end_inset
+
+ is evaluated directly (Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Reactive-Plasticity-Numerical"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
  For example,
  for the von Mises stress,
  
@@ -43694,15 +43882,20 @@ where
 \begin_inset Formula $\mathbf{U}^{v}$
 \end_inset
 
- are evaluated from 
-\begin_inset Formula $\mathbf{U}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}=\mathbf{U}^{\sigma}$
+ are the right stretch tensors of 
+\begin_inset Formula $\mathbf{F}^{\sigma}=\mathbf{F}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}$
 \end_inset
 
  (
 \begin_inset Formula $\sigma=u,v$
 \end_inset
 
-) and eq.
+),
+ with 
+\begin_inset Formula $\mathbf{F}^{vs}$
+\end_inset
+
+ given by eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:plasticity-Fvsi-normality"
@@ -43713,19 +43906,7 @@ nolink "false"
 
 \end_inset
 
- (the product 
-\begin_inset Formula $\mathbf{U}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}$
-\end_inset
-
- is generally not symmetric,
- except under proportional loading;
- more generally,
- 
-\begin_inset Formula $\mathbf{F}^{\sigma}=\mathbf{F}^{s}\cdot\left(\mathbf{F}^{\sigma s}\right)^{-1}$
-\end_inset
-
-,
- see Section
+ (see Section
 \begin_inset space ~
 \end_inset
 
@@ -43932,7 +44113,8 @@ rtol
 \begin_inset Formula $\hat{\mathbf{N}}^{v}$
 \end_inset
 
- evaluated at the elastic predictor;
+ evaluated at the elastic predictor (in the symmetric formulation without the Mandel normal it is re-evaluated when needed,
+ as described below);
  this approximation becomes exact as the increment decreases 
 \begin_inset CommandInset citation
 LatexCommand citep
@@ -44086,12 +44268,116 @@ nolink "false"
 
 \end_inset
 
- and the constraint 
-\begin_inset Formula $\det\mathbf{F}^{vs}=1$
+ is generally not satisfied exactly,
+ since the rotation of 
+\begin_inset Formula $\mathbf{F}^{v}$
 \end_inset
 
- are satisfied exactly only under proportional loading,
- when all these tensors are coaxial.
+ is taken to be 
+\begin_inset Formula $\mathbf{R}$
+\end_inset
+
+ rather than the rotation of 
+\begin_inset Formula $\mathbf{F}^{u}$
+\end_inset
+
+.
+ Furthermore,
+ 
+\begin_inset Formula $\xi$
+\end_inset
+
+ normalizes the determinant of 
+\begin_inset Formula $\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)$
+\end_inset
+
+ before it is symmetrized,
+ so that
+\begin_inset Formula 
+\begin{equation}
+\det\mathbf{F}^{vs}=\frac{\det\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)}{\det\left(\mathrm{sym}\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)\right)}\ge1\,,\label{eq:plasticity-original-Jvs}
+\end{equation}
+
+\end_inset
+
+where the inequality follows from 
+\begin_inset Formula $\det\left(\mathrm{sym}\,\mathbf{B}\right)\le\det\mathbf{B}$
+\end_inset
+
+ for any tensor 
+\begin_inset Formula $\mathbf{B}$
+\end_inset
+
+ whose symmetric part is positive definite.
+ For example,
+ when 
+\begin_inset Formula $\mathbf{U}^{u}$
+\end_inset
+
+ is diagonal and 
+\begin_inset Formula $\mathbf{G}=\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}$
+\end_inset
+
+ has a single off-diagonal component 
+\begin_inset Formula $G_{12}$
+\end_inset
+
+,
+ symmetrization reduces the determinant of the corresponding two-dimensional block by 
+\begin_inset Formula $\left(U^{u}_{11}-U^{u}_{22}\right)^{2}G^{2}_{12}/4$
+\end_inset
+
+.
+ Equality holds in eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-original-Jvs"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ when 
+\begin_inset Formula $\mathbf{U}^{u}$
+\end_inset
+
+ and 
+\begin_inset Formula $\hat{\mathbf{N}}^{v}$
+\end_inset
+
+ are coaxial,
+ which is always the case when both the elastic response and the yield measure are isotropic.
+ Otherwise,
+ e.g.,
+ for an anisotropic elastic response under off-axis or non-proportional loading,
+ the isochoric constraint is violated in exact arithmetic.
+ The violation is of second order in 
+\begin_inset Formula $\lambda$
+\end_inset
+
+ and does not accumulate,
+ since 
+\begin_inset Formula $\xi$
+\end_inset
+
+ is re-evaluated at each increment,
+ but the elastic volume ratio 
+\begin_inset Formula $J^{v}=J^{s}/J^{vs}$
+\end_inset
+
+ is then smaller than 
+\begin_inset Formula $J^{s}$
+\end_inset
+
+,
+ which biases the pressure and internal force,
+ whereas the strain energy density evaluated by FEBio assumes 
+\begin_inset Formula $J^{vs}=1$
+\end_inset
+
+ when plastic deformation is isochoric.
 \end_layout
 
 \begin_layout Standard
@@ -44165,20 +44451,64 @@ and the right Cauchy-Green tensor
 \end_inset
 
  remains symmetric.
+ Since 
+\begin_inset Formula $\mathbf{F}^{v}$
+\end_inset
+
+ is evaluated directly from 
+\begin_inset Formula $\left(\mathbf{F}^{vs}\right)^{-1}$
+\end_inset
+
+,
+ the constraint 
+\begin_inset Formula $\det\mathbf{F}^{vs}=1$
+\end_inset
+
+ holds exactly and 
+\begin_inset Formula $J^{v}=J^{s}$
+\end_inset
+
+;
+ this formulation is therefore preferable when the elastic response or the yield measure is anisotropic.
  In this formulation the flow direction is normal to the yield surface with respect to 
 \begin_inset Formula $\mathbf{G}$
 \end_inset
 
-,
+:
+ regarding 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+ in eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-symmetric-update"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ as an arbitrary symmetric,
+ positive-definite tensor (with 
+\begin_inset Formula $\xi$
+\end_inset
+
+ held fixed),
  such that 
 \begin_inset Formula $d\Phi=\mathbf{N}^{v}_{G}:d\mathbf{G}$
+\end_inset
+
+ at 
+\begin_inset Formula $\mathbf{G}=\mathbf{I}$
 \end_inset
 
 ,
  which yields
 \begin_inset Formula 
 \begin{equation}
-\mathbf{N}^{v}_{G}=\mathrm{sym}\left(\left(\mathbf{F}^{v}\right)^{T}\cdot\mathbf{M}^{v}\cdot\left(\mathbf{F}^{v}\right)^{-T}\right)\,,\label{eq:plasticity-normal-G}
+\mathbf{N}^{v}_{G}=\mathrm{sym}\left(\left(\mathbf{F}^{u}\right)^{T}\cdot\mathbf{M}^{u}\cdot\left(\mathbf{F}^{u}\right)^{-T}\right)\,,\label{eq:plasticity-normal-G}
 \end{equation}
 
 \end_inset
@@ -44250,6 +44580,171 @@ where the first term is omitted when plastic deformation is not constrained to b
 \begin_layout Standard
 
 \shape italic
+Repeated line searches.
+
+\shape default
+ With the symmetric formulation and the normal of eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-G"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ a single search along 
+\begin_inset Formula $\hat{\mathbf{N}}^{v}$
+\end_inset
+
+ may not reach 
+\begin_inset Formula $\varphi=0$
+\end_inset
+
+.
+ Stopping there would leave 
+\begin_inset Formula $\varphi>0$
+\end_inset
+
+,
+ so that additional plastic flow would be produced at every subsequent evaluation,
+ even at fixed deformation.
+ Therefore,
+ the search is repeated from the iterate closest to the yield surface:
+ letting 
+\begin_inset Formula $\mathbf{G}_{0}$
+\end_inset
+
+ denote the current value of 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+,
+ the update becomes 
+\begin_inset Formula $\mathbf{G}=\mathbf{G}_{0}-\lambda\hat{\mathbf{N}}^{v}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\hat{\mathbf{N}}^{v}$
+\end_inset
+
+ is now the unit tensor along the gradient of 
+\begin_inset Formula $\Phi$
+\end_inset
+
+ with respect to 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+,
+ evaluated at 
+\begin_inset Formula $\mathbf{G}=\mathbf{G}_{0}$
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+\mathbf{N}^{v}_{G}=\mathrm{sym}\left(\left(\mathbf{F}^{u}\right)^{T}\cdot\mathbf{M}^{v}\cdot\left(\mathbf{F}^{u}\right)^{-T}\cdot\mathbf{G}^{-1}_{0}\right)-\frac{\tr\mathbf{M}^{v}}{3}\mathbf{G}^{-1}_{0}\,.\label{eq:plasticity-normal-G-repeat}
+\end{equation}
+
+\end_inset
+
+The last term,
+ which is present only when plastic deformation is constrained to be isochoric,
+ accounts for the variation of 
+\begin_inset Formula $\xi$
+\end_inset
+
+ with 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+,
+ since 
+\begin_inset Formula $d\xi/\xi=-\frac{1}{3}\mathbf{G}^{-1}:d\mathbf{G}$
+\end_inset
+
+;
+ then 
+\begin_inset Formula $\mathbf{N}^{v}_{G}:\mathbf{G}_{0}=0$
+\end_inset
+
+ and eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-G-repeat"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is the exact gradient on the isochoric manifold.
+ Positive definiteness of 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+ now requires 
+\begin_inset Formula $\lambda<1/e_{\max}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $e_{\max}$
+\end_inset
+
+ is the largest eigenvalue of 
+\begin_inset Formula $\mathbf{G}^{-1/2}_{0}\cdot\hat{\mathbf{N}}^{v}\cdot\mathbf{G}^{-1/2}_{0}$
+\end_inset
+
+.
+ Since 
+\begin_inset Formula $\mathbf{G}_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $\hat{\mathbf{N}}^{v}$
+\end_inset
+
+ are symmetric,
+ 
+\begin_inset Formula $\mathbf{G}$
+\end_inset
+
+ remains symmetric and the plastic deformation increment remains a pure stretch.
+ The searches are repeated (at most 20 times) until 
+\begin_inset Formula $\left|\varphi\right|\le\varepsilon\Phi_{m\beta}$
+\end_inset
+
+,
+ or until a search no longer reduces 
+\begin_inset Formula $\left|\varphi\right|$
+\end_inset
+
+ by more than 
+\begin_inset Formula $\varepsilon\Phi_{m\beta}$
+\end_inset
+
+,
+ i.e.,
+ a minimum of 
+\begin_inset Formula $\left|\varphi\right|$
+\end_inset
+
+ has been reached along the admissible directions.
+ The first search is identical to the single search described above,
+ so results are unchanged whenever it converges.
+ With the Mandel normal,
+ a single search is performed.
+\end_layout
+
+\begin_layout Standard
+
+\shape italic
 Mandel stress normal.
 
 \shape default
@@ -44300,7 +44795,9 @@ which is normal to the yield surface in the space of the Mandel stress
 \end_layout
 
 \begin_layout Standard
-Since 
+In the original formulation,
+ and in the symmetric formulation with the Mandel normal,
+ since 
 \begin_inset Formula $\hat{\mathbf{N}}^{v}$
 \end_inset
 
@@ -44313,9 +44810,259 @@ Since
 \end_inset
 
  is retained and a warning is issued;
- the global iterations then typically proceed to equilibrium states at which the plastic consistency condition is satisfied.
+ this is acceptable at intermediate iterates of the global Newton solution,
+ but at the converged solution every yielding bond family must satisfy 
+\begin_inset Formula $\left|\varphi\right|\le\varepsilon\Phi_{m\beta}$
+\end_inset
+
+;
+ otherwise its stress exceeds the yield threshold,
+ so the time step is rejected and,
+ with automatic time stepping,
+ retried with a smaller increment.
+ A bond family acquires its yielded mass fraction only when the return map produces a plastic update,
+ and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged.
  Since the error introduced by evaluating the flow direction at the elastic predictor increases with the size of the increment,
  time steps should be small enough that the solution is insensitive to them.
+ To reduce this sensitivity,
+ the return map is evaluated in 
+\begin_inset Formula $n$
+\end_inset
+
+ substeps:
+ the increment of the total deformation gradient from its converged value 
+\begin_inset Formula $\mathbf{F}^{s}_{p}$
+\end_inset
+
+ at the start of the time step to 
+\begin_inset Formula $\mathbf{F}^{s}$
+\end_inset
+
+ is divided into equal parts,
+ 
+\begin_inset Formula $\mathbf{F}^{s}_{k}=\mathbf{F}^{s}_{p}+\frac{k}{n}\left(\mathbf{F}^{s}-\mathbf{F}^{s}_{p}\right)$
+\end_inset
+
+,
+ 
+\begin_inset Formula $k=1,\ldots,n$
+\end_inset
+
+,
+ and the return map of each substep starts from the plastic deformation found in the previous one.
+ The number of substeps is chosen so that the elastic predictor of each substep exceeds the yield threshold by at most 
+\begin_inset Formula $\Phi_{m\beta}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $n=\left\lceil \varphi\left(\mathbf{F}^{u}\right)/\Phi_{m\beta}\right\rceil $
+\end_inset
+
+,
+ up to the limit set by the parameter 
+\emph on
+max_substeps
+\emph default
+ (100 by default);
+ a warning is issued when this limit is reached at the converged solution,
+ since the response may then depend on the time step size.
+ Without substepping,
+ a predictor that exceeds the yield surface by a large multiple of 
+\begin_inset Formula $\Phi_{m\beta}$
+\end_inset
+
+,
+ as occurs with a small yield threshold,
+ may return to a stress state on the yield surface that differs substantially from the converged response.
+\end_layout
+
+\begin_layout Standard
+Yield measures expressed in terms of strain or strain energy (the damage criteria 
+\shape italic
+DC Simo
+\shape default
+,
+ 
+\shape italic
+DC strain energy density
+\shape default
+,
+ 
+\shape italic
+DC specific strain energy
+\shape default
+,
+ 
+\shape italic
+DC max normal Lagrange strain
+\shape default
+,
+ 
+\shape italic
+DC octahedral shear strain
+\shape default
+,
+ and 
+\shape italic
+DC octahedral natural strain
+\shape default
+) are not functions of the Cauchy stress,
+ so eqs.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-analytical"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+-
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-M-tensor"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ do not apply.
+ For these criteria FEBio evaluates the tensor 
+\begin_inset Formula $\mathbf{M}^{\sigma}$
+\end_inset
+
+ satisfying 
+\begin_inset Formula $d\Phi=\mathbf{M}^{\sigma}:\mathbf{L}^{\sigma}$
+\end_inset
+
+ directly.
+ Since 
+\begin_inset Formula $d\Psi_{0}=J^{\sigma}\boldsymbol{\sigma}^{\sigma}:\mathbf{L}^{\sigma}$
+\end_inset
+
+ and 
+\begin_inset Formula $d\mathbf{E}^{\sigma}=\left(\mathbf{F}^{\sigma}\right)^{T}\cdot\mathbf{D}^{\sigma}\cdot\mathbf{F}^{\sigma}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\mathbf{D}^{\sigma}$
+\end_inset
+
+ is the symmetric part of 
+\begin_inset Formula $\mathbf{L}^{\sigma}$
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+\mathbf{M}^{\sigma}=\begin{cases}
+J^{\sigma}\boldsymbol{\sigma}^{\sigma} & \Phi=\Psi_{0}\\
+J^{\sigma}\boldsymbol{\sigma}^{\sigma}/\Phi & \Phi=\sqrt{2\Psi_{0}}\\
+J^{\sigma}\boldsymbol{\sigma}^{\sigma}/\rho_{r} & \Phi=\Psi_{0}/\rho_{r}\\
+\left(\mathbf{F}^{\sigma}\cdot\mathbf{n}\right)\otimes\left(\mathbf{F}^{\sigma}\cdot\mathbf{n}\right) & \Phi=\max\operatorname{eig}\mathbf{E}^{\sigma}\\
+\dfrac{2}{3\Phi}\mathbf{F}^{\sigma}\cdot\dev\mathbf{E}^{\sigma}\cdot\left(\mathbf{F}^{\sigma}\right)^{T} & \Phi=\sqrt{\frac{2}{3}\dev\mathbf{E}^{\sigma}:\dev\mathbf{E}^{\sigma}}\\
+\dfrac{2}{3\Phi}\dev\mathbf{h}^{\sigma} & \Phi=\sqrt{\frac{2}{3}\dev\mathbf{h}^{\sigma}:\dev\mathbf{h}^{\sigma}}
+\end{cases}\,,\label{eq:plasticity-M-strain-criteria}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\mathbf{E}^{\sigma}$
+\end_inset
+
+ is the Lagrange strain of 
+\begin_inset Formula $\mathbf{F}^{\sigma}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\mathbf{n}$
+\end_inset
+
+ is the principal direction of its largest eigenvalue (averaged over repeated eigenvalues),
+ 
+\begin_inset Formula $\mathbf{h}^{\sigma}=\frac{1}{2}\ln\mathbf{b}^{\sigma}$
+\end_inset
+
+ is the left Hencky strain,
+ and 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ is the referential density of the elastic material.
+ The last expression uses the fact that 
+\begin_inset Formula $\dev\mathbf{h}^{\sigma}$
+\end_inset
+
+ is coaxial with 
+\begin_inset Formula $\mathbf{b}^{\sigma}$
+\end_inset
+
+,
+ so that 
+\begin_inset Formula $\dev\mathbf{h}^{\sigma}:d\mathbf{h}^{\sigma}=\dev\mathbf{h}^{\sigma}:\mathbf{D}^{\sigma}$
+\end_inset
+
+.
+ The normal and the flow direction then follow from eqs.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-analytical"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-G"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ with this 
+\begin_inset Formula $\mathbf{M}^{\sigma}$
+\end_inset
+
+.
+ The Mandel stress normal of eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-normal-Mandel"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ requires 
+\begin_inset Formula $\partial\Phi/\partial\boldsymbol{\sigma}$
+\end_inset
+
+ and is therefore not available for these criteria.
+ Since the maximum normal Lagrange strain is not a smooth function of the deformation,
+ a single search along a fixed direction may fail to reach the yield surface when plastic deformation is isochoric,
+ because the volume-preserving scaling 
+\begin_inset Formula $\xi$
+\end_inset
+
+ increases the transverse stretches;
+ the symmetric formulation,
+ whose repeated searches re-evaluate the direction,
+ is recommended in that case.
 \end_layout
 
 \begin_layout Standard
@@ -48364,7 +49111,7 @@ nolink "false"
  under the simplifying assumption that the reversible reaction between the enzyme and substrate reaches steady state much faster than the subsequent forward reaction forming the product.
  If the first and second reactions are denoted by subscripts 1 and 2,
  respectively,
- the law of mass action for the first (reversible) and second (forwar) reaction produces 
+ the law of mass action for the first (reversible) and second (forward) reaction produces 
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\hat{\zeta}_{1} & =k_{F1}c^{e}c^{s}-k_{R1}c^{es},\quad\hat{\zeta}_{2}=k_{F2}c^{es}\,,\\
@@ -48380,7 +49127,7 @@ The total enzyme concentration remains constant at
 \end_inset
 
 ,
- so that
+ so that 
 \begin_inset Formula $\hat{\zeta}_{1}=k_{F1}c^{e}_{0}c^{s}-\left(k_{F1}c^{s}+k_{R1}\right)c^{es}$
 \end_inset
 
@@ -48561,7 +49308,7 @@ literal "false"
 \end_inset
 
  it was proposed to let osteocytes serve as sensing cells,
- such that the remodeling rate may depend on cells in the neighborhood of the the point at which remodeling is calculated.
+ such that the remodeling rate may depend on cells in the neighborhood of the point at which remodeling is calculated.
  In that case,
  the model of eq.
 \begin_inset CommandInset ref
@@ -49277,7 +50024,7 @@ Here,
 
 \series default
  the externally applied loads.
- The upperscript index 
+ The superscript index 
 \begin_inset Formula $k$
 \end_inset
 
@@ -49286,7 +50033,7 @@ Here,
 \begin_inset Formula $n$
 \end_inset
 
-refers to the time increment.
+ refers to the time increment.
  The trapezoidal (or midpoint) rule is used to perform the time integration.
  This results in the following approximations for the displacement and velocity updates.
  
@@ -49899,7 +50646,7 @@ where
  This parameter is the spectral radius for an infinite time step,
  which controls the amount of damping of high frequencies;
  a value of zero produces the greatest amount of damping,
- anihilating the highest frequency in one step,
+ annihilating the highest frequency in one step,
  whereas a value of one preserves the highest frequency.
 \end_layout
 
@@ -50593,7 +51340,7 @@ However,
 \begin_inset Formula $\boldsymbol{\sigma}_{n+\alpha_{f}}\equiv\boldsymbol{\sigma}\left(\mathbf{F}_{n+\alpha_{f}}\right)$
 \end_inset
 
- obtained from the momentum balance may not necessarity satisfy this equation.
+ obtained from the momentum balance may not necessarily satisfy this equation.
  Thus,
  to satisfy energy balance over consecutive time steps,
  we want to evaluate an effective stress 
@@ -52362,7 +53109,7 @@ The volume occupied by body
 \begin_inset Formula $\Omega^{\left(i\right)}\subset\mathbb{R}^{3}$
 \end_inset
 
-where 
+ where 
 \begin_inset Formula $i=1,2$
 \end_inset
 
@@ -52676,7 +53423,7 @@ where
 \begin_inset Formula $\varphi$
 \end_inset
 
-and 
+ and 
 \begin_inset Formula $w$
 \end_inset
 
@@ -53007,7 +53754,7 @@ The specific form for
 \begin_inset Formula $t_{N}$
 \end_inset
 
-will depend on the method employed for enforcing the contact constraint.
+ will depend on the method employed for enforcing the contact constraint.
 \end_layout
 
 \begin_layout Subsection
@@ -55665,11 +56412,11 @@ nolink "false"
 \end_inset
 
 ,
- and the vector gap
+ and the vector gap 
 \begin_inset Formula $\mathbf{g}_{s}$
 \end_inset
 
- is replaced by
+ is replaced by 
 \begin_inset Formula $\mathbf{g}_{s}-g_{0}\mathbf{n}^{(1)}$
 \end_inset
 
@@ -55694,11 +56441,11 @@ nolink "false"
 \end_inset
 
 ,
- so that the contact constraints are satisfied when the surfaces are separated by
+ so that the contact constraints are satisfied when the surfaces are separated by 
 \begin_inset Formula $g_{0}$
 \end_inset
 
- along
+ along 
 \begin_inset Formula $\mathbf{n}^{(1)}$
 \end_inset
 
@@ -62985,7 +63732,7 @@ nolink "false"
 \begin_inset Formula $\delta\mathbf{g}$
 \end_inset
 
- and
+ and 
 \begin_inset Formula $\Delta\mathbf{g}$
 \end_inset
 
@@ -64144,13 +64891,13 @@ Similarly,
 \mathbf{k}^{\left(1,1\right)}_{ac} & k^{\left(1,1\right)}_{ac} & 0 & 0\\
 \mathbf{k}^{\alpha\left(1,1\right)}_{ac} & 0 & k^{\alpha\alpha\left(1,1\right)}_{ac} & 0\\
 \mathbf{k}^{\beta\left(1,1\right)}_{ac} & 0 & 0 & k^{\beta\beta\left(1,1\right)}_{ac}
-\end{array}\right]\cdot\left[\begin{array}{c}
+\end{array}\right]\right.\right.\\
+ & \cdot\left[\begin{array}{c}
 \Delta\mathbf{u}^{\left(1\right)}_{c}\\
 \Delta\tilde{p}^{\left(1\right)}_{c}\\
 \Delta\tilde{c}^{\alpha\left(1\right)}_{c}\\
 \Delta\tilde{c}^{\beta\left(1\right)}_{c}
-\end{array}\right]\right.\right.\\
- & +\left.\sum\limits^{m^{\left(2\right)}_{k}}_{d=1}\left[\begin{array}{cccc}
+\end{array}\right]+\left.\sum\limits^{m^{\left(2\right)}_{k}}_{d=1}\left[\begin{array}{cccc}
 \mathbf{K}^{\left(1,2\right)}_{ad,k} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
 \mathbf{0} & k^{\left(1,2\right)}_{ad,k} & 0 & 0\\
 \mathbf{0} & 0 & k^{\alpha\alpha\left(1,2\right)}_{ad,k} & 0\\
@@ -64167,12 +64914,12 @@ Similarly,
 \mathbf{k}^{\left(2,1\right)}_{bc,k} & k^{\left(2,1\right)}_{bc,k} & 0 & 0\\
 \mathbf{k}^{\alpha\left(2,1\right)}_{bc,k} & 0 & k^{\alpha\alpha\left(2,1\right)}_{bc,k} & 0\\
 \mathbf{k}^{\beta\left(2,1\right)}_{bc,k} & 0 & 0 & k^{\beta\beta\left(2,1\right)}_{bc,k}
-\end{array}\right]\cdot\left[\begin{array}{c}
+\end{array}\right]\right.\\
+ & +\cdot\left[\begin{array}{c}
 \Delta\mathbf{u}^{\left(1\right)}_{c}\\
 \Delta\tilde{p}^{\left(1\right)}_{c}\\
 \Delta\tilde{c}^{\alpha\left(1\right)}_{c}
-\end{array}\right]\right.\\
- & +\left.\left.\sum\limits^{m^{\left(2\right)}_{k}}_{d=1}\left[\begin{array}{cccc}
+\end{array}\right]\left.\left.\sum\limits^{m^{\left(2\right)}_{k}}_{d=1}\left[\begin{array}{cccc}
 \mathbf{K}^{\left(2,2\right)}_{bd,k} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
 \mathbf{0} & k^{\left(2,2\right)}_{bd,k} & 0 & 0\\
 \mathbf{0} & 0 & k^{\alpha\alpha\left(2,2\right)}_{bd,k} & 0\\
@@ -64368,7 +65115,7 @@ where
 \end_inset
 
  is the viscous shear stress.
- Susbtituting this relation into the energy jump of eq.
+ Substituting this relation into the energy jump of eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:jump-energy"
@@ -65386,12 +66133,18 @@ it follows that
 \begin{equation}
 \begin{aligned}D\delta G= & \left[\begin{array}{cccc}
 \delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\theta}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\theta}^{\left(2\right)}\end{array}\right]\times\\
- & \alpha\left[\begin{array}{cccc}
+ & \alpha\left(\left[\begin{array}{cccc}
 \mathbf{K}^{\left(1\right)}_{fr} & \mathbf{K}^{\left(1\right)}_{f\theta} & \mathbf{K}^{\left(2\right)}_{fr} & \mathbf{K}^{\left(2\right)}_{f\theta}\\
-\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{fr}+\mathbf{K}^{\left(1\right)}_{mr} & \hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(1\right)}_{n+1}+\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{f\theta}+\mathbf{K}^{\left(1\right)}_{m\theta} & \hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{fr}+\mathbf{K}^{\left(2\right)}_{mr} & \hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}+\mathbf{K}^{\left(2\right)}_{m\theta}\\
+\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{fr} & \hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(1\right)}_{n+1}+\hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{f\theta} & \hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{fr} & \hat{\mathbf{z}}^{\left(1\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}\\
 -\mathbf{K}^{\left(1\right)}_{fr} & -\mathbf{K}^{\left(1\right)}_{f\theta} & -\mathbf{K}^{\left(2\right)}_{fr} & -\mathbf{K}^{\left(2\right)}_{f\theta}\\
--\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{fr}-\mathbf{K}^{\left(1\right)}_{mr} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{f\theta}-\mathbf{K}^{\left(1\right)}_{m\theta} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{fr}-\mathbf{K}^{\left(2\right)}_{mr} & \hat{\mathbf{-f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(2\right)}_{n+1}-\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}-\mathbf{K}^{\left(2\right)}_{m\theta}
-\end{array}\right]\\
+-\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{fr} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(1\right)}_{f\theta} & -\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{fr} & -\hat{\mathbf{f}}^{\left(1\right)}_{n+\alpha}\hat{\mathbf{z}}^{\left(2\right)}_{n+1}-\hat{\mathbf{z}}^{\left(2\right)}_{n+1}\cdot\mathbf{K}^{\left(2\right)}_{f\theta}
+\end{array}\right]\right.\\
+ & \left.+\left[\begin{array}{cccc}
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
+\mathbf{K}^{\left(1\right)}_{mr} & \mathbf{K}^{\left(1\right)}_{m\theta} & \mathbf{K}^{\left(2\right)}_{mr} & \mathbf{K}^{\left(2\right)}_{m\theta}\\
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}\\
+-\mathbf{K}^{\left(1\right)}_{mr} & -\mathbf{K}^{\left(1\right)}_{m\theta} & -\mathbf{K}^{\left(2\right)}_{mr} & -\mathbf{K}^{\left(2\right)}_{m\theta}
+\end{array}\right]\right)\\
  & \times\left[\begin{array}{c}
 \Delta\mathbf{r}^{\left(1\right)}\\
 \Delta\boldsymbol{\theta}^{\left(1\right)}\\
@@ -67365,7 +68118,8 @@ The linearization of
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}-D\delta G & =\left[\begin{array}{cccc}
-\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\varepsilon_{c}\alpha\left[\begin{array}{cccc}
+\delta\mathbf{r}^{\left(1\right)} & \delta\boldsymbol{\omega}^{\left(1\right)} & \delta\mathbf{r}^{\left(2\right)} & \delta\boldsymbol{\omega}^{\left(2\right)}\end{array}\right]\times\\
+ & \varepsilon_{c}\alpha\left[\begin{array}{cccc}
 \mathbf{A} & -\mathbf{B}^{\left(1\right)} & -\mathbf{A} & \mathbf{B}^{\left(2\right)}\\
 \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(1\right)} & -\hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{A} & \hat{\mathbf{z}}^{\left(1\right)}_{n+\alpha}\cdot\mathbf{B}^{\left(2\right)}\\
 -\mathbf{A} & \mathbf{B}^{\left(1\right)} & \mathbf{A} & -\mathbf{B}^{\left(2\right)}\\
@@ -67375,7 +68129,8 @@ The linearization of
 \Delta\boldsymbol{\theta}^{\left(1\right)}\\
 \Delta\mathbf{r}^{\left(2\right)}\\
 \Delta\boldsymbol{\theta}^{\left(2\right)}
-\end{array}\right]\end{aligned}
+\end{array}\right]
+\end{aligned}
 \,,\label{eq:rbd-6}
 \end{equation}
 
@@ -67482,7 +68237,7 @@ We do not need to use the augmented Lagrangian method here,
 
 \end_inset
 
-where we assume that the contractile force pivots freely at the rigid body insertiones.
+where we assume that the contractile force pivots freely at the rigid body insertions.
  The virtual work resulting from this contractile force is thus
 \begin_inset Formula 
 \begin{equation}
@@ -67614,7 +68369,7 @@ The contribution to the virtual work of the nodal force
 
 \end_inset
 
-whera 
+where 
 \begin_inset Formula $\delta\mathbf{v}^{a}$
 \end_inset
 
@@ -68693,7 +69448,7 @@ If we are concerned that the value of
 \end_inset
 
  represent the constraint that needs to be satisfied.
- Substituing eq.
+ Substituting eq.
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:nlc-virtual-force"
@@ -68740,7 +69495,7 @@ Df=\sum_{j}\frac{\partial f}{\partial x_{j}}\Delta x_{j}\label{eq:nlc-pm-f-linea
 and takes the form
 \begin_inset Formula 
 \begin{equation}
-D\delta W_{p}=\left[\begin{array}{ccc}
+\begin{aligned}D\delta W_{p} & =\left[\begin{array}{ccc}
 \delta x_{1} & \cdots & \delta x_{n}\end{array}\right]\left[\begin{array}{ccc}
 \varepsilon\left(\frac{\partial f}{\partial x_{1}}\right)^{2}+c\frac{\partial^{2}f}{\partial x^{2}_{1}} & \cdots & \varepsilon\frac{\partial f}{\partial x_{1}}\frac{\partial f}{\partial x_{n}}+c\frac{\partial^{2}f}{\partial x_{1}\partial x_{n}}\\
 \vdots & \ddots & \vdots\\
@@ -68749,7 +69504,10 @@ D\delta W_{p}=\left[\begin{array}{ccc}
 \Delta x_{1}\\
 \vdots\\
 \Delta x_{n}
-\end{array}\right]=\delta\boldsymbol{\mathbf{r}}\cdot\mathbf{\boldsymbol{K_{\mathit{p}}}\boldsymbol{\Delta r}}\,,\label{eq:nlc-pm-stiffness}
+\end{array}\right]\\
+ & =\delta\boldsymbol{\mathbf{r}}\cdot\mathbf{\boldsymbol{K_{\mathit{p}}}\boldsymbol{\Delta r}}
+\end{aligned}
+\,,\label{eq:nlc-pm-stiffness}
 \end{equation}
 
 \end_inset
@@ -68798,7 +69556,7 @@ we find that
 \end_inset
 
  and the second derivatives are all zero,
- so that the constributions to the global system of equations take the form
+ so that the contributions to the global system of equations take the form
 \begin_inset Formula 
 \begin{equation}
 \mathbf{f}_{\mathit{p}}=\left[\begin{array}{c}
@@ -68859,7 +69617,7 @@ When using the method of Lagrange multipliers we have to include equations that 
 
  is the work of the unconstrained problem (i.e.
  the contributions from the internal and external forces.) Then,
- we evaulate the first varition of 
+ we evaluate the first variation of 
 \begin_inset Formula $\delta\widetilde{W}=\delta W+\delta W_{c}=0$
 \end_inset
 
@@ -69154,7 +69912,7 @@ where
 \begin_inset Formula $\mathbf{J}_{i}$
 \end_inset
 
-is the Jacobian of 
+ is the Jacobian of 
 \emph on
 
 \begin_inset Formula $f$
@@ -69194,7 +69952,7 @@ y
 \begin_inset Formula $y_{i},$
 \end_inset
 
-and 
+ and 
 \series bold
 f
 \series default
@@ -69226,23 +69984,23 @@ Here,
 \begin_inset Formula $\mu$
 \end_inset
 
-is a damping parameter that is controlled by the algorithm.
+ is a damping parameter that is controlled by the algorithm.
  When 
 \begin_inset Formula $\mu$
 \end_inset
 
-is small,
+ is small,
  the method approximates Gauss-Newton,
  when 
 \begin_inset Formula $\mu$
 \end_inset
 
-is large it is closer to a steepdest-descent method.
+ is large it is closer to a steepest-descent method.
  The algorithm will modify try to modify 
 \begin_inset Formula $\mu$
 \end_inset
 
-such that an improvement to the parameter vector 
+ such that an improvement to the parameter vector 
 \series bold
 a
 \series default
@@ -69285,7 +70043,7 @@ The value for
 \begin_inset Formula $\delta a_{k}$
 \end_inset
 
-is determined from the following formula.
+ is determined from the following formula.
  
 \begin_inset Formula 
 \[
@@ -69313,7 +70071,7 @@ option in FEBio).
 \begin_inset Formula $\mu$
 \end_inset
 
-can be set with the 
+ can be set with the 
 \emph on
 tau 
 \emph default
@@ -70283,7 +71041,7 @@ and
 \begin_inset Formula $\left(\mathbf{S}^{T}\right)^{T}=\mathbf{S}$
 \end_inset
 
- and
+ and 
 \begin_inset Formula $\left(\mathbf{S}+\mathbf{T}\right)^{T}=\mathbf{S}^{T}+\mathbf{T}^{T}$
 \end_inset
 
@@ -72058,7 +72816,7 @@ Earlier we saw that the dyadic product of vectors can produce tensors.
 \begin_inset Formula $\mathbf{B}$
 \end_inset
 
- produce fouth-order tensors,
+ produce fourth-order tensors,
  satisfying
 \begin_inset Formula 
 \begin{equation}
