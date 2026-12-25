@@ -56,6 +56,13 @@ public:
     
 	//! calculate strain energy density at material point
 	double StrainEnergyDensity(FEMaterialPoint& pt) override;
+
+    //! secant stress: the plastic state is evaluated once at the current deformation
+    //! gradient and held fixed, and each bond fraction contributes the secant stress
+    //! of the base material at its elastic deformation gradient (the inherited
+    //! energy-difference secant stress would rerun the return map at each perturbation,
+    //! so that it would miss the dissipated work on the plastic plateau)
+    mat3ds SecantStress(FEMaterialPoint& pt, bool PK2 = false) override;
     
     //! evaluate elastic deformation gradient
     void ElasticDeformationGradient(FEMaterialPoint& pt);

@@ -457,6 +457,38 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
 }
 
 //-----------------------------------------------------------------------------
+//! secant stress with the plastic state held fixed at the current deformation gradient
+mat3ds FEReactivePlasticDamage::SecantStress(FEMaterialPoint& pt, bool PK2)
+{
+    ElasticDeformationGradient(pt);
+    int n = (int)m_pFlow->BondFamilies(pt);
+    
+    // extract elastic material point
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    // extract plastic damage material point
+    FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
+    
+    mat3ds s = m_pBase->SecantStress(pt)*pp.IntactBonds();
+    
+    for (int i=0; i<n; ++i) {
+        // get the elastic deformation gradient
+        mat3d Fv = pe.m_F*pp.m_Fvsi[i];
+        
+        // store safe copy of total deformation gradient
+        mat3d Fs = pe.m_F; double Js = pe.m_J;
+        pe.m_F = Fv; pe.m_J = Fv.det();
+        
+        // secant stress of the base material at the elastic deformation gradient
+        s += m_pBase->SecantStress(pt)*pp.m_wy[i];
+        
+        // restore the original deformation gradient
+        pe.m_F = Fs; pe.m_J = Js;
+    }
+    
+    return (PK2 ? pe.pull_back(s) : s);
+}
+
+//-----------------------------------------------------------------------------
 //! calculate damage at material point
 double FEReactivePlasticDamage::Damage(FEMaterialPoint& pt, int k)
 {

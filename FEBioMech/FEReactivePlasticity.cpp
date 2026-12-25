@@ -356,6 +356,40 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
 }
 
 //-----------------------------------------------------------------------------
+//! secant stress with the plastic state held fixed at the current deformation gradient
+mat3ds FEReactivePlasticity::SecantStress(FEMaterialPoint& pt, bool PK2)
+{
+    ElasticDeformationGradient(pt);
+    int n = (int)m_pFlow->BondFamilies(pt);
+    
+    // extract elastic material point
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    // extract plastic material point
+    FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    
+    mat3ds s = m_pBase->SecantStress(pt)*(1 - pp.YieldedBonds());
+    
+    for (int i=0; i<n; ++i) {
+        if (pp.m_w[i] > 0) {
+            // get the elastic deformation gradient
+            mat3d Fv = pe.m_F*pp.m_Fvsi[i];
+            
+            // store safe copy of total deformation gradient
+            mat3d Fs = pe.m_F; double Js = pe.m_J;
+            pe.m_F = Fv; pe.m_J = Fv.det();
+            
+            // secant stress of the base material at the elastic deformation gradient
+            s += m_pBase->SecantStress(pt)*pp.m_w[i];
+            
+            // restore the original deformation gradient
+            pe.m_F = Fs; pe.m_J = Js;
+        }
+    }
+    
+    return (PK2 ? pe.pull_back(s) : s);
+}
+
+//-----------------------------------------------------------------------------
 // get the yield surface normal
 mat3ds FEReactivePlasticity::YieldSurfaceNormal(FEMaterialPoint& mp)
 {
