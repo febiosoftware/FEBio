@@ -28,6 +28,7 @@ SOFTWARE.*/
 
 #pragma once
 #include "FECore/FEMaterial.h"
+#include <vector>
 #include "febiomech_api.h"
 
 //-----------------------------------------------------------------------------
@@ -54,3 +55,8 @@ public:
     bool    m_bUs;  //!< flag for pre-stretch
 	int		m_index = -1;	//!< used as index in CDF material
 };
+
+//-----------------------------------------------------------------------------
+//! Collect every fiber material point of a material point, including those of the
+//! components of a mixture (ExtractData returns only the first one it finds)
+FEBIOMECH_API void FindFiberMaterialPoints(FEMaterialPoint& mp, std::vector<FEFiberMaterialPoint*>& fps);

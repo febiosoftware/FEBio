@@ -29,7 +29,9 @@ SOFTWARE.*/
 #include "FEFiberMaterialPoint.h"
 #include "stdafx.h"
 #include "FEElasticMaterial.h"
+#include "FEElasticMixture.h"
 #include <FECore/DumpStream.h>
+#include <algorithm>
 
 //-----------------------------------------------------------------------------
 FEFiberMaterialPoint::FEFiberMaterialPoint(FEMaterialPointData* pt) : FEMaterialPointData(pt) {}
@@ -71,4 +73,31 @@ vec3d FEFiberMaterialPoint::FiberPreStretch(const vec3d a0)
     }
     else
         return a0;
+}
+
+//-----------------------------------------------------------------------------
+static void FindFiberMaterialPoints(FEMaterialPointData* pd, std::vector<FEFiberMaterialPoint*>& fps)
+{
+    for (; pd; pd = pd->Next())
+    {
+        FEFiberMaterialPoint* fp = dynamic_cast<FEFiberMaterialPoint*>(pd);
+        if (fp && (std::find(fps.begin(), fps.end(), fp) == fps.end())) fps.push_back(fp);
+
+        // the constituents of a solid mixture, which all see the same deformation
+        FEElasticMixtureMaterialPoint* pm = dynamic_cast<FEElasticMixtureMaterialPoint*>(pd);
+        if (pm)
+        {
+            for (int i = 0; i < pm->Components(); ++i)
+            {
+                FEMaterialPoint* mpi = pm->GetPointData(i);
+                if (mpi) FindFiberMaterialPoints(mpi->ExtractData<FEMaterialPointData>(), fps);
+            }
+        }
+    }
+}
+
+void FindFiberMaterialPoints(FEMaterialPoint& mp, std::vector<FEFiberMaterialPoint*>& fps)
+{
+    fps.clear();
+    FindFiberMaterialPoints(mp.ExtractData<FEMaterialPointData>(), fps);
 }

@@ -362,10 +362,9 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
     
     // get fiber material point data (if it exists)
-	// NOTE: I'm concerned that this will not always find the correct fiber material point. For instance
-	//       if the bond material is a mixture of multiple fiber materials, then this will only find the first one.
-	//       (see cf10 test problem).
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -398,12 +397,12 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond stress
             sb = m_pBond->Stress(wb);
@@ -453,7 +452,9 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -486,12 +487,12 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond tangent
             cb = m_pBond->Tangent(wb);
@@ -542,7 +543,9 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     // get the viscous point data
     mat3ds D = ep.RateOfDeformation();
@@ -575,12 +578,12 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond strain energy density
             sedb = m_pBond->StrainEnergyDensity(wb);
