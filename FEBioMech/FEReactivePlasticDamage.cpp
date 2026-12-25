@@ -234,7 +234,7 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 
         // check if i-th bond family is yielding; it acquires its yielded mass
         // fraction only when a plastic update was made
-        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] < fp.m_Ky[i]*(1+m_rtol)) && (r.conv || r.moved)) {
+        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] <= fp.m_Ky[i]*(1+m_rtol)) && (r.conv || r.moved)) {
             if (pp.m_byldt[i] == false) {
                 pp.m_byldt[i] = true;
                 pp.m_wy[i] = (1.0-pp.m_di[i])*fp.m_w[i];
@@ -432,6 +432,28 @@ tens4ds FEReactivePlasticDamage::Tangent(FEMaterialPoint& pt)
 }
 
 //-----------------------------------------------------------------------------
+// The trial plastic state of a point is a function of its deformation gradient and of
+// its state at the previous time; evaluations at other deformation gradients (energy
+// output, numerical tangents) save and restore it, so that it remains that of the
+// stress evaluation at the current iterate.
+namespace {
+    struct RPDTrialState {
+        explicit RPDTrialState(const FEReactivePlasticDamageMaterialPoint& p) : m_Fvsi(p.m_Fvsi), m_Kv(p.m_Kv), m_wy(p.m_wy), m_byldt(p.m_byldt),
+            m_phif(p.m_phif), m_ovs(p.m_ovs), m_Rhat(p.m_Rhat), m_gp(p.m_gp) {}
+        void Restore(FEReactivePlasticDamageMaterialPoint& p) const {
+            p.m_Fvsi = m_Fvsi; p.m_Kv = m_Kv; p.m_wy = m_wy; p.m_byldt = m_byldt; p.m_phif = m_phif;
+            p.m_ovs = m_ovs; p.m_Rhat = m_Rhat; p.m_gp = m_gp;
+        }
+        vector<mat3d> m_Fvsi;
+        vector<double> m_Kv, m_wy;
+        vector<bool> m_byldt;
+        vector<double> m_phif;
+        double m_ovs, m_Rhat;
+        vector<double> m_gp;
+    };
+}
+
+//-----------------------------------------------------------------------------
 //! calculate strain energy density at material point
 double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
 {
@@ -441,14 +463,7 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     // (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
     if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
-    const auto m_Fvsi0 = ps.m_Fvsi;
-    const auto m_Kv0 = ps.m_Kv;
-    const auto m_wy0 = ps.m_wy;
-    const auto m_byldt0 = ps.m_byldt;
-    const auto m_phif0 = ps.m_phif;
-    const auto m_ovs0 = ps.m_ovs;
-    const auto m_Rhat0 = ps.m_Rhat;
-    const auto m_gp0 = ps.m_gp;
+    const RPDTrialState trial(ps);
 
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
@@ -477,17 +492,36 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     }
     
     // restore the trial plastic state
-    ps.m_Fvsi = m_Fvsi0;
-    ps.m_Kv = m_Kv0;
-    ps.m_wy = m_wy0;
-    ps.m_byldt = m_byldt0;
-    ps.m_phif = m_phif0;
-    ps.m_ovs = m_ovs0;
-    ps.m_Rhat = m_Rhat0;
-    ps.m_gp = m_gp0;
+    trial.Restore(ps);
 
     // return the sed
     return sed;
+}
+
+//-----------------------------------------------------------------------------
+//! calculate the secant tangent at material point
+tens4dmm FEReactivePlasticDamage::SecantTangent(FEMaterialPoint& pt, bool mat)
+{
+    // The secant tangent evaluates the stress at perturbed strains, each of which reruns
+    // the return map; restore the trial plastic state of the current iterate afterwards.
+    // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
+    FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
+    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
+    const RPDTrialState trial(ps);
+
+    // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);
+    // rotate the deformation gradient at the previous time accordingly, so that substeps of
+    // the return map follow the path of the stress evaluation, rotated by R^T
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    const mat3d Fp = ps.m_Fp;
+    mat3d R = pe.m_F*pe.RightStretchInverse();
+    ps.m_Fp = R.transpose()*Fp;
+
+    tens4dmm c = FESolidMaterial::SecantTangent(pt, mat);
+
+    ps.m_Fp = Fp;
+    trial.Restore(ps);
+    return c;
 }
 
 //-----------------------------------------------------------------------------

@@ -44781,7 +44781,12 @@ In the original formulation,
  A bond family acquires its yielded mass fraction only when the return map produces a plastic update at the current iterate;
  a family that has not yielded in a prior time step reverts to intact when a later iterate of the same time step is elastic,
  so that its yielded state is determined only by the converged solution,
- and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged.
+ and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged;
+ the search along the flow direction also ends,
+ at the iterate closest to the yield surface,
+ when an iterate,
+ the Newton slope,
+ or the Newton update is not finite or the slope vanishes.
  In the material tangent,
  the contribution of a bond family that yields at the current iterate is evaluated by central differences of its stress,
  rerunning the return map at each perturbed deformation gradient,
@@ -44840,6 +44845,14 @@ max_substeps
 ,
  as occurs with a small yield threshold,
  may return to a stress state on the yield surface that differs substantially from the converged response.
+ The return map of a bond family has converged only if every substep has converged:
+ since the plastic deformation found in a substep is the starting point of the next,
+ a substep that does not satisfy 
+\begin_inset Formula $\left|\varphi\right|\le\varepsilon\Phi_{m\beta}$
+\end_inset
+
+ marks the bond family as unconverged even when the later substeps converge,
+ and the time step is then rejected as described above.
 \end_layout
 
 \begin_layout Standard
@@ -45043,6 +45056,36 @@ secant_tangent
  so that a non-symmetric stiffness matrix (as also required,
  for example,
  by frictional contact) retains the full tangent.
+ The stresses at the perturbed strains are evaluated at the right stretch tensor 
+\begin_inset Formula $\mathbf{U}^{s}=\mathbf{R}^{sT}\cdot\mathbf{F}^{s}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\mathbf{R}^{s}$
+\end_inset
+
+ is the rotation of 
+\begin_inset Formula $\mathbf{F}^{s}$
+\end_inset
+
+;
+ for consistency,
+ the deformation gradient at the start of the time step is rotated accordingly,
+ 
+\begin_inset Formula $\mathbf{F}^{s}_{p}\to\mathbf{R}^{sT}\cdot\mathbf{F}^{s}_{p}$
+\end_inset
+
+,
+ so that the substeps follow the path of the current iterate,
+ rotated by 
+\begin_inset Formula $\mathbf{R}^{sT}$
+\end_inset
+
+,
+ and the unperturbed stress of the finite differences equals that of the current iterate.
+ The plastic state of the integration point is restored after these evaluations,
+ so that it remains that of the current iterate.
 \end_layout
 
 \begin_layout Standard

@@ -89617,6 +89617,9 @@ symmetric
 ,
  up to <max_substeps> substeps (100 by default;
  setting it to 1 disables substepping).
+ The yield condition must be satisfied in every substep,
+ not only in the last one;
+ otherwise the time step is also rejected.
  A warning is issued if more substeps would be needed at the converged solution,
  as may occur with a very small yield threshold;
  the time step should then be reduced or <max_substeps> increased.
@@ -89624,7 +89627,8 @@ symmetric
 
 \begin_layout Standard
 <secant_tangent> is set to 1 by default,
- in which case the tangent stiffness is evaluated from finite differences of the stress.
+ in which case the tangent stiffness is evaluated from finite differences of the stress,
+ which leave the plastic state of the integration point unchanged.
  When it is set to 0,
  the material tangent is used instead:
  the tangent of the elastic base material for intact bonds and for bond families that do not yield at the current iterate,

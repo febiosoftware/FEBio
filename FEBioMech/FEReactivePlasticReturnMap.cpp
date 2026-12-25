@@ -135,8 +135,8 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
     bool mroot = false;
     double lroot = 0;
     double lbest = 0, phibest = phi;    // iterate closest to the yield surface
-    // a vanishing normal provides no flow direction; return the elastic predictor
-    const bool valid = (Nvmag > 0);
+    // a vanishing (or nonfinite) normal provides no flow direction; return the elastic predictor
+    const bool valid = (Nvmag > 0) && std::isfinite(Nvmag);
     // When plastic deformation is isochoric, beta enforces det(Fvsi) = 1, i.e.,
     // det(Uv) = det(Fs). Since Uv is the symmetric part of Ue*(I - lam*Nhat), which is
     // not symmetric when Ue and Nhat are not coaxial, beta is evaluated from det(S)
@@ -145,12 +145,19 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
     mat3ds S = Ue;
     // evaluate Fv for the current value of lam
     auto updateFv = [&]() {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
         ImN = I - Nv*(lam/Nvmag);
         S = (Ue*ImN).sym();
+        // a nonfinite lam or stretch is inadmissible (eigen2 returns without setting
+        // the eigenvalues when its argument is not finite)
+        bool finite = std::isfinite(lam);
+        if (!std::isfinite(S.xx()) || !std::isfinite(S.yy()) || !std::isfinite(S.zz()) ||
+            !std::isfinite(S.xy()) || !std::isfinite(S.yz()) || !std::isfinite(S.xz())) finite = false;
         // the stretch must remain positive definite (a positive determinant alone would
         // admit two negative eigenvalues); otherwise mark the iterate as inadmissible
-        double l[3]; S.eigen2(l);
-        if ((l[0] <= 0) || (l[1] <= 0) || (l[2] <= 0)) beta = std::numeric_limits<double>::quiet_NaN();
+        double l[3] = {nan, nan, nan};
+        if (finite) S.eigen2(l);
+        if (!finite || !(l[0] > 0) || !(l[1] > 0) || !(l[2] > 0)) beta = nan;
         else if (m_isochrc) beta = pow(Js/S.det(), 1./3.);
         else beta = 1;
         Uv = S*beta;
@@ -196,7 +203,12 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
         mat3ds dUvdlam = dS*beta;
         if (m_isochrc)
             dUvdlam -= S*((S.inverse()*dS).trace()*beta/3.);
-        double dlam = -phi/Nv.dotdot(dUvdlam);
+        // a vanishing or nonfinite slope provides no Newton update; end the search
+        // (the closest iterate is used below)
+        double slope = Nv.dotdot(dUvdlam);
+        if ((slope == 0) || !std::isfinite(slope)) break;
+        double dlam = -phi/slope;
+        if (!std::isfinite(dlam)) break;
         lam += dlam;
         // every third iteration, replace the Newton update with a quadratic fit
         // of phi(lam) through the last three samples (keep the Newton update if
@@ -239,6 +251,8 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
                 else
                     lam = (fabs(b) > 0) ? -c/b : 0;
             }
+            // a degenerate fit ends the search (the closest iterate is used below)
+            if (!std::isfinite(lam)) break;
         }
         updateFv();
         ++iter;
@@ -332,7 +346,7 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Symmetric(FEMater
             if (m_isochrc && (pass > 0)) Nh -= Gi*(M.trace()/3.);
         }
         double Nmag = Nh.norm();
-        if (Nmag <= 0) break;
+        if (!(Nmag > 0) || !std::isfinite(Nmag)) break;
         Nh = Nh/Nmag;
 
         // G = G0 - lam*Nh must remain positive definite: lam < 1/emax, where emax is the
@@ -345,7 +359,7 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Symmetric(FEMater
             for (int k=0; k<3; ++k) Gis += dyad(r[k])/sqrt(d[k]);
             Nr = (Gis*Nh*Gis).sym();
         }
-        double ev[3];
+        double ev[3] = {0, 0, 0};
         Nr.eigen2(ev);
         double emax = ev[0];
         if (ev[1] > emax) emax = ev[1];
@@ -448,6 +462,11 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Substepped(FEMate
     
     mat3d Fu = Fusi;
     Result r;
+    // a substep that fails to return to the yield surface is not masked by later
+    // substeps: the result is flagged as not converged, with the largest remaining
+    // yield function among the failed substeps
+    bool failed = false;
+    double phifail = 0;
     for (int k=1; k<=n; ++k) {
         mat3d Fk = (k == n) ? Fs : Fp + (Fs - Fp)*((double)k/n);
         double Kk = measure(Fk, Fu);
@@ -458,7 +477,15 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Substepped(FEMate
         else {
             r = single(Fk, Fu);
             Fu = r.Fvsi;
+            if (!r.conv) {
+                if (!failed || (fabs(r.phi) > fabs(phifail))) phifail = r.phi;
+                failed = true;
+            }
         }
+    }
+    if (failed) {
+        r.conv = false;
+        r.phi = phifail;
     }
     r.ovs = ratio*ovs/n;
     r.capped = (ratio > maxsub);

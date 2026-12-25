@@ -203,7 +203,7 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
         }
         
         // check if i-th bond family is yielding
-        bool yielding = ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] < fp.m_Ky[i]*(1+m_rtol)));
+        bool yielding = ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] <= fp.m_Ky[i]*(1+m_rtol)));
         
         // find Fv
         FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, m_rtol);
@@ -329,6 +329,26 @@ tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
 }
 
 //-----------------------------------------------------------------------------
+// The trial plastic state of a point is a function of its deformation gradient and of
+// its state at the previous time; evaluations at other deformation gradients (energy
+// output, numerical tangents) save and restore it, so that it remains that of the
+// stress evaluation at the current iterate.
+namespace {
+    struct RPTrialState {
+        explicit RPTrialState(const FEReactivePlasticityMaterialPoint& p) : m_Fvsi(p.m_Fvsi), m_Kv(p.m_Kv), m_w(p.m_w),
+            m_phif(p.m_phif), m_ovs(p.m_ovs), m_Rhat(p.m_Rhat), m_gp(p.m_gp) {}
+        void Restore(FEReactivePlasticityMaterialPoint& p) const {
+            p.m_Fvsi = m_Fvsi; p.m_Kv = m_Kv; p.m_w = m_w; p.m_phif = m_phif;
+            p.m_ovs = m_ovs; p.m_Rhat = m_Rhat; p.m_gp = m_gp;
+        }
+        vector<mat3d> m_Fvsi;
+        vector<double> m_Kv, m_w, m_phif;
+        double m_ovs, m_Rhat;
+        vector<double> m_gp;
+    };
+}
+
+//-----------------------------------------------------------------------------
 //! calculate strain energy density at material point
 double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
 {
@@ -338,13 +358,7 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
     // (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
     if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
-    const auto m_Fvsi0 = ps.m_Fvsi;
-    const auto m_Kv0 = ps.m_Kv;
-    const auto m_w0 = ps.m_w;
-    const auto m_phif0 = ps.m_phif;
-    const auto m_ovs0 = ps.m_ovs;
-    const auto m_Rhat0 = ps.m_Rhat;
-    const auto m_gp0 = ps.m_gp;
+    const RPTrialState trial(ps);
 
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
@@ -375,16 +389,36 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
     }
     
     // restore the trial plastic state
-    ps.m_Fvsi = m_Fvsi0;
-    ps.m_Kv = m_Kv0;
-    ps.m_w = m_w0;
-    ps.m_phif = m_phif0;
-    ps.m_ovs = m_ovs0;
-    ps.m_Rhat = m_Rhat0;
-    ps.m_gp = m_gp0;
+    trial.Restore(ps);
 
     // return the sed
     return sed;
+}
+
+//-----------------------------------------------------------------------------
+//! calculate the secant tangent at material point
+tens4dmm FEReactivePlasticity::SecantTangent(FEMaterialPoint& pt, bool mat)
+{
+    // The secant tangent evaluates the stress at perturbed strains, each of which reruns
+    // the return map; restore the trial plastic state of the current iterate afterwards.
+    // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
+    FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
+    const RPTrialState trial(ps);
+
+    // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);
+    // rotate the deformation gradient at the previous time accordingly, so that substeps of
+    // the return map follow the path of the stress evaluation, rotated by R^T
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    const mat3d Fp = ps.m_Fp;
+    mat3d R = pe.m_F*pe.RightStretchInverse();
+    ps.m_Fp = R.transpose()*Fp;
+
+    tens4dmm c = FESolidMaterial::SecantTangent(pt, mat);
+
+    ps.m_Fp = Fp;
+    trial.Restore(ps);
+    return c;
 }
 
 //-----------------------------------------------------------------------------

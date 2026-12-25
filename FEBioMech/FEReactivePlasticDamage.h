@@ -89,6 +89,9 @@ public:
     void ReactiveHeatSupplyDensity(FEMaterialPoint& pt);
 
     bool UseSecantTangent() override { return m_secant_tangent; }
+
+    // secant tangent, evaluated without changing the trial plastic state of the point
+    tens4dmm SecantTangent(FEMaterialPoint& pt, bool mat = false) override;
     void Serialize(DumpStream& ar) override;
     
 public:
