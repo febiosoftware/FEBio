@@ -44824,6 +44824,13 @@ In the original formulation,
  a family that has not yielded in a prior time step reverts to intact when a later iterate of the same time step is elastic,
  so that its yielded state is determined only by the converged solution,
  and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged.
+\change_inserted 1897453 1798162000
+ In the material tangent,
+ the contribution of a bond family that yields at the current iterate is evaluated by central differences of its stress,
+ rerunning the return map at each perturbed deformation gradient,
+ so that the stiffness accounts for the dependence of the plastic deformation on the deformation gradient in every element formulation;
+ the other families contribute their elastic tangents.
+\change_unchanged
  Since the error introduced by evaluating the flow direction at the elastic predictor increases with the size of the increment,
  time steps should be small enough that the solution is insensitive to them.
  To reduce this sensitivity,

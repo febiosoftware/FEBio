@@ -28,6 +28,8 @@ SOFTWARE.*/
 
 #pragma once
 #include <FECore/mat3d.h>
+#include <FECore/tens4d.h>
+#include <functional>
 
 class FEMaterialPoint;
 class FEElasticMaterial;
@@ -81,6 +83,12 @@ public:
 
     // get the yield surface normal dPhi/dU (Eq. 3.26)
     mat3ds YieldSurfaceNormal(FEMaterialPoint& mp);
+
+    // Spatial tangent c of a stress contribution whose Kirchhoff stress tau(F) is evaluated
+    // by the supplied function (e.g. a yielding bond family, with the return map rerun at
+    // each perturbed F), from central differences along the symmetric spatial perturbations
+    // dF = h*E*F: J c:E = dtau - E*tau - tau*E. The result is symmetrized to a tens4ds.
+    static tens4ds NumericalTangent(const mat3d& F, const std::function<mat3ds(const mat3d&)>& tau, double h = 1e-6);
 
 private:
     FEElasticMaterial*  m_pBase;    // base elastic material

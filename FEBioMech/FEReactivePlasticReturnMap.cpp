@@ -42,6 +42,34 @@ FEReactivePlasticReturnMap::FEReactivePlasticReturnMap(FEElasticMaterial* pBase,
 }
 
 //-----------------------------------------------------------------------------
+tens4ds FEReactivePlasticReturnMap::NumericalTangent(const mat3d& F, const std::function<mat3ds(const mat3d&)>& tau, double h)
+{
+    // symmetric basis E_b in the order xx, yy, zz, xy, yz, xz (the tens4ds ordering)
+    const int ii[6] = {0,1,2,0,1,0};
+    const int jj[6] = {0,1,2,1,2,2};
+    double J = F.det();
+    double D[6][6];
+    for (int b=0; b<6; ++b) {
+        mat3d E; E.zero();
+        E[ii[b]][jj[b]] += 0.5; E[jj[b]][ii[b]] += 0.5;
+        mat3d I = mat3dd(1);
+        mat3ds tp = tau((I + E*h)*F);
+        mat3ds tm = tau((I - E*h)*F);
+        mat3ds dt = (tp - tm)/(2*h);
+        mat3ds t = (tp + tm)*0.5;
+        mat3ds Es = E.sym();
+        mat3ds cE = (dt - (Es*t + t*Es).sym())/J;
+        D[0][b] = cE.xx(); D[1][b] = cE.yy(); D[2][b] = cE.zz();
+        D[3][b] = cE.xy(); D[4][b] = cE.yz(); D[5][b] = cE.xz();
+    }
+    // enforce the major symmetry required by tens4ds
+    double S[6][6];
+    for (int a=0; a<6; ++a)
+        for (int b=0; b<6; ++b) S[a][b] = 0.5*(D[a][b] + D[b][a]);
+    return tens4ds(S);
+}
+
+//-----------------------------------------------------------------------------
 // get the tensor M such that dPhi = M : L, where L = dF*F^-1 (Eq. 3.27)
 mat3d FEReactivePlasticReturnMap::YieldStressTangent(FEMaterialPoint& mp)
 {

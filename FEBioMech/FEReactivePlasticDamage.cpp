@@ -381,7 +381,29 @@ tens4ds FEReactivePlasticDamage::Tangent(FEMaterialPoint& pt)
     
     tens4ds c = m_pBase->Tangent(pt)*pp.IntactBonds();
     
+    FEPlasticFlowCurveMaterialPoint& fp = *pt.ExtractData<FEPlasticFlowCurveMaterialPoint>();
     for (int i=0; i<n; ++i) {
+        if (pp.m_byldt[i] && !(pp.m_Fvsi[i] == pp.m_Fusi[i])) {
+            // the family is yielding at this iterate: its plastic deformation depends on F
+            // through the return map, so its contribution c = d(wy*s(F*Fvsi(F)))/dF is
+            // evaluated numerically, rerunning the return map (to a tight tolerance) at each
+            // perturbed F. The yielded mass fraction wy is held fixed, since the plastic
+            // damage is updated separately (UpdateSpecializedMaterialPoints) and not by Stress.
+            FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, ((m_rtol < 1e-8) ? m_rtol : 1e-8));
+            mat3d Fs = pe.m_F; double Js = pe.m_J;
+            auto tau = [&](const mat3d& F) {
+                FEReactivePlasticReturnMap::Result r = rm.Substepped(pt, pp.m_Fp, F, pp.m_Fusi[i], fp.m_Ky[i],
+                    (m_formulation == 1), m_mandel, m_maxsub);
+                mat3d Fv = F*r.Fvsi;
+                pe.m_F = Fv; pe.m_J = Fv.det();
+                mat3ds t = m_pBase->Stress(pt)*(pp.m_wy[i]*F.det());
+                pe.m_F = Fs; pe.m_J = Js;
+                return t;
+            };
+            c += FEReactivePlasticReturnMap::NumericalTangent(Fs, tau);
+            continue;
+        }
+        
         // get the elastic deformation gradient
         mat3d Fv = pe.m_F*pp.m_Fvsi[i];
         
