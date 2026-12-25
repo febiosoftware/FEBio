@@ -27,6 +27,8 @@ SOFTWARE.*/
 
 
 #include "stdafx.h"
+#include <stdexcept>
+#include <string>
 #include "FEDamageMaterial.h"
 #include "FEDamageCriterion.h"
 #include "FEDamageCDF.h"
@@ -54,6 +56,8 @@ FEDamageMaterial::FEDamageMaterial(FEModel* pfem) : FEElasticMaterial(pfem)
 // returns a pointer to a new material point object
 FEMaterialPointData* FEDamageMaterial::CreateMaterialPointData()
 {
+    // material points are created by the domains, possibly before Init has checked the properties
+    if (m_pBase == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"elastic\" defined");
 	return new FEDamageMaterialPoint(m_pBase->CreateMaterialPointData());
 }
 

@@ -89,6 +89,12 @@ FEReactivePlasticDamage::FEReactivePlasticDamage(FEModel* pfem) : FEElasticMater
 //! Initialization.
 bool FEReactivePlasticDamage::Init()
 {
+    // the file reader rejects a material that lacks a required property, but a model
+    // assembled without it may reach Init with one missing: report it here, since the
+    // flow curve is initialized before the base class checks the properties
+    if (m_pBase == nullptr) { feLogError("Property \"elastic\" is not defined."); return false; }
+    if (m_pCrit == nullptr) { feLogError("Property \"yield_criterion\" is not defined."); return false; }
+    if (m_pFlow == nullptr) { feLogError("Property \"flow_curve\" is not defined."); return false; }
     if (m_pFlow->Init() == false) return false;
     if (m_mandel && (m_formulation != 1)) {
         feLogError("mandel_normal requires formulation = symmetric");
@@ -151,6 +157,9 @@ void FEReactivePlasticDamage::Serialize(DumpStream& ar)
 //! Create material point data for this material
 FEMaterialPointData* FEReactivePlasticDamage::CreateMaterialPointData()
 {
+    // material points are created by the domains, possibly before Init has checked the properties
+    if (m_pBase == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"elastic\" defined");
+    if (m_pFlow == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"flow_curve\" defined");
     FEMaterialPointData* ep = m_pBase->CreateMaterialPointData();
     FEMaterialPointData* fp = m_pFlow->CreateMaterialPointData();
     fp->SetNext(ep);

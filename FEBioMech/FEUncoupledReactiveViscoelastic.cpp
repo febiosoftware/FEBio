@@ -27,6 +27,8 @@ SOFTWARE.*/
 
 
 #include "stdafx.h"
+#include <stdexcept>
+#include <string>
 #include "FEUncoupledReactiveViscoelastic.h"
 #include "FEUncoupledElasticMixture.h"
 #include "FEFiberMaterialPoint.h"
@@ -81,6 +83,12 @@ FEUncoupledReactiveViscoelasticMaterial::FEUncoupledReactiveViscoelasticMaterial
 //! data initialization
 bool FEUncoupledReactiveViscoelasticMaterial::Init()
 {
+    // the file reader rejects a material that lacks a required property, but a model
+    // assembled without it may reach Init with one missing: report it here, since the
+    // properties are used below before the base class checks them
+    if (m_pBase == nullptr) { feLogError("Property \"elastic\" is not defined."); return false; }
+    if (m_pBond == nullptr) { feLogError("Property \"bond\" is not defined."); return false; }
+    if (m_pRelx == nullptr) { feLogError("Property \"relaxation\" is not defined."); return false; }
     if (!m_pBase->Init()) return false;
     if (!m_pBond->Init()) return false;
     if (!m_pRelx->Init()) return false;
@@ -97,6 +105,9 @@ bool FEUncoupledReactiveViscoelasticMaterial::Init()
 //! Create material point data for this material
 FEMaterialPointData* FEUncoupledReactiveViscoelasticMaterial::CreateMaterialPointData()
 {
+    // material points are created by the domains, possibly before Init has checked the properties
+    if (m_pBase == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"elastic\" defined");
+    if (m_pBond == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"bond\" defined");
     FEReactiveViscoelasticMaterialPoint* pt = new FEReactiveViscoelasticMaterialPoint();
     // create materal point for strong bond (base) material
     FEMaterialPointData* pbase = m_pBase->CreateMaterialPointData();
