@@ -29,6 +29,9 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEReactiveVEMaterialPoint.h"
 #include "FEElasticMaterial.h"
+#include "FEElasticMixture.h"
+#include "FEFiberMaterialPoint.h"
+#include <typeinfo>
 
 //-----------------------------------------------------------------------------
 FEReactiveViscoelasticMaterialPoint::FEReactiveViscoelasticMaterialPoint() : FEMaterialPointArray(new FEElasticMaterialPoint)
@@ -114,3 +117,28 @@ void FEReactiveVEMaterialPoint::Serialize(DumpStream& ar)
         for (int i=0; i<m; ++i) ar >> m_wv[i];
     }
 }
+
+//-----------------------------------------------------------------------------
+bool IsStatelessBondPointData(FEMaterialPointData* pd)
+{
+    for (; pd; pd = pd->Next())
+    {
+        // compare exact types: classes derived from these may add state
+        if (typeid(*pd) == typeid(FEElasticMaterialPoint)) continue;
+        if (typeid(*pd) == typeid(FEFiberMaterialPoint)) continue;
+        if (typeid(*pd) == typeid(FEElasticMixtureMaterialPoint))
+        {
+            // the constituents of a solid mixture must be stateless as well
+            FEElasticMixtureMaterialPoint* pm = static_cast<FEElasticMixtureMaterialPoint*>(pd);
+            for (int i = 0; i < pm->Components(); ++i)
+            {
+                FEMaterialPoint* mpi = pm->GetPointData(i);
+                if (mpi && !IsStatelessBondPointData(mpi->ExtractData<FEMaterialPointData>())) return false;
+            }
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
+

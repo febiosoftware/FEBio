@@ -91,6 +91,17 @@ bool FEUncoupledReactiveViscoelasticMaterial::Init()
     if (m_pRelx == nullptr) { feLogError("Property \"relaxation\" is not defined."); return false; }
     if (!m_pBase->Init()) return false;
     if (!m_pBond->Init()) return false;
+    // the weak bonds of all generations share one bond material point, which cannot
+    // hold a separate history for each generation: reject bonds that store state
+    {
+        FEMaterialPointData* pd = m_pBond->CreateMaterialPointData();
+        bool stateless = IsStatelessBondPointData(pd);
+        delete pd;
+        if (!stateless) {
+            feLogError("The bond material (type \"%s\") stores history-dependent data, such as damage or plastic or viscous strains,\nwhich the weak bond generations cannot share. Use an elastic material for the bond.", m_pBond->GetTypeStr());
+            return false;
+        }
+    }
     if (!m_pRelx->Init()) return false;
     if (m_pWCDF && !m_pWCDF->Init()) return false;
     
