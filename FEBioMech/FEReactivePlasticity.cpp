@@ -332,6 +332,19 @@ tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
 //! calculate strain energy density at material point
 double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
 {
+    // The energy is evaluated for output and, under the midpoint rule, at the end-of-step
+    // gradient: evaluate the return map for it without changing the trial plastic state
+    // of the point, which is that of the stress evaluation. Initialize the flow curve
+    // (if not done yet) first, so that restoring the point keeps it.
+    FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
+    const auto m_Fvsi0 = ps.m_Fvsi;
+    const auto m_Kv0 = ps.m_Kv;
+    const auto m_w0 = ps.m_w;
+    const auto m_phif0 = ps.m_phif;
+    const auto m_ovs0 = ps.m_ovs;
+    const auto m_Rhat0 = ps.m_Rhat;
+
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -360,6 +373,14 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
         }
     }
     
+    // restore the trial plastic state
+    ps.m_Fvsi = m_Fvsi0;
+    ps.m_Kv = m_Kv0;
+    ps.m_w = m_w0;
+    ps.m_phif = m_phif0;
+    ps.m_ovs = m_ovs0;
+    ps.m_Rhat = m_Rhat0;
+
     // return the sed
     return sed;
 }
