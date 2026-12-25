@@ -386,15 +386,20 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Symmetric(FEMater
             mat3d L = mat3dd(dxi) - Fe*Nh*Gi*Fe.inverse();
             double slope = (M*L.transpose()).trace();
 
+            // a vanishing or nonfinite slope (or residual) provides no usable update; end
+            // the search before changing the bracket (the closest iterate is used below)
+            if (!std::isfinite(phi) || !std::isfinite(slope) || (slope == 0)) break;
+
             // update the bracket
             if ((phi > 0) && (slope < 0)) lo = lam;
             else { hi = lam; hasHi = true; }   // root (if any) lies below lam
 
-            // a vanishing or nonfinite slope (or a nonfinite proposal) falls back to bisection
-            double lnew = lam;
-            if (std::isfinite(slope) && (slope != 0)) lnew = lam - phi/slope;
+            // a Newton proposal outside the bracket (or overflowing) falls back to bisection
+            double lnew = lam - phi/slope;
             if (!std::isfinite(lnew) || (lnew <= lo) || (hasHi && (lnew >= hi)) || (lnew == lam))
                 lnew = hasHi ? 0.5*(lo + hi) : 2*lam + 1e-6;
+            // end the search if it cannot advance (collapsed bracket)
+            if (!std::isfinite(lnew) || (lnew == lam)) break;
             lam = lnew;
             phi = evaluate(lam);
             if (fabs(phi) < fabs(phibest)) { phibest = phi; lbest = lam; }
