@@ -69,8 +69,8 @@ public:
     vector<double>          m_gp;       //!< current value of octahedral plastic shear strain
     vector<double>          m_gpp;      //!< previous value of octahedral plastic shear strain
     vector<double>          m_gc;       //!< cumulative value of octahedral plastic shear strain
-    mat3d                   m_Fp;       //!< deformation gradient at previous time
-    double                  m_Rhat;     //!< reactive heat supply density
+    mat3d                   m_Fp = mat3dd(1);  //!< deformation gradient at previous time
+    double                  m_Rhat = 0;  //!< reactive heat supply density (read by the plot before any evaluation)
     vector<double>          m_wy;       //!< mass fraction of yielded bonds
     vector<double>          m_Eyt;      //!< trial yield damage criterion at current time
     vector<double>          m_Eym;      //!< max yield damage criterion up to current time
