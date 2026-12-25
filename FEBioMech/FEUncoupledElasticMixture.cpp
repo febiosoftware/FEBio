@@ -276,6 +276,7 @@ double FEUncoupledElasticMixture::WeakBondDevSED(FEMaterialPoint& mp)
 void FEUncoupledElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
 {
     FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+    FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
     
     for (int i=0; i < (int) m_pMat.size(); ++i)
     {
@@ -284,6 +285,14 @@ void FEUncoupledElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint&
 		mpi.m_index = mp.m_index;
 		mpi.m_rt    = mp.m_rt;
 		mpi.m_r0    = mp.m_r0;
+
+        // the constituent's kinematics are otherwise only set by Stress, which follows
+        FEElasticMaterialPoint& epi = *mpi.ExtractData<FEElasticMaterialPoint>();
+        epi.m_F = ep.m_F;
+        epi.m_J = ep.m_J;
+        epi.m_v = ep.m_v;
+        epi.m_a = ep.m_a;
+        epi.m_L = ep.m_L;
 
         FEMaterial* pmj = GetMaterial(i);
         pmj->UpdateSpecializedMaterialPoints(mpi, tp);
