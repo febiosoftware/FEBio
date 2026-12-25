@@ -194,10 +194,17 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
         // restore total deformation gradient
         pe.m_F = Ftmp; pe.m_J = Jtmp;
         
-        // if there is no yielding, we're done
+        // if there is no yielding, we're done; a family that has not yielded at
+        // previous times also loses any yielded state assigned by a prior
+        // iteration at the current time, so its yielded state reflects only the
+        // current iterate
         double phi = pp.m_Kv[i] - fp.m_Ky[i];
         if (phi <= m_rtol*fp.m_Ky[i]) {
             pp.m_Fvsi[i] = pp.m_Fusi[i];
+            if (pp.m_byld[i] == false) {
+                pp.m_byldt[i] = false;
+                pp.m_wy[i] = 0;
+            }
             continue;
         }
         

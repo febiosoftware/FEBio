@@ -44820,7 +44820,9 @@ In the original formulation,
  so the time step is rejected and,
  with automatic time stepping,
  retried with a smaller increment.
- A bond family acquires its yielded mass fraction only when the return map produces a plastic update,
+ A bond family acquires its yielded mass fraction only when the return map produces a plastic update at the current iterate;
+ a family that has not yielded in a prior time step reverts to intact when a later iterate of the same time step is elastic,
+ so that its yielded state is determined only by the converged solution,
  and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged.
  Since the error introduced by evaluating the flow direction at the elastic predictor increases with the size of the increment,
  time steps should be small enough that the solution is insensitive to them.

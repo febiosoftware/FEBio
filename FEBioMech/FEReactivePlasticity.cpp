@@ -182,10 +182,14 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
         // restore total deformation gradient
         pe.m_F = Ftmp; pe.m_J = Jtmp;
         
-        // if there is no yielding, we're done
+        // if there is no yielding, we're done; a family that has not yielded at
+        // previous times also loses any yielded mass fraction assigned by a prior
+        // iteration at the current time, so its yielded state reflects only the
+        // current iterate
         double phi = pp.m_Kv[i] - fp.m_Ky[i];
         if (phi <= m_rtol*fp.m_Ky[i]) {
             pp.m_Fvsi[i] = pp.m_Fusi[i];
+            if (!pp.m_byld[i]) pp.m_w[i] = 0;
             continue;
         }
         
@@ -206,22 +210,15 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
             else
                 feLogWarning("Plasticity iterations did not converge for bond family %d (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
         }
-        // a family acquires its yielded mass fraction only when a plastic update was made
+        // a family acquires its yielded mass fraction only when a plastic update was made;
+        // otherwise, if it has not yielded at previous times, it remains intact
         if (yielding && (r.conv || r.moved))
             pp.m_w[i] = fp.m_w[i];
+        else if (!pp.m_byld[i])
+            pp.m_w[i] = 0;
         // m_Kv holds the actual yield measure evaluated at the final Fv
         pp.m_Kv[i] = r.Kv;
         pp.m_Fvsi[i] = r.Fvsi;
-    }
-    
-    // if bond family has not yielded at this instant, and had not yielded at previous times,
-    // reset the mass fraction of yielded bonds to zero (in case m_w[i] was
-    // set to w[i] during a prior iteration at current time)
-    for (int i=0; i<n; ++i) {
-        if ((pp.m_w[i] > 0) && !pp.m_byld[i]) {
-            if (pp.m_Kv[i] < fp.m_Ky[i]/(1+m_rtol))
-                pp.m_w[i] = 0;
-        }
     }
     
     // evaluate octahedral plastic strain
