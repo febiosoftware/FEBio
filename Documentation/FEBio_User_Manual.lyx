@@ -89575,9 +89575,17 @@ symmetric
 \end_layout
 
 \begin_layout Standard
-<secant_tangent> is set to 1 by default and should not be changed,
- as there is currently no reliable evaluation of the tangent stiffness in FEBio,
- using an analytical expression.
+<secant_tangent> is set to 1 by default,
+ in which case the tangent stiffness is evaluated from finite differences of the stress.
+ When it is set to 0,
+ the material tangent is used instead:
+ the tangent of the elastic base material for intact bonds and for bond families that do not yield at the current iterate,
+ and central differences of the stress,
+ with the return map evaluated at each perturbed deformation gradient,
+ for bond families that yield at the current iterate.
+ Element formulations that do not support the secant tangent,
+ such as the hexahedral element with a uniform deformation gradient,
+ always use the material tangent.
 \end_layout
 
 \begin_layout Standard
@@ -89592,11 +89600,11 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
-  <elastic type="neo-Hookean">
+  <density>8.05e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
-    <density>8.05e-9</density>
+  <elastic type="neo-Hookean">
 \end_layout
 
 \begin_layout LyX-Code
@@ -89649,15 +89657,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>7.85e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>7.85e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89730,15 +89738,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>7.764e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>7.764e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89811,15 +89819,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>8.00e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>8.00e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89892,15 +89900,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>2.71e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>2.71e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -89973,15 +89981,15 @@ Example:
 \end_layout
 
 \begin_layout LyX-Code
+  <density>2.71e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="natural neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>2.71e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
@@ -91515,15 +91523,15 @@ A-533 Grade B class 1 nuclear pressure vessel steel
 \end_layout
 
 \begin_layout LyX-Code
+  <density>8.00e-9</density>
+\end_layout
+
+\begin_layout LyX-Code
   <isochoric>1</isochoric>
 \end_layout
 
 \begin_layout LyX-Code
   <elastic type="neo-Hookean">
-\end_layout
-
-\begin_layout LyX-Code
-    <density>8.00e-9</density>
 \end_layout
 
 \begin_layout LyX-Code
