@@ -443,12 +443,16 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
         if (pp.m_w[i] > 0) {
             // get the elastic deformation gradients
             mat3d Fu = Fs*pp.m_Fusi[i];
+            // energies are per relaxed bond reference volume: convert both to the
+            // mixture reference volume, as in StrainEnergyDensity
+            double Jusi = m_isochrc ? 1 : pp.m_Fusi[i].det();
+            double Jvsi = m_isochrc ? 1 : pp.m_Fvsi[i].det();
             
             // evaluate strain energy density in the absence of yielding
             pe.m_F = Fu; pe.m_J = Fu.det();
             
             // evaluate the tangent using the elastic deformation gradient
-            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jusi;
             
             mat3d Fv = Fs*pp.m_Fvsi[i];
             
@@ -456,7 +460,7 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
             pe.m_F = Fv; pe.m_J = Fv.det();
             
             // evaluate the tangent using the elastic deformation gradient
-            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jvsi;
         }
     }
     
