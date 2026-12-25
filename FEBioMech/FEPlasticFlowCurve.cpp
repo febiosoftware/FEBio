@@ -27,6 +27,12 @@ FEMaterialPointData* FEPlasticFlowCurveMaterialPoint::Copy()
 //! Initializes material point data.
 void FEPlasticFlowCurveMaterialPoint::Init()
 {
+    // a model reset reinitializes the points: rebuild the curve from the current
+    // parameters at the next evaluation
+    m_Ky.clear();
+    m_w.clear();
+    m_binit = false;
+
     // don't forget to initialize the base class
     FEMaterialPointData::Init();
 }
@@ -115,6 +121,10 @@ bool FEPlasticFlowCurve::ValidateFlowCurve(const vector<double>& Ky, const vecto
 bool FEPlasticFlowCurve::Init()
 {
     if (FEMaterialProperty::Init() == false) return false;
+
+    // Init is called again on a model reset: forget a failure of the previous solve
+    m_bfailed = false;
+    m_err.clear();
     
     // when the flow curve is the same everywhere, report an invalid one before solving
     if (ConstantParameters()) {

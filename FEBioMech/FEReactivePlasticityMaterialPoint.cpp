@@ -52,10 +52,11 @@ FEMaterialPointData* FEReactivePlasticityMaterialPoint::Copy()
 //-----------------------------------------------------------------------------
 void FEReactivePlasticityMaterialPoint::Init()
 {
-    InitBondFamilies();
-
-    // don't forget to initialize the base class
+    // initialize the base class first: this resets the flow curve point, so that the
+    // curve is rebuilt from the current parameters at the next evaluation
     FEMaterialPointData::Init();
+
+    InitBondFamilies();
 }
 
 //-----------------------------------------------------------------------------
@@ -65,8 +66,9 @@ void FEReactivePlasticityMaterialPoint::InitBondFamilies()
 {
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
 
-    if (fp.m_binit) {
-        size_t n = fp.m_Ky.size();
+    // no bond families until the flow curve is initialized
+    {
+        size_t n = (fp.m_binit ? fp.m_Ky.size() : 0);
         // intialize data
         m_Fusi.assign(n, mat3d(1,0,0,
                                0,1,0,
