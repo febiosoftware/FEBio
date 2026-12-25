@@ -27,6 +27,7 @@ SOFTWARE.*/
 
 
 #include "stdafx.h"
+#include <limits>
 #include <cmath>
 #include "FEReactivePlasticReturnMap.h"
 #include "FEElasticMaterial.h"
@@ -136,14 +137,28 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
     double lbest = 0, phibest = phi;    // iterate closest to the yield surface
     // a vanishing normal provides no flow direction; return the elastic predictor
     const bool valid = (Nvmag > 0);
+    // When plastic deformation is isochoric, beta enforces det(Fvsi) = 1, i.e.,
+    // det(Uv) = det(Fs). Since Uv is the symmetric part of Ue*(I - lam*Nhat), which is
+    // not symmetric when Ue and Nhat are not coaxial, beta is evaluated from det(S)
+    // rather than from det(Ue)*det(I - lam*Nhat).
+    const double Js = Fs.det();
+    mat3ds S = Ue;
     // evaluate Fv for the current value of lam
     auto updateFv = [&]() {
         ImN = I - Nv*(lam/Nvmag);
-        if (m_isochrc) beta = pow((Fusi*ImN).det(), -1./3.);
-        Uv = (Ue*ImN).sym()*beta;
+        S = (Ue*ImN).sym();
+        // the stretch must remain positive definite (a positive determinant alone would
+        // admit two negative eigenvalues); otherwise mark the iterate as inadmissible
+        double l[3]; S.eigen2(l);
+        if ((l[0] <= 0) || (l[1] <= 0) || (l[2] <= 0)) beta = std::numeric_limits<double>::quiet_NaN();
+        else if (m_isochrc) beta = pow(Js/S.det(), 1./3.);
+        else beta = 1;
+        Uv = S*beta;
         Fv = R*Uv;
     };
     while (valid) {
+        // an inadmissible iterate ends the search (the closest iterate is used below)
+        if (!std::isfinite(beta)) break;
         // evaluate the actual yield function at the current Fv
         pe.m_F = Fv; pe.m_J = Fv.det();
         Kv = m_pCrit->DamageCriterion(pt);
@@ -175,10 +190,13 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Original(FEMateri
             phi2 = phi;
             lam2 = lam;
         }
-        mat3d dUvdlam = -Ue*Nv*(beta/Nvmag);
+        // dUv/dlam = beta*(dS - S*tr(S^-1*dS)/3), with dS = dS/dlam = -sym(Ue*Nhat)
+        // (the second term, from the variation of beta, only when isochoric)
+        mat3ds dS = -(Ue*Nv).sym()/Nvmag;
+        mat3ds dUvdlam = dS*beta;
         if (m_isochrc)
-            dUvdlam += Ue*ImN*((ImN.inverse()*Nv/Nvmag).trace()*beta/3.);
-        double dlam = -phi/(Nv*dUvdlam.transpose()).trace();
+            dUvdlam -= S*((S.inverse()*dS).trace()*beta/3.);
+        double dlam = -phi/Nv.dotdot(dUvdlam);
         lam += dlam;
         // every third iteration, replace the Newton update with a quadratic fit
         // of phi(lam) through the last three samples (keep the Newton update if

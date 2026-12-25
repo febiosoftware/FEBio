@@ -44180,18 +44180,20 @@ where
 \begin_inset Formula $\xi$
 \end_inset
 
- is given in eq.
-\begin_inset CommandInset ref
-LatexCommand eqref
-reference "eq:plasticity-Fvsi-isochoric"
-plural "false"
-caps "false"
-noprefix "false"
-nolink "false"
-
+ is given by 
+\begin_inset Formula $\xi=\left(\det\mathbf{F}^{s}/\det\tilde{\mathbf{U}}^{v}\right)^{1/3}$
 \end_inset
 
- (
+ with 
+\begin_inset Formula $\tilde{\mathbf{U}}^{v}=\mathrm{sym}\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)$
+\end_inset
+
+,
+ so that 
+\begin_inset Formula $\det\mathbf{F}^{vs}=1$
+\end_inset
+
+ holds exactly (
 \begin_inset Formula $\xi=1$
 \end_inset
 
@@ -44219,12 +44221,16 @@ nolink "false"
  is updated with Newton's method,
 \begin_inset Formula 
 \begin{equation}
-\Delta\lambda=-\varphi\left(\mathbf{U}^{v}\right)\Big/\left(\mathbf{N}^{v}:\frac{\partial\mathbf{U}^{v}}{\partial\lambda}\right)\,,\quad\frac{\partial\mathbf{U}^{v}}{\partial\lambda}=-\xi\,\mathbf{U}^{u}\cdot\hat{\mathbf{N}}^{v}+\frac{\xi}{3}\left[\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)^{-1}:\hat{\mathbf{N}}^{v}\right]\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\,,\label{eq:plasticity-original-newton}
+\Delta\lambda=-\varphi\left(\mathbf{U}^{v}\right)\Big/\left(\mathbf{N}^{v}:\frac{\partial\mathbf{U}^{v}}{\partial\lambda}\right)\,,\quad\frac{\partial\mathbf{U}^{v}}{\partial\lambda}=\xi\left[\frac{\partial\tilde{\mathbf{U}}^{v}}{\partial\lambda}-\frac{1}{3}\left(\left(\tilde{\mathbf{U}}^{v}\right)^{-1}:\frac{\partial\tilde{\mathbf{U}}^{v}}{\partial\lambda}\right)\tilde{\mathbf{U}}^{v}\right]\,,\label{eq:plasticity-original-newton}
 \end{equation}
 
 \end_inset
 
-where the last term is omitted when plastic deformation is not constrained to be isochoric.
+where 
+\begin_inset Formula $\partial\tilde{\mathbf{U}}^{v}/\partial\lambda=-\mathrm{sym}\left(\mathbf{U}^{u}\cdot\hat{\mathbf{N}}^{v}\right)$
+\end_inset
+
+ and the last term is omitted when plastic deformation is not constrained to be isochoric.
  Every third iteration,
  the Newton update is replaced by the root of a quadratic interpolation of 
 \begin_inset Formula $\varphi\left(\lambda\right)$
@@ -44282,64 +44288,18 @@ nolink "false"
 \end_inset
 
 .
- Furthermore,
- 
+ However,
+ since 
 \begin_inset Formula $\xi$
 \end_inset
 
- normalizes the determinant of 
-\begin_inset Formula $\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)$
+ is evaluated from the determinant of the symmetrized product,
+ the constraint 
+\begin_inset Formula $\det\mathbf{F}^{vs}=1$
 \end_inset
 
- before it is symmetrized,
- so that
-\begin_inset Formula 
-\begin{equation}
-\det\mathbf{F}^{vs}=\frac{\det\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)}{\det\left(\mathrm{sym}\left(\mathbf{U}^{u}\cdot\left(\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}\right)\right)\right)}\ge1\,,\label{eq:plasticity-original-Jvs}
-\end{equation}
-
-\end_inset
-
-where the inequality follows from 
-\begin_inset Formula $\det\left(\mathrm{sym}\,\mathbf{B}\right)\le\det\mathbf{B}$
-\end_inset
-
- for any tensor 
-\begin_inset Formula $\mathbf{B}$
-\end_inset
-
- whose symmetric part is positive definite.
- For example,
- when 
-\begin_inset Formula $\mathbf{U}^{u}$
-\end_inset
-
- is diagonal and 
-\begin_inset Formula $\mathbf{G}=\mathbf{I}-\lambda\hat{\mathbf{N}}^{v}$
-\end_inset
-
- has a single off-diagonal component 
-\begin_inset Formula $G_{12}$
-\end_inset
-
-,
- symmetrization reduces the determinant of the corresponding two-dimensional block by 
-\begin_inset Formula $\left(U^{u}_{11}-U^{u}_{22}\right)^{2}G^{2}_{12}/4$
-\end_inset
-
-.
- Equality holds in eq.
-\begin_inset CommandInset ref
-LatexCommand eqref
-reference "eq:plasticity-original-Jvs"
-plural "false"
-caps "false"
-noprefix "false"
-nolink "false"
-
-\end_inset
-
- when 
+ holds exactly when plastic deformation is isochoric,
+ also when 
 \begin_inset Formula $\mathbf{U}^{u}$
 \end_inset
 
@@ -44347,37 +44307,13 @@ nolink "false"
 \begin_inset Formula $\hat{\mathbf{N}}^{v}$
 \end_inset
 
- are coaxial,
- which is always the case when both the elastic response and the yield measure are isotropic.
- Otherwise,
- e.g.,
- for an anisotropic elastic response under off-axis or non-proportional loading,
- the isochoric constraint is violated in exact arithmetic.
- The violation is of second order in 
-\begin_inset Formula $\lambda$
+ are not coaxial (e.g.,
+ for an anisotropic elastic response under off-axis loading),
+ so that 
+\begin_inset Formula $J^{v}=J^{s}$
 \end_inset
 
- and does not accumulate,
- since 
-\begin_inset Formula $\xi$
-\end_inset
-
- is re-evaluated at each increment,
- but the elastic volume ratio 
-\begin_inset Formula $J^{v}=J^{s}/J^{vs}$
-\end_inset
-
- is then smaller than 
-\begin_inset Formula $J^{s}$
-\end_inset
-
-,
- which biases the pressure and internal force,
- whereas the strain energy density evaluated by FEBio assumes 
-\begin_inset Formula $J^{vs}=1$
-\end_inset
-
- when plastic deformation is isochoric.
+.
 \end_layout
 
 \begin_layout Standard
@@ -44466,6 +44402,28 @@ and the right Cauchy-Green tensor
 
  holds exactly and 
 \begin_inset Formula $J^{v}=J^{s}$
+\end_inset
+
+;
+ the original formulation also satisfies this constraint,
+ but it satisfies eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:plasticity-Fvsi-isochoric"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ only approximately,
+ since the rotation of 
+\begin_inset Formula $\mathbf{F}^{v}$
+\end_inset
+
+ is taken to be 
+\begin_inset Formula $\mathbf{R}$
 \end_inset
 
 ;
@@ -44824,13 +44782,11 @@ In the original formulation,
  a family that has not yielded in a prior time step reverts to intact when a later iterate of the same time step is elastic,
  so that its yielded state is determined only by the converged solution,
  and a return map that produces nonfinite values is replaced by the elastic predictor and treated as unconverged.
-\change_inserted 1897453 1798162000
  In the material tangent,
  the contribution of a bond family that yields at the current iterate is evaluated by central differences of its stress,
  rerunning the return map at each perturbed deformation gradient,
  so that the stiffness accounts for the dependence of the plastic deformation on the deformation gradient in every element formulation;
  the other families contribute their elastic tangents.
-\change_unchanged
  Since the error introduced by evaluating the flow direction at the elastic predictor increases with the size of the increment,
  time steps should be small enough that the solution is insensitive to them.
  To reduce this sensitivity,

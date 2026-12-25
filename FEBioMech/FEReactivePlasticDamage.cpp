@@ -448,6 +448,7 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     const auto m_phif0 = ps.m_phif;
     const auto m_ovs0 = ps.m_ovs;
     const auto m_Rhat0 = ps.m_Rhat;
+    const auto m_gp0 = ps.m_gp;
 
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
@@ -483,6 +484,7 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     ps.m_phif = m_phif0;
     ps.m_ovs = m_ovs0;
     ps.m_Rhat = m_Rhat0;
+    ps.m_gp = m_gp0;
 
     // return the sed
     return sed;
