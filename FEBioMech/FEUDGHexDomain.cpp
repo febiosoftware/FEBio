@@ -562,6 +562,26 @@ void FEUDGHexDomain::Update(const FETimeInfo& tp)
 		AvgDefGrad(el, pt.m_F, GX, GY, GZ);
 		pt.m_J = pt.m_F.det();
 
+		// velocity gradient from the average deformation gradient at the previous time
+		// (as in FEElasticSolidDomain::UpdateElementStress)
+		if (tp.timeIncrement > 0)
+		{
+			mat3d Fp; Fp.zero();
+			for (int j=0; j<8; ++j)
+			{
+				vec3d rp = m_pMesh->Node(el.m_node[j]).m_rp;
+				Fp[0][0] += rp.x*GX[j]; Fp[0][1] += rp.x*GY[j]; Fp[0][2] += rp.x*GZ[j];
+				Fp[1][0] += rp.y*GX[j]; Fp[1][1] += rp.y*GY[j]; Fp[1][2] += rp.y*GZ[j];
+				Fp[2][0] += rp.z*GX[j]; Fp[2][1] += rp.z*GY[j]; Fp[2][2] += rp.z*GZ[j];
+			}
+			pt.m_L = (pt.m_F - Fp)*pt.m_F.inverse() / tp.timeIncrement;
+		}
+
+		// update specialized material points (e.g. damage, reactive viscoelasticity),
+		// as for the standard solid domain; without this, materials that update their
+		// state here (such as plastic damage) never evolve on UDG hexes
+		m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+
 		// calculate the stress at this material point
 		pt.m_s = m_pMat->Stress(mp);
 	}

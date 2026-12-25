@@ -778,6 +778,10 @@ void FEElasticShellDomainOld::Update(const FETimeInfo& tp)
 			// get the deformation gradient and determinant
 			pt.m_J = defgrad(el, pt.m_F, n);
 
+			// update specialized material points (e.g. damage, reactive viscoelasticity),
+			// as for the other elastic shell and solid domains
+			m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+
 			// calculate the stress at this material point
 			pt.m_s = m_pMat->Stress(mp);
 		}
