@@ -173,7 +173,7 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-        pp.Init();
+        pp.InitBondFamilies();
     }
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -266,7 +266,7 @@ void FEReactivePlasticDamage::UpdateSpecializedMaterialPoints(FEMaterialPoint& p
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-        pp.Init();
+        pp.InitBondFamilies();
     }
     
     // extract total deformation gradient

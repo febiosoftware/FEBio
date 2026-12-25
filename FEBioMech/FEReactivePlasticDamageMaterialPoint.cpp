@@ -62,6 +62,17 @@ FEMaterialPointData* FEReactivePlasticDamageMaterialPoint::Copy()
 //-----------------------------------------------------------------------------
 void FEReactivePlasticDamageMaterialPoint::Init()
 {
+    InitBondFamilies();
+
+    // don't forget to initialize the base class
+    FEDamageMaterialPoint::Init();
+}
+
+//-----------------------------------------------------------------------------
+// The flow curve is initialized lazily at the first update of the point, after the
+// domain has set its kinematics, so this must not reinitialize the rest of the point.
+void FEReactivePlasticDamageMaterialPoint::InitBondFamilies()
+{
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
     
     if (fp.m_binit) {
@@ -89,9 +100,6 @@ void FEReactivePlasticDamageMaterialPoint::Init()
         m_d.assign(n+1, 0);
         m_byld.assign(n, false);
         m_byldt.assign(n, false);
-        
-        // don't forget to initialize the base class
-        FEDamageMaterialPoint::Init();
     }
 }
 

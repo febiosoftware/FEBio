@@ -161,7 +161,7 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.Init();
+        pp.InitBondFamilies();
     }
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -490,6 +490,6 @@ void FEReactivePlasticity::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, 
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurveChecked(pt)) {
         FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.Init();
+        pp.InitBondFamilies();
     }
 }

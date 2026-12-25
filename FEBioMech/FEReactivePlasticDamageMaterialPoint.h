@@ -45,6 +45,10 @@ public:
     //! Initialize material point data
     void Init() override;
 
+    //! Size and reset the bond-family data once the flow curve is initialized, leaving
+    //! the rest of the point (kinematics, damage) untouched
+    void InitBondFamilies();
+
     //! Update material point data
     void Update(const FETimeInfo& timeInfo) override;
     
