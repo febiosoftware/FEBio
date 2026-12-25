@@ -30,6 +30,8 @@ SOFTWARE.*/
 #include <FECore/mat3d.h>
 #include <FECore/tens4d.h>
 #include <functional>
+#include <cmath>
+#include <limits>
 
 class FEMaterialPoint;
 class FEElasticMaterial;
@@ -118,8 +120,11 @@ template <class T> void ReturnMapFailures(FEMaterialPoint* mp, const void* pmat,
     if (mp == nullptr) return;
     T* pp = mp->ExtractData<T>();
     if (pp && (pp->m_pMat == pmat)) {
-        for (double phif : pp->m_phif)
-            if (phif > tol) { ++count; if (phif > phimax) phimax = phif; }
+        for (double phif : pp->m_phif) {
+            // a nonfinite residual is a failure (NaN > tol is false)
+            if (!std::isfinite(phif)) { ++count; phimax = std::numeric_limits<double>::infinity(); }
+            else if (phif > tol) { ++count; if (phif > phimax) phimax = phif; }
+        }
         if (pp->m_ovs > 0) { ++ncap; if (pp->m_ovs > ovsmax) ovsmax = pp->m_ovs; }
     }
     for (int c=0; c<mp->Components(); ++c)

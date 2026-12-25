@@ -234,7 +234,8 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 
         // check if i-th bond family is yielding; it acquires its yielded mass
         // fraction only when a plastic update was made
-        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] <= fp.m_Ky[i]*(1+m_rtol)) && (r.conv || r.moved)) {
+        // (the previous state is tested with the same arithmetic as the elastic test above)
+        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] - fp.m_Ky[i] <= m_rtol*fp.m_Ky[i]) && (r.conv || r.moved)) {
             if (pp.m_byldt[i] == false) {
                 pp.m_byldt[i] = true;
                 pp.m_wy[i] = (1.0-pp.m_di[i])*fp.m_w[i];
@@ -434,16 +435,29 @@ tens4ds FEReactivePlasticDamage::Tangent(FEMaterialPoint& pt)
 //-----------------------------------------------------------------------------
 // The trial plastic state of a point is a function of its deformation gradient and of
 // its state at the previous time; evaluations at other deformation gradients (energy
-// output, numerical tangents) save and restore it, so that it remains that of the
-// stress evaluation at the current iterate.
+// output, numerical tangents) save it, and this guard restores it on exit (also when an
+// exception propagates), so that it remains that of the stress evaluation at the current
+// iterate. The deformation gradient of the point, which these evaluations replace
+// temporarily, and the deformation gradient at the previous time are also restored.
 namespace {
-    struct RPDTrialState {
-        explicit RPDTrialState(const FEReactivePlasticDamageMaterialPoint& p) : m_Fvsi(p.m_Fvsi), m_Kv(p.m_Kv), m_wy(p.m_wy), m_byldt(p.m_byldt),
-            m_phif(p.m_phif), m_ovs(p.m_ovs), m_Rhat(p.m_Rhat), m_gp(p.m_gp) {}
-        void Restore(FEReactivePlasticDamageMaterialPoint& p) const {
-            p.m_Fvsi = m_Fvsi; p.m_Kv = m_Kv; p.m_wy = m_wy; p.m_byldt = m_byldt; p.m_phif = m_phif;
-            p.m_ovs = m_ovs; p.m_Rhat = m_Rhat; p.m_gp = m_gp;
+    class RPDTrialState {
+    public:
+        explicit RPDTrialState(FEMaterialPoint& pt) : m_pe(*pt.ExtractData<FEElasticMaterialPoint>()),
+            m_p(*pt.ExtractData<FEReactivePlasticDamageMaterialPoint>()), m_F(m_pe.m_F), m_J(m_pe.m_J), m_Fp(m_p.m_Fp),
+            m_Fvsi(m_p.m_Fvsi), m_Kv(m_p.m_Kv), m_wy(m_p.m_wy), m_byldt(m_p.m_byldt), m_phif(m_p.m_phif),
+            m_ovs(m_p.m_ovs), m_Rhat(m_p.m_Rhat), m_gp(m_p.m_gp) {}
+        ~RPDTrialState() {
+            m_pe.m_F = m_F; m_pe.m_J = m_J; m_p.m_Fp = m_Fp;
+            m_p.m_Fvsi = m_Fvsi; m_p.m_Kv = m_Kv; m_p.m_wy = m_wy; m_p.m_byldt = m_byldt;
+            m_p.m_phif = m_phif; m_p.m_ovs = m_ovs; m_p.m_Rhat = m_Rhat; m_p.m_gp = m_gp;
         }
+        RPDTrialState(const RPDTrialState&) = delete;
+        RPDTrialState& operator=(const RPDTrialState&) = delete;
+    private:
+        FEElasticMaterialPoint& m_pe;
+        FEReactivePlasticDamageMaterialPoint& m_p;
+        mat3d m_F; double m_J;
+        mat3d m_Fp;
         vector<mat3d> m_Fvsi;
         vector<double> m_Kv, m_wy;
         vector<bool> m_byldt;
@@ -463,7 +477,7 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     // (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
     if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
-    const RPDTrialState trial(ps);
+    const RPDTrialState trial(pt);
 
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
@@ -491,9 +505,6 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
         pe.m_F = Fs; pe.m_J = Js;
     }
     
-    // restore the trial plastic state
-    trial.Restore(ps);
-
     // return the sed
     return sed;
 }
@@ -503,11 +514,11 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
 tens4dmm FEReactivePlasticDamage::SecantTangent(FEMaterialPoint& pt, bool mat)
 {
     // The secant tangent evaluates the stress at perturbed strains, each of which reruns
-    // the return map; restore the trial plastic state of the current iterate afterwards.
+    // the return map; the trial plastic state of the current iterate is restored on exit.
     // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
     if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
-    const RPDTrialState trial(ps);
+    const RPDTrialState trial(pt);
 
     // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);
     // rotate the deformation gradient at the previous time accordingly, so that substeps of
@@ -519,8 +530,7 @@ tens4dmm FEReactivePlasticDamage::SecantTangent(FEMaterialPoint& pt, bool mat)
 
     tens4dmm c = FESolidMaterial::SecantTangent(pt, mat);
 
-    ps.m_Fp = Fp;
-    trial.Restore(ps);
+    // the guard restores m_Fp and the trial plastic state
     return c;
 }
 

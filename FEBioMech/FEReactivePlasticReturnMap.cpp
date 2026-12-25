@@ -390,8 +390,10 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Symmetric(FEMater
             if ((phi > 0) && (slope < 0)) lo = lam;
             else { hi = lam; hasHi = true; }   // root (if any) lies below lam
 
-            double lnew = (slope != 0) ? lam - phi/slope : lam;
-            if ((lnew <= lo) || (hasHi && (lnew >= hi)) || (lnew == lam))
+            // a vanishing or nonfinite slope (or a nonfinite proposal) falls back to bisection
+            double lnew = lam;
+            if (std::isfinite(slope) && (slope != 0)) lnew = lam - phi/slope;
+            if (!std::isfinite(lnew) || (lnew <= lo) || (hasHi && (lnew >= hi)) || (lnew == lam))
                 lnew = hasHi ? 0.5*(lo + hi) : 2*lam + 1e-6;
             lam = lnew;
             phi = evaluate(lam);
@@ -478,7 +480,9 @@ FEReactivePlasticReturnMap::Result FEReactivePlasticReturnMap::Substepped(FEMate
             r = single(Fk, Fu);
             Fu = r.Fvsi;
             if (!r.conv) {
-                if (!failed || (fabs(r.phi) > fabs(phifail))) phifail = r.phi;
+                // a nonfinite residual takes precedence over any finite one
+                if (!std::isfinite(r.phi) || !std::isfinite(phifail)) phifail = std::numeric_limits<double>::infinity();
+                else if (!failed || (fabs(r.phi) > fabs(phifail))) phifail = r.phi;
                 failed = true;
             }
         }
