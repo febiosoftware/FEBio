@@ -422,6 +422,24 @@ public:
 };
 
 //-----------------------------------------------------------------------------
+//! Element fluid Mach number |v|/c, with c the acoustic speed of the fluid
+class FEPlotFluidMachNumber : public FEPlotDomainData
+{
+public:
+    FEPlotFluidMachNumber(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_NONE); }
+    bool Save(FEDomain& dom, FEDataStream& a);
+};
+
+//-----------------------------------------------------------------------------
+//! Element fluid bulk viscosity (includes any artificial bulk viscosity)
+class FEPlotFluidBulkViscosity : public FEPlotDomainData
+{
+public:
+    FEPlotFluidBulkViscosity(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_VISCOSITY); }
+    bool Save(FEDomain& dom, FEDataStream& a);
+};
+
+//-----------------------------------------------------------------------------
 //! Element strain energy density
 class FEPlotFluidStrainEnergyDensity : public FEPlotDomainData
 {

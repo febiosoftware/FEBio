@@ -1122,6 +1122,41 @@ bool FEPlotFluidShearViscosity::Save(FEDomain &dom, FEDataStream& a)
 }
 
 //-----------------------------------------------------------------------------
+//! Mach number |v|/c, evaluated at each integration point and averaged over the element.
+//! v is the fluid velocity (as in the "fluid velocity" plot variable) and c is the
+//! acoustic speed, c = sqrt(K/rho), from the fluid's bulk modulus K and density rho.
+bool FEPlotFluidMachNumber::Save(FEDomain &dom, FEDataStream& a)
+{
+    FEFluidMaterial* pfluid = dom.GetMaterial()->ExtractProperty<FEFluidMaterial>();
+	if (pfluid == 0) return false;
+
+	writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+		FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+		const FEFluidMaterialPoint* ppt = mp.ExtractData<FEFluidMaterialPoint>();
+		if (ppt == nullptr) return 0.0;
+		double c = pfluid->AcousticSpeed(mp_noconst);
+		return (c > 0) ? ppt->m_vft.norm()/c : 0.0;
+	});
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+bool FEPlotFluidBulkViscosity::Save(FEDomain &dom, FEDataStream& a)
+{
+    FEFluidMaterial* pfluid = dom.GetMaterial()->ExtractProperty<FEFluidMaterial>();
+	if (pfluid == 0) return false;
+
+    // write solid element data
+	writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+		FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+		return pfluid->GetViscous()->BulkViscosity(mp_noconst);
+	});
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------
 bool FEPlotFluidStrainEnergyDensity::Save(FEDomain &dom, FEDataStream& a)
 {
     FEFluidMaterial* pfluid = dom.GetMaterial()->ExtractProperty<FEFluidMaterial>();

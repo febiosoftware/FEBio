@@ -63,9 +63,18 @@ public:
     //! bulk viscosity
     double BulkViscosity(FEMaterialPoint& mp) override;
 
+    //! artificial (shock-capturing) bulk viscosity and its derivatives with respect to
+    //! the compression rate s = -tr(D) and the volume ratio J
+    double ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk_ds = nullptr, double* dk_dJ = nullptr);
+
+    //! element length along the local flow direction (used by the artificial bulk viscosity)
+    double FlowElementLength(FEMaterialPoint& mp);
+
 public:
     double	m_kappa;	//!< bulk viscosity
     double	m_mu;		//!< shear viscosity
+    double  m_Cq;       //!< quadratic (von Neumann-Richtmyer) artificial bulk viscosity coefficient
+    double  m_Cl;       //!< linear (Landshoff) artificial bulk viscosity coefficient
 
 public:
     FEViscosity*    m_kappahat; //!< normalized bulk viscosity

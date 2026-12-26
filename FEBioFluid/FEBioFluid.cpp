@@ -244,6 +244,8 @@ REGISTER_FECORE_CLASS(FEPlotFluidSurfacePressure       , "fluid surface pressure
 REGISTER_FECORE_CLASS(FEPlotFluidSurfaceTractionPower  , "fluid surface traction power");
 REGISTER_FECORE_CLASS(FEPlotFluidSurfaceEnergyFlux     , "fluid surface energy flux");
 REGISTER_FECORE_CLASS(FEPlotFluidShearViscosity        , "fluid shear viscosity"    );
+REGISTER_FECORE_CLASS(FEPlotFluidBulkViscosity         , "fluid bulk viscosity"     );
+REGISTER_FECORE_CLASS(FEPlotFluidMachNumber            , "fluid Mach number"        );
 REGISTER_FECORE_CLASS(FEPlotFluidMassFlowRate          , "fluid mass flow rate"     );
 REGISTER_FECORE_CLASS(FEPlotFluidWallShearStress       , "fluid wall shear stress"  );
 REGISTER_FECORE_CLASS(FEPlotFluidStrainEnergyDensity   , "fluid strain energy density");
