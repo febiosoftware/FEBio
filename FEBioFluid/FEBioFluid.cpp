@@ -65,6 +65,7 @@ SOFTWARE.*/
 #include "FETangentialDamping.h"
 #include "FETangentialFlowStabilization.h"
 #include "FEBackFlowStabilization.h"
+#include "FEFluidNaturalFlux.h"
 #include "FEFluidRCBC.h"
 #include "FEFluidRCLoad.h"
 #include "FEPrescribedFluidPressure.h"
@@ -176,6 +177,7 @@ REGISTER_FECORE_CLASS(FEFluidRCRLoad               , "fluid RCR"                
 REGISTER_FECORE_CLASS(FETangentialDamping          , "fluid tangential damping"      );
 REGISTER_FECORE_CLASS(FETangentialFlowStabilization, "fluid tangential stabilization");
 REGISTER_FECORE_CLASS(FEBackFlowStabilization      , "fluid backflow stabilization"  );
+REGISTER_FECORE_CLASS(FEFluidNaturalFlux           , "fluid natural flux"            );
 REGISTER_FECORE_CLASS(FEFluidRCLoad                , "fluid RC"                      , 0x0300);  // Deprecated, use the BC version.
 
 //-----------------------------------------------------------------------------

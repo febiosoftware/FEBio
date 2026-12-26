@@ -23088,6 +23088,28 @@ In general,
 
 ,
  which represents a frictionless wall.
+ On an outflow boundary where neither
+\begin_inset Formula $v_{n}$
+\end_inset
+
+ nor
+\begin_inset Formula $J$
+\end_inset
+
+ is known in advance,
+ the natural flux may instead be evaluated from the current velocity (Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:CFD-Natural-Flux"
+nolink "false"
+
+\end_inset
+
+).
  Conversely,
  it is possible to prescribe 
 \begin_inset Formula $v_{n}$
@@ -24413,6 +24435,161 @@ nolink "false"
 \end_inset
 
 .
+\end_layout
+
+\begin_layout Subsubsection
+Natural Flux on an Open Boundary
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:CFD-Natural-Flux"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The last term of the external virtual work 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:virtual-work-external-1"
+nolink "false"
+
+\end_inset
+
+ results from integrating the mass balance by parts.
+ On a boundary where 
+\begin_inset Formula $J$
+\end_inset
+
+ is not prescribed,
+ the normal velocity
+\begin_inset Formula $v_{n}$
+\end_inset
+
+ in this term is a natural boundary condition,
+ and it is zero unless specified otherwise.
+ Therefore,
+ leaving both 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $v_{n}$
+\end_inset
+
+ unspecified on an outflow boundary does not produce an open boundary:
+ no mass crosses it,
+ even when the velocity on that boundary is free.
+ In subsonic flow,
+ an outlet is usually opened by prescribing 
+\begin_inset Formula $J$
+\end_inset
+
+,
+ which is equivalent to prescribing the back pressure.
+ In supersonic flow,
+ however,
+ the state at the outlet is set by the upstream flow and is not known in advance,
+ so neither 
+\begin_inset Formula $J$
+\end_inset
+
+ nor 
+\begin_inset Formula $v_{n}$
+\end_inset
+
+ can be prescribed.
+ For such boundaries,
+ the natural flux is evaluated from the current velocity,
+ 
+\begin_inset Formula $v_{n}=\mathbf{v}\cdot\mathbf{n}$
+\end_inset
+
+,
+ so that its contribution to 
+\begin_inset Formula $\delta W_{ext}$
+\end_inset
+
+ is
+\begin_inset Formula 
+\begin{equation}
+\delta G=-\int_{\partial\Omega}\delta J\,\mathbf{v}\cdot\mathbf{n}\,da\,.\label{eq:NF-virtual-work}
+\end{equation}
+
+\end_inset
+
+This term depends on the velocity only,
+ since the fluid mesh is fixed in a fluid analysis.
+ Its linearization along an increment 
+\begin_inset Formula $\Delta\mathbf{v}$
+\end_inset
+
+ is
+\begin_inset Formula 
+\begin{equation}
+D\delta G\left[\Delta\mathbf{v}\right]=-\int_{\partial\Omega}\delta J\,\mathbf{n}\cdot\Delta\mathbf{v}\,da\,.\label{eq:NF-linearization}
+\end{equation}
+
+\end_inset
+
+The discretized forms of 
+\begin_inset Formula $\delta G$
+\end_inset
+
+ and 
+\begin_inset Formula $D\delta G\left[\Delta\mathbf{v}\right]$
+\end_inset
+
+ are
+\begin_inset Formula 
+\begin{equation}
+\delta G=\sum_{a}\delta J_{a}\,f^{J}_{a}\,,\quad f^{J}_{a}=-\int_{\partial\Omega}N_{a}\,\mathbf{v}\cdot\mathbf{n}\,da\,,\label{eq:NF-discretized-work}
+\end{equation}
+
+\end_inset
+
+and
+\begin_inset Formula 
+\begin{equation}
+D\delta G\left[\Delta\mathbf{v}\right]=\sum_{a}\delta J_{a}\sum_{b}\mathbf{k}^{Jv}_{ab}\cdot\Delta\mathbf{v}_{b}\,,\quad\mathbf{k}^{Jv}_{ab}=-\int_{\partial\Omega}N_{a}N_{b}\,\mathbf{n}\,da\,.\label{eq:NF-discretized-tangent}
+\end{equation}
+
+\end_inset
+
+In the generalized-
+\begin_inset Formula $\alpha$
+\end_inset
+
+ time integration scheme,
+ the velocity in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NF-discretized-work"
+nolink "false"
+
+\end_inset
+
+ is evaluated at the intermediate time 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+,
+ so the tangent 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NF-discretized-tangent"
+nolink "false"
+
+\end_inset
+
+ is multiplied by 
+\begin_inset Formula $\alpha_{f}$
+\end_inset
+
+.
+ This boundary condition leaves the tangential velocity and the viscous traction free;
+ it may be combined with the backflow and tangential flow stabilizations described above.
 \end_layout
 
 \begin_layout Section

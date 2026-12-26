@@ -37194,6 +37194,94 @@ nolink "false"
 \end_layout
 
 \begin_layout Subsubsection
+Fluid Natural Flux
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Fluid-Natural-Flux"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In a fluid analysis,
+ the mass balance is integrated by parts,
+ so its natural boundary condition is the normal component of the fluid velocity,
+ 
+\begin_inset Formula $w_{n}=\mathbf{w}\cdot\mathbf{n}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\mathbf{n}$
+\end_inset
+
+ is the outward normal.
+ On a boundary where the fluid dilatation 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ is not prescribed,
+ this natural condition defaults to 
+\begin_inset Formula $w_{n}=0$
+\end_inset
+
+,
+ so that no fluid crosses the boundary even if the velocity is free there.
+ The
+\emph on
+ fluid natural flux
+\emph default
+ surface load replaces this default with the normal flux evaluated from the current fluid velocity,
+ which lets fluid leave (or enter) the domain across the boundary at the rate given by the solution.
+ It is intended for outlet boundaries where neither 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ nor 
+\begin_inset Formula $w_{n}$
+\end_inset
+
+ is known in advance,
+ such as a supersonic outlet in a compressible flow analysis,
+ where the flow leaving the domain cannot be influenced by downstream conditions and prescribing 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ would be incorrect.
+ It has no parameters and should not be combined with a prescribed 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ on the same nodes,
+ since 
+\begin_inset Formula $e^{f}$
+\end_inset
+
+ and
+\begin_inset Formula $w_{n}$
+\end_inset
+
+ are mutually exclusive boundary conditions.
+ The tangential components of the fluid velocity and the viscous traction are left free,
+ so this load may be combined with the
+\emph on
+fluid backflow stabilization
+\emph default
+ and
+\emph on
+fluid tangential stabilization
+\emph default
+ surface loads if needed.
+ The underlying formulation is described in the FEBio Theory Manual.
+\end_layout
+
+\begin_layout LyX-Code
+<surface_load type="fluid natural flux" surface="outlet"/>
+\end_layout
+
+\begin_layout Subsubsection
 Fluid Backflow Stabilization
 \begin_inset CommandInset label
 LatexCommand label
@@ -124622,6 +124710,26 @@ Computational fluid dynamics analyses are often performed over a mesh that trunc
 \end_inset
 
 .
+ Where the outlet dilatation is not known,
+ such as at a supersonic outlet,
+ use the
+\emph on
+ fluid natural flux
+\emph default
+ surface load (Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Natural-Flux"
+nolink "false"
+
+\end_inset
+
+) instead,
+ which lets the normal flux follow from the solution.
  However,
  in most cases the tangential components of 
 \begin_inset Formula $\mathbf{w}$
