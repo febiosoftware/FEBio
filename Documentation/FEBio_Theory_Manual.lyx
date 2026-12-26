@@ -26637,6 +26637,180 @@ and
 
 \end_layout
 
+\begin_layout Subsubsection
+Natural Flux on an Open Boundary
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:FSI-Natural-Flux"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The last term of the external virtual work 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:fsi-external-virtual-work"
+nolink "false"
+
+\end_inset
+
+ results from integrating the fluid mass balance by parts.
+ On a boundary where 
+\begin_inset Formula $J^{f}$
+\end_inset
+
+ is not prescribed,
+ 
+\begin_inset Formula $w_{n}$
+\end_inset
+
+ is a natural boundary condition and it is zero unless specified otherwise,
+ so that no fluid crosses the boundary.
+ On an outflow boundary where neither 
+\begin_inset Formula $J^{f}$
+\end_inset
+
+ nor 
+\begin_inset Formula $w_{n}$
+\end_inset
+
+ is known in advance,
+ the natural flux may instead be evaluated from the current relative fluid velocity,
+ 
+\begin_inset Formula $w_{n}=\mathbf{w}\cdot\mathbf{n}$
+\end_inset
+
+,
+ so that its contribution to 
+\begin_inset Formula $\delta W_{ext}$
+\end_inset
+
+ is
+\begin_inset Formula 
+\begin{equation}
+\delta G=\int_{\partial\Omega}\delta J^{f}\,\mathbf{w}\cdot\mathbf{n}\,da\,.\label{eq:fsi-NF-virtual-work}
+\end{equation}
+
+\end_inset
+
+Unlike in a fluid analysis (Section
+\begin_inset space ~
+\end_inset
+
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:CFD-Natural-Flux"
+nolink "false"
+
+\end_inset
+
+),
+ the boundary moves with the solid,
+ so 
+\begin_inset Formula $\delta G$
+\end_inset
+
+ depends on both 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ and the solid displacement 
+\begin_inset Formula $\mathbf{u}$
+\end_inset
+
+.
+ Its linearizations along increments 
+\begin_inset Formula $\Delta\mathbf{w}$
+\end_inset
+
+ and 
+\begin_inset Formula $\Delta\mathbf{u}$
+\end_inset
+
+ are
+\begin_inset Formula 
+\begin{equation}
+D\delta G\left[\Delta\mathbf{w}\right]=\int_{\partial\Omega}\delta J^{f}\,\alpha_{f}\,\mathbf{n}\cdot\Delta\mathbf{w}\,da\,,\label{eq:fsi-NF-linearization-w}
+\end{equation}
+
+\end_inset
+
+and
+\begin_inset Formula 
+\begin{equation}
+D\delta G\left[\Delta\mathbf{u}\right]=\int_{\partial\Omega_{\eta}}\delta J^{f}\,\alpha_{f}\,\mathbf{w}\cdot\left(\frac{\partial\Delta\mathbf{u}}{\partial\eta^{1}}\times\mathbf{g}_{2}+\mathbf{g}_{1}\times\frac{\partial\Delta\mathbf{u}}{\partial\eta^{2}}\right)\,d\eta^{1}d\eta^{2}\,.\label{eq:fsi-NF-linearization-u}
+\end{equation}
+
+\end_inset
+
+The discretized form of 
+\begin_inset Formula $\delta G$
+\end_inset
+
+ is
+\begin_inset Formula 
+\begin{equation}
+\delta G=\sum_{a}\delta J^{f}_{a}\int_{\partial\Omega_{\eta}}f^{J}_{a}\,d\eta^{1}d\eta^{2}\,,\quad\boxed{f^{J}_{a}=N_{a}\,\mathbf{w}\cdot\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)}\,,\label{eq:fsi-NF-discretized-work}
+\end{equation}
+
+\end_inset
+
+whereas the discretized form of its linearization is
+\begin_inset Formula 
+\begin{equation}
+D\delta G=\sum_{a}\delta J^{f}_{a}\sum_{b}\int_{\partial\Omega_{\eta}}\left(\mathbf{k}^{Ju}_{ab}\cdot\Delta\mathbf{u}_{b}+\mathbf{k}^{Jw}_{ab}\cdot\Delta\mathbf{w}_{b}\right)\,d\eta^{1}d\eta^{2}\,,\label{eq:fsi-NF-discretized-tangent}
+\end{equation}
+
+\end_inset
+
+with
+\begin_inset Formula 
+\begin{equation}
+\boxed{\mathbf{k}^{Jw}_{ab}=\alpha_{f}N_{a}N_{b}\left(\mathbf{g}_{1}\times\mathbf{g}_{2}\right)}\,,\label{eq:fsi-NF-kJw}
+\end{equation}
+
+\end_inset
+
+and
+\begin_inset Formula 
+\begin{equation}
+\boxed{\mathbf{k}^{Ju}_{ab}=\alpha_{f}N_{a}\,\mathbf{w}\times\left(\frac{\partial N_{b}}{\partial\eta^{2}}\mathbf{g}_{1}-\frac{\partial N_{b}}{\partial\eta^{1}}\mathbf{g}_{2}\right)}\,.\label{eq:fsi-NF-kJu}
+\end{equation}
+
+\end_inset
+
+Here,
+ the covariant basis vectors 
+\begin_inset Formula $\mathbf{g}_{1}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathbf{g}_{2}$
+\end_inset
+
+ and the relative fluid velocity 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ are evaluated at the intermediate time 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+.
+ The same expressions apply to biphasic-FSI and multiphasic-FSI analyses,
+ where 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ is the volumetric flux of fluid relative to the solid and appears in the mass balance in the same form.
+ This boundary condition leaves the tangential relative velocity and the viscous traction free,
+ and it may be combined with the backflow and tangential stabilizations described above.
+\end_layout
+
 \begin_layout Section
 Weak Formulation for BFSI
 \begin_inset CommandInset label

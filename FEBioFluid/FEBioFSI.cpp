@@ -36,6 +36,7 @@ SOFTWARE.*/
 #include "FETiedFluidFSI.h"
 #include "FEFluidFSIDomainFactory.h"
 #include "FEBackFlowFSIStabilization.h"
+#include "FEFluidFSINaturalFlux.h"
 #include "FETangentialFlowFSIStabilization.h"
 #include "FEBiphasicFSITraction.h"
 #include "FEBiphasicFSI.h"
@@ -101,6 +102,8 @@ void FEBioFSI::InitModule()
     REGISTER_FECORE_CLASS(FEBiphasicFSITraction, "biphasic-FSI traction");
     
     REGISTER_FECORE_CLASS(FEBackFlowFSIStabilization, "fluid backflow stabilization");
+    
+    REGISTER_FECORE_CLASS(FEFluidFSINaturalFlux, "fluid natural flux");
     
     REGISTER_FECORE_CLASS(FETangentialFlowFSIStabilization, "fluid tangential stabilization");
 
