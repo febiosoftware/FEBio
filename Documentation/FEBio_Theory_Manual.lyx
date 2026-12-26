@@ -24592,6 +24592,441 @@ nolink "false"
  it may be combined with the backflow and tangential flow stabilizations described above.
 \end_layout
 
+\begin_layout Subsubsection
+Prescribed Normal Velocity Profiles and Rim Pressure
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:CFD-Normal-Velocity"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A normal velocity 
+\begin_inset Formula $v_{n}$
+\end_inset
+
+ may be prescribed on an inlet or outlet boundary surface 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+ (the fluid normal velocity surface load of the User Manual). Its distribution over 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+ is written as
+\begin_inset Formula 
+\begin{equation}
+v_{n}\left(\mathbf{x}\right)=\bar{v}\,\frac{\phi\left(\mathbf{x}\right)}{\bar{\phi}}\,,\quad\bar{\phi}=\frac{1}{A}\int_{\Gamma}\phi\,da\,,\quad A=\int_{\Gamma}da\,,\label{eq:NV-profile}
+\end{equation}
+
+\end_inset
+where 
+\begin_inset Formula $\bar{v}$
+\end_inset
+
+ is the user-specified average normal velocity, so that the volumetric flow rate 
+\begin_inset Formula $Q=\int_{\Gamma}v_{n}\,da=\bar{v}A$
+\end_inset
+
+ does not depend on the shape function 
+\begin_inset Formula $\phi\left(\mathbf{x}\right)$
+\end_inset
+
+. A uniform profile has 
+\begin_inset Formula $\phi=1$
+\end_inset
+
+. The other profiles vanish on the wall portion 
+\begin_inset Formula $\partial\Gamma_{w}$
+\end_inset
+
+ of the boundary curve 
+\begin_inset Formula $\partial\Gamma$
+\end_inset
+
+ of the surface, defined as the nodes of 
+\begin_inset Formula $\partial\Gamma$
+\end_inset
+
+ where all three components of the fluid velocity are fixed (no-slip condition). On the remainder of 
+\begin_inset Formula $\partial\Gamma$
+\end_inset
+
+, a symmetry (zero normal gradient) condition is assumed. A uniform profile prescribed up to a no-slip wall produces a velocity discontinuity at the rim of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+, which induces a singular pressure in the adjoining elements; the profiles described below vanish continuously at the wall and avoid this singularity.
+\end_layout
+
+\begin_layout Standard
+\series bold
+Parabolic profile.
+\series default
+ The parabolic profile is the steady, fully developed (Poiseuille) flow in a straight tube whose cross-section has the shape of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+. The axial momentum balance of a Newtonian fluid with viscosity 
+\begin_inset Formula $\mu$
+\end_inset
+
+ under a uniform axial pressure gradient 
+\begin_inset Formula $G$
+\end_inset
+
+ reduces to 
+\begin_inset Formula $\mu\nabla^{2}v_{n}=-G$
+\end_inset
+
+ over the cross-section, so that 
+\begin_inset Formula $\phi$
+\end_inset
+
+ satisfies
+\begin_inset Formula 
+\begin{equation}
+-\nabla_{s}^{2}\phi=1\quad\text{on }\Gamma\,,\quad\phi=0\quad\text{on }\partial\Gamma_{w}\,,\quad\nabla_{s}\phi\cdot\mathbf{m}=0\quad\text{on }\partial\Gamma\setminus\partial\Gamma_{w}\,,\label{eq:NV-parabolic}
+\end{equation}
+
+\end_inset
+where 
+\begin_inset Formula $\nabla_{s}$
+\end_inset
+
+ is the surface gradient operator and 
+\begin_inset Formula $\mathbf{m}$
+\end_inset
+
+ is the outward unit normal to 
+\begin_inset Formula $\partial\Gamma$
+\end_inset
+
+ in the tangent plane of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+. For a circular cross-section of radius 
+\begin_inset Formula $R$
+\end_inset
+
+ this gives the familiar profile 
+\begin_inset Formula $\phi\propto1-r^{2}/R^{2}$
+\end_inset
+
+, and for a two-dimensional channel of half-width 
+\begin_inset Formula $h$
+\end_inset
+
+ it gives 
+\begin_inset Formula $\phi\propto1-y^{2}/h^{2}$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+\series bold
+Smooth plug profile.
+\series default
+ A near-uniform (plug) profile that decreases smoothly to zero at the wall is obtained by adding a screening term to 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-parabolic"
+nolink "false"
+
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+-\nabla_{s}^{2}\phi+\frac{\phi}{\delta^{2}}=1\quad\text{on }\Gamma\,,\label{eq:NV-smooth-plug}
+\end{equation}
+
+\end_inset
+with the same boundary conditions, where 
+\begin_inset Formula $\delta$
+\end_inset
+
+ is a screening length. This equation describes the fully developed flow of the Brinkman equation in a tube filled with a porous medium of permeability 
+\begin_inset Formula $\delta^{2}$
+\end_inset
+
+, whose velocity is uniform in the core and drops to zero in boundary layers of thickness proportional to 
+\begin_inset Formula $\delta$
+\end_inset
+
+. For a two-dimensional channel of half-width 
+\begin_inset Formula $h$
+\end_inset
+
+ its solution is
+\begin_inset Formula 
+\begin{equation}
+\phi\left(y\right)=\delta^{2}\left[1-\frac{\cosh\left(y/\delta\right)}{\cosh\left(h/\delta\right)}\right]\approx\delta^{2}\left(1-e^{-d/\delta}\right)\quad\text{for }h\gg\delta\,,\label{eq:NV-channel}
+\end{equation}
+
+\end_inset
+where 
+\begin_inset Formula $d=h-\left|y\right|$
+\end_inset
+
+ is the distance from the wall. Thus the profile reaches 99% of its plug value at a distance 
+\begin_inset Formula $t_{99}=\delta\ln100$
+\end_inset
+
+ from a flat wall. The user specifies this boundary layer thickness as a fraction 
+\begin_inset Formula $f$
+\end_inset
+
+ of the half-width 
+\begin_inset Formula $h$
+\end_inset
+
+ of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+, which is evaluated as the largest distance from a node of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+ to the polyline formed by the edges of 
+\begin_inset Formula $\partial\Gamma_{w}$
+\end_inset
+
+ (the half-width of a channel, or the radius of a pipe), so that
+\begin_inset Formula 
+\begin{equation}
+\delta=\frac{f\,h}{\ln100}\,.\label{eq:NV-delta}
+\end{equation}
+
+\end_inset
+As 
+\begin_inset Formula $\delta\to\infty$
+\end_inset
+
+, 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-smooth-plug"
+nolink "false"
+
+\end_inset
+
+ reduces to 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-parabolic"
+nolink "false"
+
+\end_inset
+
+ (after normalization in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-profile"
+nolink "false"
+
+\end_inset
+
+), and as 
+\begin_inset Formula $\delta\to0$
+\end_inset
+
+ the profile tends to a uniform plug.
+\end_layout
+
+\begin_layout Standard
+\series bold
+Discretization.
+\series default
+ Both profiles are evaluated once, at the start of the analysis, on the surface mesh of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+. Using the nodal shape functions 
+\begin_inset Formula $N_{a}$
+\end_inset
+
+ of the surface facets, 
+\begin_inset Formula $\phi=\sum_{b}N_{b}\phi_{b}$
+\end_inset
+
+, the weak form of 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-smooth-plug"
+nolink "false"
+
+\end_inset
+
+ produces the symmetric linear system
+\begin_inset Formula 
+\begin{equation}
+\sum_{b}K_{ab}\phi_{b}=F_{a}\,,\quad K_{ab}=\int_{\Gamma}\left(\nabla_{s}N_{a}\cdot\nabla_{s}N_{b}+\frac{1}{\delta^{2}}N_{a}N_{b}\right)da\,,\quad F_{a}=\int_{\Gamma}N_{a}\,da\,,\label{eq:NV-discrete}
+\end{equation}
+
+\end_inset
+for the nodes not on 
+\begin_inset Formula $\partial\Gamma_{w}$
+\end_inset
+
+, with 
+\begin_inset Formula $\phi_{a}=0$
+\end_inset
+
+ on 
+\begin_inset Formula $\partial\Gamma_{w}$
+\end_inset
+
+. The surface gradient is evaluated from the contravariant base vectors 
+\begin_inset Formula $\mathbf{g}^{\alpha}$
+\end_inset
+
+ of the facet, 
+\begin_inset Formula $\nabla_{s}N_{a}=\sum_{\alpha}\mathbf{g}^{\alpha}\,\partial N_{a}/\partial\eta_{\alpha}$
+\end_inset
+
+, where 
+\begin_inset Formula $\eta_{\alpha}$
+\end_inset
+
+ (
+\begin_inset Formula $\alpha=1,2$
+\end_inset
+
+) are the parametric coordinates of the facet. The parabolic profile corresponds to 
+\begin_inset Formula $1/\delta^{2}=0$
+\end_inset
+
+. The nodal values 
+\begin_inset Formula $\phi_{a}$
+\end_inset
+
+ are then normalized as in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:NV-profile"
+nolink "false"
+
+\end_inset
+
+, with 
+\begin_inset Formula $\bar{\phi}$
+\end_inset
+
+ evaluated by Gaussian quadrature, and multiplied by 
+\begin_inset Formula $\bar{v}$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+\series bold
+Rim pressure.
+\series default
+ The rim 
+\begin_inset Formula $\partial\Gamma_{r}$
+\end_inset
+
+ of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+ is the set of nodes of 
+\begin_inset Formula $\partial\Gamma$
+\end_inset
+
+ where all three components of the fluid velocity are fixed. Optionally, an essential boundary condition is prescribed on the fluid volume ratio 
+\begin_inset Formula $J$
+\end_inset
+
+ at these nodes, such that the fluid pressure on the rim matches the average fluid pressure over the rest of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+. This average is evaluated from the current solution using the nodal values of the actual fluid pressure, weighted by their tributary areas,
+\begin_inset Formula 
+\begin{equation}
+\bar{p}=\frac{\sum_{a}w_{a}\,p_{a}}{\sum_{a}w_{a}}\,,\quad w_{a}=\int_{\Gamma}N_{a}\,da\,,\label{eq:NV-rim-average}
+\end{equation}
+
+\end_inset
+where the sums extend over the nodes of 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+ not on the rim whose volume ratio is not prescribed, and 
+\begin_inset Formula $w_{a}$
+\end_inset
+
+ is evaluated in the current configuration. The nodal pressure 
+\begin_inset Formula $p_{a}$
+\end_inset
+
+ depends on the constitutive relation of the fluid: 
+\begin_inset Formula $p_{a}=p\left(J_{a}\right)$
+\end_inset
+
+ for an isothermal fluid (in fluid, FSI and biphasic-FSI analyses); 
+\begin_inset Formula $p_{a}=p\left(J_{a},\theta_{a}\right)$
+\end_inset
+
+ for a thermofluid, where 
+\begin_inset Formula $\theta_{a}$
+\end_inset
+
+ is the nodal temperature; and, in fluid-solutes and multiphasic-FSI analyses, the actual pressure 
+\begin_inset Formula $p_{a}=\tilde{p}\left(J_{a}\right)+R\theta\Phi\sum_{\iota}\kappa^{\iota}\tilde{c}_{a}^{\iota}$
+\end_inset
+
+ of 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:Total-fluid-p-CFDSol"
+nolink "false"
+
+\end_inset
+
+, where 
+\begin_inset Formula $\tilde{c}_{a}^{\iota}$
+\end_inset
+
+ are the nodal effective solute concentrations, and the osmotic coefficient 
+\begin_inset Formula $\Phi$
+\end_inset
+
+ and partition coefficients 
+\begin_inset Formula $\kappa^{\iota}$
+\end_inset
+
+ are averaged over the integration points of the element adjoining each facet. (For a fluid-solutes material that does not include osmosis in its momentum balance, 
+\begin_inset Formula $p_{a}=\tilde{p}\left(J_{a}\right)$
+\end_inset
+
+.) The volume ratio 
+\begin_inset Formula $J_{r}$
+\end_inset
+
+ prescribed at each rim node is then the solution of
+\begin_inset Formula 
+\begin{equation}
+p\left(J_{r},\theta_{r},\tilde{c}_{r}^{\iota}\right)=\bar{p}\,,\label{eq:NV-rim-pressure}
+\end{equation}
+
+\end_inset
+evaluated with the temperature and effective concentrations of that rim node, and averaged over the facets that share the node. Since the pressure depends on the temperature and solute concentrations, prescribing on the rim the average value of 
+\begin_inset Formula $J$
+\end_inset
+
+ would not generally produce the average pressure there. The rim value is updated from the current solution during the analysis.
+\end_layout
+
 \begin_layout Section
 Weak Formulation for FSI
 \begin_inset CommandInset label

@@ -41,6 +41,7 @@ END_FECORE_CLASS();
 FEParabolicMap::FEParabolicMap(FEModel* fem) : FEFaceDataGenerator(fem), m_dofs(fem)
 {
 	m_scale = 1.0;
+	m_blfrac = 0.0;
 }
 
 FEParabolicMap::~FEParabolicMap()
@@ -51,6 +52,11 @@ FEParabolicMap::~FEParabolicMap()
 void FEParabolicMap::SetDOFConstraint(const FEDofList& dofs)
 {
 	m_dofs = dofs;
+}
+
+void FEParabolicMap::SetSmoothPlug(double blfraction)
+{
+	m_blfrac = (blfraction > 0 ? blfraction : 0.0);
 }
 
 FEDataMap* FEParabolicMap::Generate()
@@ -110,6 +116,64 @@ FEDataMap* FEParabolicMap::Generate()
 	{
 		feLogError("Unable to set parabolic map\n");
 		return nullptr;
+	}
+
+	// For a smooth plug profile, solve the screened Poisson equation
+	//   -lap(u) + u/delta^2 = 1, u = 0 on the constrained boundary,
+	// whose solution rises from zero at a wall as 1 - exp(-d/delta) and is flat
+	// (plug-like) beyond a distance of a few delta. (delta -> infinity gives the parabolic profile.)
+	// delta is set from the boundary layer thickness t99 = ln(100)*delta, specified as a
+	// fraction of the half-width h, the largest distance from a surface node to the
+	// constrained boundary (the channel half-width, or the pipe radius).
+	double kappa2 = 0;	// 1/delta^2
+	if (m_blfrac > 0)
+	{
+		// collect the constrained boundary edges
+		vector<pair<vec3d, vec3d> > wall;
+		for (int i = 0; i < surf.Elements(); ++i) {
+			FESurfaceElement& el = surf.Element(i);
+			for (int j = 0; j < el.facet_edges(); ++j) {
+				if (EEL.Neighbor(i, j) != nullptr) continue;
+				int en[3] = { -1,-1,-1 };
+				el.facet_edge(j, en);
+				if (boundary[en[0]] && boundary[en[1]])
+					wall.push_back(make_pair(surf.Node(en[0]).m_rt, surf.Node(en[1]).m_rt));
+			}
+		}
+		// isolated constrained nodes (e.g. on a surface without constrained edges)
+		if (wall.empty()) {
+			for (int i = 0; i < surf.Nodes(); ++i)
+				if (boundary[i]) wall.push_back(make_pair(surf.Node(i).m_rt, surf.Node(i).m_rt));
+		}
+		if (wall.empty())
+		{
+			feLogError("Unable to set smooth plug map: no constrained boundary\n");
+			return nullptr;
+		}
+
+		// half-width: largest distance from a node to the constrained boundary
+		double h = 0;
+		for (int i = 0; i < surf.Nodes(); ++i) {
+			vec3d x = surf.Node(i).m_rt;
+			double dmin = 1e99;
+			for (const auto& e : wall) {
+				vec3d ab = e.second - e.first;
+				double L2 = ab*ab;
+				double t = (L2 > 0 ? ((x - e.first)*ab)/L2 : 0.0);
+				if (t < 0) t = 0; else if (t > 1) t = 1;
+				double d = (x - (e.first + ab*t)).norm();
+				if (d < dmin) dmin = d;
+			}
+			if (dmin > h) h = dmin;
+		}
+		if (h <= 0)
+		{
+			feLogError("Unable to set smooth plug map: zero half-width\n");
+			return nullptr;
+		}
+		double delta = m_blfrac*h/log(100.0);
+		kappa2 = 1.0/(delta*delta);
+		feLog("Smooth plug profile: half-width = %lg, boundary layer thickness = %lg\n", h, m_blfrac*h);
 	}
 
 	// create a linear solver
@@ -206,7 +270,7 @@ FEDataMap* FEParabolicMap::Generate()
 			for (int i = 0; i<neln; ++i) {
 				fe[i] += N[i] * w[n] * da;
 				for (int j = 0; j<neln; ++j)
-					ke[i][j] += (gradN[i] * gradN[j])*w[n] * da;
+					ke[i][j] += (gradN[i] * gradN[j] + kappa2*N[i]*N[j])*w[n] * da;
 			}
 		}
 

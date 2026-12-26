@@ -37765,7 +37765,11 @@ name "subsec:Fluid-Normal-Velocity"
 \end_layout
 
 \begin_layout Standard
-In a fluid or fluid-FSI analysis the fluid velocity relative to the mesh,
+In a fluid,
+ thermofluid,
+ fluid-FSI,
+ biphasic-FSI,
+ fluid-solutes or multiphasic-FSI analysis the fluid velocity relative to the mesh,
  
 \begin_inset Formula $\mathbf{w}$
 \end_inset
@@ -37854,6 +37858,87 @@ value
 
 \begin_layout LyX-Code
 </surface_load>
+\end_layout
+
+\begin_layout Standard
+When 
+\emph on
+parabolic
+\emph default
+ is set to 1,
+ the shape of the velocity profile may be selected with the 
+\emph on
+profile
+\emph default
+ element,
+ which takes the values 
+\emph on
+parabolic
+\emph default
+ (default) or 
+\emph on
+smooth plug
+\emph default
+.
+ The smooth plug profile is nearly uniform over the core of the surface and decreases smoothly to zero over a boundary layer next to the no-slip portions of its boundary curve.
+ It is suited to inlets where a uniform (plug) velocity is desired,
+ since prescribing a uniform velocity up to a no-slip wall produces a velocity discontinuity at the rim of the surface,
+ which induces a spurious,
+ singular pressure in the adjoining elements.
+ The thickness of the boundary layer is set with the 
+\emph on
+boundary_layer
+\emph default
+ element (default 0.1),
+ given as a fraction of the half-width of the surface,
+ defined as the largest distance from a node of the surface to its no-slip boundary (the half-width of a channel,
+ or the radius of a pipe).
+ At this distance from a flat wall,
+ the velocity reaches 99% of its plug value.
+ As with the parabolic profile,
+ the 
+\emph on
+velocity
+\emph default
+ element provides the average value of the smooth plug profile,
+ so the volumetric flow rate does not depend on the profile shape.
+ Larger values of 
+\emph on
+boundary_layer
+\emph default
+ produce profiles that approach the parabolic profile.
+ The half-width and boundary layer thickness are reported in the log file.
+ Both profiles are calculated once,
+ at the start of the analysis.
+ For example,
+\end_layout
+
+\begin_layout LyX-Code
+<surface_load type="fluid normal velocity" surface="surface1">
+\end_layout
+
+\begin_layout LyX-Code
+  <velocity lc="1">-1.0</velocity>
+\end_layout
+
+\begin_layout LyX-Code
+  <parabolic>1</parabolic>
+\end_layout
+
+\begin_layout LyX-Code
+  <profile>smooth plug</profile>
+\end_layout
+
+\begin_layout LyX-Code
+  <boundary_layer>0.1</boundary_layer>
+\end_layout
+
+\begin_layout LyX-Code
+</surface_load>
+\end_layout
+
+\begin_layout Standard
+The calculation of these profiles is described in the FEBio Theory Manual.
 \end_layout
 
 \begin_layout Standard
@@ -37968,6 +38053,13 @@ When the fluid is prescribed on a surface boundary,
  While this can be done explicitly,
  a better option is to set the fluid dilatation on the rim to match the average pressure on the surface boundary,
  calculated during the analysis.
+ The rim consists of the nodes on the boundary curve of the surface where all three components of the fluid velocity are fixed.
+ The average is evaluated from the actual fluid pressure at the nodes of the surface that are not on the rim,
+ weighted by their tributary areas,
+ and the dilatation at each rim node is set such that the actual fluid pressure there equals this average.
+ In thermofluid analyses the pressure depends on the temperature,
+ and in fluid-solutes and multiphasic-FSI analyses the actual pressure includes the osmotic pressure of the solutes,
+ so the dilatation on the rim is evaluated using the temperature and solute concentrations of each rim node.
  To select this option,
  use the 
 \emph on

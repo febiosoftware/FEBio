@@ -34,6 +34,9 @@ SOFTWARE.*/
 #include "FECore/log.h"
 #include "FECore/LinearSolver.h"
 #include "FEBioFluid.h"
+#include "FEFluid.h"
+#include "FEFluidSolutes.h"
+#include <FECore/FEModel.h>
 #include <FECore/FEParabolicMap.h>
 #include <FECore/FEFacetSet.h>
 #include <FECore/FEMesh.h>
@@ -43,6 +46,8 @@ BEGIN_FECORE_CLASS(FEFluidNormalVelocity, FESurfaceLoad)
 	ADD_PARAMETER(m_velocity, "velocity"                  )->setUnits(UNIT_VELOCITY);
     ADD_PARAMETER(m_bpv     , "prescribe_nodal_velocities");
     ADD_PARAMETER(m_bpar    , "parabolic");
+    ADD_PARAMETER(m_profile , "profile")->setEnums("parabolic\0smooth plug\0")->setLongName("velocity profile");
+    ADD_PARAMETER(m_blfrac  , FE_RANGE_GREATER(0.0), "boundary_layer")->setLongName("smooth plug boundary layer (fraction of half-width)");
     ADD_PARAMETER(m_brim    , "prescribe_rim_pressure"    );
 END_FECORE_CLASS();
 
@@ -53,7 +58,13 @@ FEFluidNormalVelocity::FEFluidNormalVelocity(FEModel* pfem) : FESurfaceLoad(pfem
     m_velocity = 0.0;
     m_bpv = true;
     m_bpar = false;
+    m_profile = 0;
+    m_blfrac = 0.1;
     m_brim = false;
+    m_dofT = -1;
+    m_dofC = -1;
+    m_Rgas = 0;
+    m_Tabs = 0;
 
     // TODO: Can this be done in Init, since  there is no error checking
     if (pfem)
@@ -120,6 +131,15 @@ bool FEFluidNormalVelocity::Init()
     m_dof.Clear();
     m_dof.AddDofs(m_dofW);
     m_dof.AddDofs(m_dofEF);
+
+    // Degrees of freedom and constants needed to evaluate the actual fluid pressure
+    // for the rim pressure, when present in the model (thermofluids, fluid-solutes,
+    // multiphasic-FSI). These are -1 (or zero) when absent.
+    FEModel* fem = GetFEModel();
+    m_dofT = fem->GetDOFIndex("temperature", 0);
+    m_dofC = fem->GetDOFIndex("concentration", 0);
+    m_Rgas = fem->GetGlobalConstant("R");
+    m_Tabs = fem->GetGlobalConstant("T");
 
     return true;
 }
@@ -234,7 +254,7 @@ void FEFluidNormalVelocity::Activate()
     {
         if (SetParabolicVelocity() == false)
         {
-            feLogError("Unable to set parabolic velocity\n");
+            feLogError(m_profile == 1 ? "Unable to set smooth plug velocity\n" : "Unable to set parabolic velocity\n");
         }
     }
 
@@ -324,6 +344,9 @@ bool FEFluidNormalVelocity::SetParabolicVelocity()
 	// only consider fluid dofs
 	gen.SetDOFConstraint(m_dofW);
 
+	// smooth plug profile
+	if (m_profile == 1) gen.SetSmoothPlug(m_blfrac);
+
 	FEDataMap* map = gen.Generate();
 	if (map == nullptr)
 	{
@@ -345,30 +368,177 @@ bool FEFluidNormalVelocity::SetParabolicVelocity()
 }
 
 //-----------------------------------------------------------------------------
-//! Evaluate and prescribe rim pressure
+//! Material data of the element underlying a surface facet, needed to relate
+//! the actual fluid pressure to the nodal fluid dilatation (and nodal temperature
+//! and effective solute concentrations, when present).
+struct FEFluidNormalVelocity::FacetPressureData
+{
+    FEFluidMaterial*    pfl = nullptr;  //!< fluid (or thermofluid) material
+    bool                bthermo = false;//!< pressure depends on temperature
+    FESoluteInterface*  psi = nullptr;  //!< solutes (when osmosis contributes to the actual pressure)
+    double              osc = 0;        //!< element-averaged osmotic coefficient
+    std::vector<double> kappa;          //!< element-averaged partition coefficients
+};
+
+//-----------------------------------------------------------------------------
+bool FEFluidNormalVelocity::GetFacetPressureData(FESurfaceElement& el, FacetPressureData& fd)
+{
+    FEElement* pe = el.m_elem[0].pe;
+    if (pe == nullptr) return false;
+    FEMaterial* pm = GetFEModel()->GetMaterial(pe->GetMatID());
+    if (pm == nullptr) return false;
+
+    fd.pfl = pm->ExtractProperty<FEFluidMaterial>();
+    if (fd.pfl == nullptr) return false;
+
+    // An isothermal fluid (FEFluid) has a barotropic pressure p(ef). Other fluid
+    // materials (thermofluids) have a pressure p(ef,T) that depends on the nodal temperature.
+    fd.bthermo = (m_dofT >= 0) && (dynamic_cast<FEFluid*>(fd.pfl) == nullptr);
+
+    // With solutes, the actual pressure is p = p~(ef) + R*T*osc*sum(kappa_k*c~_k), where p~ is
+    // the effective pressure. For a fluid-solutes material in which osmosis is not included
+    // ("include osmosis" = false), the momentum balance is driven by p~ only, so the
+    // rim pressure is applied to p~ (consistent with FEFluidSolutesPressureBC).
+    fd.psi = nullptr;
+    fd.kappa.clear();
+    fd.osc = 0;
+    FESoluteInterface* psi = pm->ExtractProperty<FESoluteInterface>();
+    FEFluidSolutes* pfs = dynamic_cast<FEFluidSolutes*>(pm);
+    bool bosmotic = (pfs == nullptr) || pfs->m_diffMtmSupp;
+    if (psi && bosmotic && (m_dofC >= 0) && (psi->Solutes() > 0) && psi->GetOsmoticCoefficient())
+    {
+        fd.psi = psi;
+        const int nsol = psi->Solutes();
+        fd.kappa.assign(nsol, 0.0);
+        const int nint = pe->GaussPoints();
+        // average osmotic coefficient and partition coefficients in the underlying element
+        for (int j=0; j<nint; ++j) {
+            FEMaterialPoint* pt = pe->GetMaterialPoint(j);
+            fd.osc += psi->GetOsmoticCoefficient()->OsmoticCoefficient(*pt);
+            for (int k=0; k<nsol; ++k)
+                fd.kappa[k] += psi->GetPartitionCoefficient(*pt, k);
+        }
+        fd.osc /= nint;
+        for (int k=0; k<nsol; ++k) fd.kappa[k] /= nint;
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+//! osmotic contribution R*T*osc*sum(kappa_k*c~_k) to the actual pressure at node j of facet el
+static double NodalOsmoticPressure(FESurface& surf, FESurfaceElement& el, int j, FESoluteInterface* psi,
+                                   double osc, const std::vector<double>& kappa, int dofC, double RT)
+{
+    if (psi == nullptr) return 0;
+    FENode& node = surf.Node(el.m_lnode[j]);
+    double osm = 0;
+    for (int k=0; k<(int)kappa.size(); ++k)
+        osm += node.get(dofC + psi->GetSolute(k)->GetSoluteID() - 1)*kappa[k];
+    return RT*osc*osm;
+}
+
+//-----------------------------------------------------------------------------
+double FEFluidNormalVelocity::NodalActualPressure(FESurfaceElement& el, int j, const FacetPressureData& fd)
+{
+    FESurface& surf = GetSurface();
+    FENode& node = surf.Node(el.m_lnode[j]);
+    double ef = node.get(m_dofEF[0]);
+    double T = fd.bthermo ? node.get(m_dofT) : 0;
+    double p = fd.pfl->Pressure(ef, T);
+    p += NodalOsmoticPressure(surf, el, j, fd.psi, fd.osc, fd.kappa, m_dofC, m_Rgas*m_Tabs);
+    return p;
+}
+
+//-----------------------------------------------------------------------------
+bool FEFluidNormalVelocity::NodalDilatation(FESurfaceElement& el, int j, const FacetPressureData& fd, double p, double& ef)
+{
+    FESurface& surf = GetSurface();
+    FENode& node = surf.Node(el.m_lnode[j]);
+    double T = fd.bthermo ? node.get(m_dofT) : 0;
+    double pe = p - NodalOsmoticPressure(surf, el, j, fd.psi, fd.osc, fd.kappa, m_dofC, m_Rgas*m_Tabs);
+    // use the current nodal dilatation as the initial guess (for materials that solve iteratively)
+    ef = node.get(m_dofEF[0]);
+    return fd.pfl->Dilatation(T, pe, ef);
+}
+
+//-----------------------------------------------------------------------------
+//! Evaluate and prescribe rim pressure.
+//! The actual fluid pressure is averaged over the surface (excluding the rim),
+//! using nodal values weighted by their tributary areas, and the dilatation at each
+//! rim node is set such that the actual fluid pressure there equals this average.
+//! Depending on the material, the actual pressure depends on the fluid dilatation,
+//! the temperature (thermofluids) and the solute concentrations (fluid-solutes,
+//! multiphasic-FSI), so equal dilatations do not generally imply equal pressures.
 bool FEFluidNormalVelocity::SetRimPressure()
 {
-    FESurface* ps = &GetSurface();
-    
-    // evaluate dilatation everywhere but rim
-    double es = 0;
-    int neq = 0;
-    for (int i=0; i<ps->Nodes(); ++i) {
-        FENode& node = ps->Node(i);
-        if (node.get_bc(m_dofEF[0]) == DOF_OPEN) {
-            es += node.get(m_dofEF[0]);
-            ++neq;
+    FESurface& surf = GetSurface();
+    const int N = surf.Nodes();
+    if (m_rim.empty()) return true;
+
+    vector<bool> isrim(N, false);
+    for (int i : m_rim) isrim[i] = true;
+
+    // area-weighted average of the actual pressure over the surface minus its rim
+    double pw = 0, wsum = 0;
+    vector<double> efsum(N, 0.0);
+    vector<int> efcnt(N, 0);
+    vector<FacetPressureData> fdata(surf.Elements());
+    vector<bool> fvalid(surf.Elements(), false);
+    vec3d rt[FEElement::MAX_NODES];
+    for (int iel=0; iel<surf.Elements(); ++iel)
+    {
+        FESurfaceElement& el = surf.Element(iel);
+        fvalid[iel] = GetFacetPressureData(el, fdata[iel]);
+        if (!fvalid[iel]) continue;
+
+        // nodal tributary areas wa = integral of N_a da, in the current configuration
+        const int neln = el.Nodes();
+        double wa[FEElement::MAX_NODES] = {0};
+        surf.GetNodalCoordinates(el, rt);
+        for (int n=0; n<el.GaussPoints(); ++n) {
+            vec3d dxr = el.eval_deriv1(rt, n);
+            vec3d dxs = el.eval_deriv2(rt, n);
+            double da = (dxr ^ dxs).norm()*el.GaussWeights()[n];
+            double* H = el.H(n);
+            for (int a=0; a<neln; ++a) wa[a] += H[a]*da;
+        }
+
+        for (int a=0; a<neln; ++a) {
+            int i = el.m_lnode[a];
+            FENode& node = surf.Node(i);
+            if (isrim[i] || (node.get_bc(m_dofEF[0]) != DOF_OPEN)) continue;
+            pw += wa[a]*NodalActualPressure(el, a, fdata[iel]);
+            wsum += wa[a];
         }
     }
-    es /= neq;
+    if (wsum <= 0) return false;
+    const double pavg = pw/wsum;
 
-    // set the rim pressure (dilatation)
-    for (int i=0; i<m_rim.size(); ++i) {
-        FENode& node = ps->Node(m_rim[i]);
-        node.set(m_dofEF[0],es);
+    // dilatation at each rim node that produces this actual pressure, averaged
+    // over the facets that share the node
+    for (int iel=0; iel<surf.Elements(); ++iel)
+    {
+        if (!fvalid[iel]) continue;
+        FESurfaceElement& el = surf.Element(iel);
+        for (int a=0; a<el.Nodes(); ++a) {
+            int i = el.m_lnode[a];
+            if (!isrim[i]) continue;
+            double ef;
+            if (NodalDilatation(el, a, fdata[iel], pavg, ef)) {
+                efsum[i] += ef;
+                efcnt[i]++;
+            }
+        }
     }
-    
-    return true;
+
+    bool bok = true;
+    for (int i : m_rim) {
+        FENode& node = surf.Node(i);
+        if (efcnt[i] > 0) node.set(m_dofEF[0], efsum[i]/efcnt[i]);
+        else bok = false;
+    }
+
+    return bok;
 }
 
 //-----------------------------------------------------------------------------
@@ -380,4 +550,5 @@ void FEFluidNormalVelocity::Serialize(DumpStream& ar)
 	ar & m_nu & m_VN;
     ar & m_rim;
     ar & m_dofW & m_dofEF;
+    ar & m_dofT & m_dofC & m_Rgas & m_Tabs;
 }

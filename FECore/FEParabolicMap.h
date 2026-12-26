@@ -40,8 +40,17 @@ public:
 
 	void SetDOFConstraint(const FEDofList& dofs);
 
+	//! Generate a smooth plug profile instead of a parabolic one.
+	//! The argument is the boundary layer thickness, as a fraction of the
+	//! half-width h of the surface (the largest distance from a surface node to its
+	//! constrained boundary, i.e. the channel half-width or the pipe radius). The profile
+	//! reaches 99% of its plug value at this distance from a flat wall. Zero (default)
+	//! gives the parabolic profile.
+	void SetSmoothPlug(double blfraction);
+
 private:
 	double	m_scale;
+	double	m_blfrac;	//!< boundary layer thickness fraction (0 = parabolic)
 
 	FEDofList	m_dofs;
 

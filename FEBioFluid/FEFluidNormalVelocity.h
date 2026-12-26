@@ -71,9 +71,22 @@ public:
 private:
     double NormalVelocity(FESurfaceMaterialPoint& mp);
 
+    //! material data needed to relate the actual fluid pressure to the
+    //! fluid dilatation at the nodes of a surface facet
+    struct FacetPressureData;
+    bool GetFacetPressureData(FESurfaceElement& el, FacetPressureData& fd);
+
+    //! actual fluid pressure at node j of facet el
+    double NodalActualPressure(FESurfaceElement& el, int j, const FacetPressureData& fd);
+
+    //! fluid dilatation at node j of facet el that produces the actual fluid pressure p
+    bool NodalDilatation(FESurfaceElement& el, int j, const FacetPressureData& fd, double p, double& ef);
+
 private:
     FEParamDouble	m_velocity;	//!< average velocity
     bool            m_brim;     //!< flag for setting rim pressure
+    int             m_profile;  //!< velocity profile when m_bpar is set (0 = parabolic, 1 = smooth plug)
+    double          m_blfrac;   //!< smooth plug boundary layer thickness (fraction of half-width)
 
     // obsolete parameters
     bool            m_bpv;      //!< flag for prescribing nodal values
@@ -86,6 +99,10 @@ private:
 
 	FEDofList	m_dofW;
     FEDofList   m_dofEF;
+    int         m_dofT;     //!< temperature dof (thermofluids), or -1
+    int         m_dofC;     //!< first concentration dof (fluid-solutes, multiphasic-FSI), or -1
+    double      m_Rgas;     //!< universal gas constant
+    double      m_Tabs;     //!< absolute temperature (for osmotic pressure)
     
     DECLARE_FECORE_CLASS();
 };
