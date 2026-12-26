@@ -54548,6 +54548,299 @@ nolink "false"
  though alternative formulations may be easily implemented.
 \end_layout
 
+\begin_layout Subsection
+Artificial Bulk Viscosity
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Artificial-Bulk-Viscosity"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In compressible flows with shocks,
+ the Galerkin formulation needs some dissipation to spread each shock over a few elements.
+ A constant bulk viscosity 
+\begin_inset Formula $\kappa$
+\end_inset
+
+ provides it,
+ but it acts throughout the domain,
+ including regions of smooth isentropic flow,
+ and it sets a shock thickness that does not decrease with mesh refinement.
+ As an alternative,
+ the Newtonian fluid offers an artificial bulk viscosity that combines the quadratic form of von Neumann and Richtmyer 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "vonNeumann50"
+literal "true"
+
+\end_inset
+
+ with the linear form of Landshoff 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Landshoff55"
+literal "true"
+
+\end_inset
+
+.
+ It is added to 
+\begin_inset Formula $\kappa$
+\end_inset
+
+ in eq.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:viscous-stress"
+nolink "false"
+
+\end_inset
+
+:
+\begin_inset Formula 
+\begin{equation}
+\kappa_{a}=\rho\,h\left(C_{q}\,h\,\varphi\left(s\right)+C_{l}\,c\,w\left(s\right)\right)\,,\quad s=-\tr\mathbf{D}\,,\label{eq:artificial-bulk-viscosity}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $C_{q}$
+\end_inset
+
+ and 
+\begin_inset Formula $C_{l}$
+\end_inset
+
+ are dimensionless user-defined coefficients,
+ 
+\begin_inset Formula $\rho=\rho_{r}/J$
+\end_inset
+
+ is the fluid density,
+ 
+\begin_inset Formula $c$
+\end_inset
+
+ is the acoustic speed,
+ obtained from 
+\begin_inset Formula $\rho c=\sqrt{-\rho_{r}\,p^{\prime}\left(J\right)}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $h$
+\end_inset
+
+ is a characteristic element length defined below.
+ The compression rate 
+\begin_inset Formula $s$
+\end_inset
+
+ is positive when the fluid is compressed.
+ The functions 
+\begin_inset Formula $w$
+\end_inset
+
+ and 
+\begin_inset Formula $\varphi$
+\end_inset
+
+ are smoothed versions of the Heaviside step function and of 
+\begin_inset Formula $\max\left(s,0\right)$
+\end_inset
+
+,
+ respectively,
+\begin_inset Formula 
+\begin{equation}
+w\left(s\right)=\frac{1}{2}\left(1+\frac{s}{r}\right)\,,\quad\varphi\left(s\right)=\frac{1}{2}\left(s+r\right)\,,\quad r=\sqrt{s^{2}+\varepsilon^{2}}\,,\label{eq:artificial-bulk-viscosity-switches}
+\end{equation}
+
+\end_inset
+
+with 
+\begin_inset Formula $\varepsilon=0.01\,c/h$
+\end_inset
+
+.
+ Thus,
+ 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ is a smooth function of 
+\begin_inset Formula $s$
+\end_inset
+
+ that nearly vanishes in expansion (
+\begin_inset Formula $s<0$
+\end_inset
+
+) and in uniform flow (
+\begin_inset Formula $s=0$
+\end_inset
+
+).
+ Note that 
+\begin_inset Formula $\varphi^{\prime}=w$
+\end_inset
+
+ and 
+\begin_inset Formula $w^{\prime}=\varepsilon^{2}/\left(2r^{3}\right)$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The element length 
+\begin_inset Formula $h$
+\end_inset
+
+ is evaluated at each integration point along the local flow direction 
+\begin_inset Formula $\mathbf{d}=\mathbf{v}/\left|\mathbf{v}\right|$
+\end_inset
+
+ 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Tezduyar00"
+literal "true"
+
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+h=2\left(\sum_{a}\left|\mathbf{d}\cdot\grad N_{a}\right|\right)^{-1}\,,\label{eq:flow-element-length}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $N_{a}$
+\end_inset
+
+ are the element shape functions.
+ For a parallelepiped element aligned with the flow,
+ 
+\begin_inset Formula $h$
+\end_inset
+
+ is the length of the element edge along 
+\begin_inset Formula $\mathbf{d}$
+\end_inset
+
+,
+ so it follows the mesh grading along the flow and is unaffected by the element size across the flow.
+ When 
+\begin_inset Formula $\mathbf{v}=\mathbf{0}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $h$
+\end_inset
+
+ is the cube root of the element volume.
+ Since 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ is proportional to 
+\begin_inset Formula $h$
+\end_inset
+
+ or 
+\begin_inset Formula $h^{2}$
+\end_inset
+
+,
+ the shock thickness produced by the artificial bulk viscosity decreases as the mesh is refined.
+\end_layout
+
+\begin_layout Standard
+Because 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ depends on 
+\begin_inset Formula $\tr\mathbf{D}$
+\end_inset
+
+ and 
+\begin_inset Formula $J$
+\end_inset
+
+,
+ it contributes to the tangents in eqs.
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:viscous-tangent-D"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:viscous-tangent-J"
+nolink "false"
+
+\end_inset
+
+.
+ For a Newtonian fluid,
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\boldsymbol{\mathcal{C}}^{\tau} & =\left(\kappa+\kappa_{a}-\left(\tr\mathbf{D}\right)\frac{\partial\kappa_{a}}{\partial s}-\frac{2}{3}\mu\right)\mathbf{I}\otimes\mathbf{I}+2\mu\,\mathbf{I}\odot\mathbf{I}\,,\\
+\boldsymbol{\tau}^{\prime}_{J} & =\frac{\partial\kappa_{a}}{\partial J}\left(\tr\mathbf{D}\right)\mathbf{I}\,,
+\end{aligned}
+\label{eq:artificial-bulk-viscosity-tangents}
+\end{equation}
+
+\end_inset
+
+where
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\frac{\partial\kappa_{a}}{\partial s} & =\rho\,h\left(C_{q}\,h\,w+C_{l}\,c\,w^{\prime}\right)\,,\\
+\frac{\partial\kappa_{a}}{\partial J} & =C_{q}\,h^{2}\varphi\,\frac{\partial\rho}{\partial J}+C_{l}\,h\,w\,\frac{\partial\left(\rho c\right)}{\partial J}\,,\quad\frac{\partial\rho}{\partial J}=-\frac{\rho}{J}\,,\quad\frac{\partial\left(\rho c\right)}{\partial J}=-\frac{\rho_{r}\,p^{\prime\prime}\left(J\right)}{2\rho c}\,.
+\end{aligned}
+\label{eq:artificial-bulk-viscosity-derivatives}
+\end{equation}
+
+\end_inset
+
+In these derivatives,
+ 
+\begin_inset Formula $h$
+\end_inset
+
+ and 
+\begin_inset Formula $\varepsilon$
+\end_inset
+
+ are held fixed.
+ The artificial bulk viscosity does not stabilize the advective terms of the momentum equation,
+ since it vanishes wherever the flow expands;
+ the shear viscosity must therefore remain large enough to keep the cell Reynolds number 
+\begin_inset Formula $\rho\left|\mathbf{v}\right|h/\mu$
+\end_inset
+
+ moderate.
+ The local Mach number 
+\begin_inset Formula $\left|\mathbf{v}\right|/c$
+\end_inset
+
+ is useful for identifying supersonic regions and shocks.
+\end_layout
+
 \begin_layout Chapter
 Dynamics
 \begin_inset CommandInset label

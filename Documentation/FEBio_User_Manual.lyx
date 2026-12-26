@@ -112050,7 +112050,7 @@ Newtonian fluid
 
 
 \begin_inset Tabular
-<lyxtabular version="3" rows="2" columns="3">
+<lyxtabular version="3" rows="4" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
 <column alignment="left" valignment="top">
@@ -112101,7 +112101,7 @@ t
 </cell>
 </row>
 <row>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
 \begin_inset Text
 
 \begin_layout Plain Layout
@@ -112110,7 +112110,7 @@ t
 
 \end_inset
 </cell>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+<cell alignment="center" valignment="top" topline="true" rightline="true" usebox="none">
 \begin_inset Text
 
 \begin_layout Plain Layout
@@ -112123,7 +112123,7 @@ bulk viscosity
 
 \end_inset
 </cell>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+<cell alignment="center" valignment="top" topline="true" rightline="true" usebox="none">
 \begin_inset Text
 
 \begin_layout Plain Layout
@@ -112140,6 +112140,74 @@ P
 t
 \series default
 ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<Cq>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+quadratic artificial bulk viscosity coefficient 
+\begin_inset Formula $C_{q}$
+\end_inset
+
+ (optional,
+ default 0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+<Cl>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+linear artificial bulk viscosity coefficient 
+\begin_inset Formula $C_{l}$
+\end_inset
+
+ (optional,
+ default 0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
 \end_layout
 
 \end_inset
@@ -112193,6 +112261,87 @@ literal "true"
 \end_layout
 
 \begin_layout Standard
+The optional parameters 
+\begin_inset Formula $C_{q}$
+\end_inset
+
+ and 
+\begin_inset Formula $C_{l}$
+\end_inset
+
+ add an artificial bulk viscosity to 
+\begin_inset Formula $\kappa$
+\end_inset
+
+,
+ for capturing shock waves in compressible flows,
+\begin_inset Formula 
+\[
+\kappa_{a}=\begin{cases}
+\rho h\left(C_{q}hs+C_{l}c\right) & s>0\\
+0 & s\le0
+\end{cases}\,,\quad s=-\tr\mathbf{D}\,,
+\]
+
+\end_inset
+
+where 
+\begin_inset Formula $\rho$
+\end_inset
+
+ is the fluid density,
+ 
+\begin_inset Formula $c$
+\end_inset
+
+ is the acoustic speed,
+ and 
+\begin_inset Formula $h$
+\end_inset
+
+ is the length of the element along the local flow direction (the switch at 
+\begin_inset Formula $s=0$
+\end_inset
+
+ is smoothed in the implementation).
+ This artificial viscosity acts only where the fluid is compressed,
+ which in supersonic flow happens mostly inside shocks.
+ Since it scales with 
+\begin_inset Formula $h$
+\end_inset
+
+,
+ the shock thickness decreases as the mesh is refined,
+ especially when the mesh is graded toward the shock along the flow direction.
+ Typical values are 
+\begin_inset Formula $C_{q}\approx1\text{\textendash}2$
+\end_inset
+
+ and 
+\begin_inset Formula $C_{l}\approx0.1$
+\end_inset
+
+.
+ These parameters require the Newtonian fluid to be the viscous component of a fluid material.
+ The total bulk viscosity,
+ including 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+,
+ may be visualized with the plot variable 
+\begin_inset Quotes eld
+\end_inset
+
+fluid bulk viscosity
+\begin_inset Quotes erd
+\end_inset
+
+.
+ See the FEBio Theory Manual for details.
+\end_layout
+
+\begin_layout Standard
 
 \shape italic
 Example:
@@ -112208,6 +112357,36 @@ Example:
 
 \begin_layout LyX-Code
 	<kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+</viscous>
+\end_layout
+
+\begin_layout Standard
+
+\shape italic
+Example with artificial bulk viscosity:
+\end_layout
+
+\begin_layout LyX-Code
+<viscous type="Newtonian fluid">
+\end_layout
+
+\begin_layout LyX-Code
+	<mu>0.02</mu>
+\end_layout
+
+\begin_layout LyX-Code
+	<kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+	<Cq>1.5</Cq>
+\end_layout
+
+\begin_layout LyX-Code
+	<Cl>0.1</Cl>
 \end_layout
 
 \begin_layout LyX-Code
@@ -125118,7 +125297,6 @@ Free surfaces and the stiffness of the regularizing solid.
 
 \begin_layout Paragraph
 Ramping inlet velocity and concentration.
- 
 \end_layout
 
 \begin_layout Standard
@@ -138808,7 +138986,7 @@ The following table lists all the available plot variables.
 
 
 \begin_inset Tabular
-<lyxtabular version="3" rows="184" columns="4">
+<lyxtabular version="3" rows="186" columns="4">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="left" valignment="top" width="0pt" varwidth="true">
 <column alignment="left" valignment="top">
@@ -141195,6 +141373,46 @@ The element's average bulk modulus,
 \begin_inset Text
 
 \begin_layout Plain Layout
+fluid bulk viscosity
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Element
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+SCALAR
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Average bulk viscosity of a fluid element,
+ including the artificial bulk viscosity of the Newtonian fluid,
+ if any
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
 fluid density
 \end_layout
 
@@ -141871,6 +142089,53 @@ SCALAR
 
 \begin_layout Plain Layout
 The total fluid load support across a named surface
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+fluid Mach number
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Element
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+SCALAR
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Average Mach number 
+\begin_inset Formula $\left|\mathbf{v}\right|/c$
+\end_inset
+
+ of a fluid element,
+ where 
+\begin_inset Formula $c$
+\end_inset
+
+ is the acoustic speed
 \end_layout
 
 \end_inset
