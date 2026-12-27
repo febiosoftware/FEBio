@@ -317,6 +317,7 @@ bool FEBioImport::Load(FEModel& fem, const char* szfile)
 	char* ch = strrchr(m_szpath, '\\');
 	if (ch==0) ch = strrchr(m_szpath, '/');
 	if (ch==0) m_szpath[0] = 0; else *(ch+1)=0;
+	fem.SetInputFolder(m_szpath);
 
 	// clean up
 	fem.GetMesh().ClearDataMaps();

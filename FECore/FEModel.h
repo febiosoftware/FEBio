@@ -473,6 +473,15 @@ public:
 	void SetUnits(const char* szunits);
 	const char* GetUnits() const;
 
+	//! folder of the input file (with trailing separator), or empty if unknown
+	void SetInputFolder(const std::string& folder);
+	const std::string& GetInputFolder() const;
+
+	//! Resolve a file name given in the input file: absolute names are returned as is;
+	//! a relative name is looked up in the input file's folder first, then in the
+	//! current working directory.
+	std::string ResolveInputPath(const std::string& filename) const;
+
 protected:
 	FEParamValue GetMeshParameter(const ParamString& paramString);
 

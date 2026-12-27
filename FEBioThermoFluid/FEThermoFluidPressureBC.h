@@ -40,6 +40,9 @@ public:
     //! set the dilatation
     void Update() override;
 
+    //! evaluate the dilatation before the prescribed increment of a new time step is set
+    void PrepStep(std::vector<double>& ui, bool brel = true) override;
+
     //! initialize
     bool Init() override;
 
@@ -56,8 +59,13 @@ public:
     FESurface* GetSurface() { return m_psurf; }
 
 private:
+    //! evaluate the nodal dilatations that produce the prescribed pressure (stored in m_e)
+    void EvaluateDilatations();
+
+private:
     FEParamDouble   m_p;       //!< prescribed fluid pressure
     vector<double>  m_e;
+    bool            m_bvalid;   //!< m_e has been evaluated
 
 private:
     double      m_Rgas;

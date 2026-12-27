@@ -256,7 +256,9 @@ void FEThermoFluidDomain3D::ElementInternalForce(FESolidElement& el, vector<doub
         {
             vec3d fs = sv*gradN[i] + gradp*H[i];
             double fJ = dJoJ*H[i] + gradN[i]*pt.m_vft;
-            double fT = q*gradN[i] + H[i]*(((sv - mat3dd(T*dpT))*pt.m_Lf).trace() - rho*cv*tf.m_Tdot);
+            // pressure work: -T p_T div(v), or -T p_T Jdot/J in entropy form
+            double pw = (m_pMat->m_bentropy ? -T*dpT*dJoJ : -T*dpT*pt.m_Lf.trace());
+            double fT = q*gradN[i] + H[i]*((sv*pt.m_Lf).trace() + pw - rho*cv*tf.m_Tdot);
             
             // calculate internal force
             // the '-' sign is so that the internal forces get subtracted
@@ -597,14 +599,28 @@ void FEThermoFluidDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                 vec3d kJv = (pt.m_gradef*(H[i]/Jf) + gradN[i])*H[j];
                 double kJJ = (H[j]*(ksi/dt - dJoJ) + gradN[j]*pt.m_vft)*H[i]/Jf;
                 double kJT = 0;
-                vec3d kTv = ((Cv.dot(pt.m_Lf) + sv - mat3dd(T*dpT))*gradN[j] - tf.m_gradT*(rho*cv*H[j]))*H[i];
+                vec3d kTv = ((Cv.dot(pt.m_Lf) + sv)*gradN[j] - tf.m_gradT*(rho*cv*H[j]))*H[i];
                 double kTJ = -dkJ*H[j]*(gradN[i]*tf.m_gradT)
-                + H[i]*H[j]*((svJ - mat3dd(T*dpJT))*pt.m_Lf).trace()
+                + H[i]*H[j]*(svJ*pt.m_Lf).trace()
                 + H[i]*H[j]*rho*(cv/Jf - dcvJ)*tf.m_Tdot;
                 double kTT = -(tf.m_gradT*(dkT*H[j]) + gradN[j]*k)*gradN[i]
-                + H[i]*H[j]*((svT - mat3dd(dpT+T*dpTT))*pt.m_Lf).trace()
+                + H[i]*H[j]*(svT*pt.m_Lf).trace()
                 - H[i]*H[j]*rho*(dcvT*tf.m_Tdot+ksi*cv/dt)
                 - H[i]*rho*cv*(gradN[j]*pt.m_vft);
+                // pressure work
+                if (m_pMat->m_bentropy) {
+                    // -T p_T Jdot/J, with Jdot = (ksi/dt) ef + grad(ef).v
+                    kTv -= pt.m_gradef*(T*dpT*H[j]*H[i]/Jf);
+                    kTJ -= H[i]*(T*dpJT*H[j]*dJoJ + T*dpT*((H[j]*(ksi/dt - dJoJ) + gradN[j]*pt.m_vft)/Jf));
+                    kTT -= H[i]*H[j]*(dpT + T*dpTT)*dJoJ;
+                }
+                else {
+                    // -T p_T div(v)
+                    kTv -= gradN[j]*(T*dpT*H[i]);
+                    double trL = pt.m_Lf.trace();
+                    kTJ -= H[i]*H[j]*T*dpJT*trL;
+                    kTT -= H[i]*H[j]*(dpT + T*dpTT)*trL;
+                }
                 
                 ke[i5  ][j5  ] += Kvv(0,0)*detJ;
                 ke[i5  ][j5+1] += Kvv(0,1)*detJ;

@@ -32,12 +32,14 @@ SOFTWARE.*/
 #include <FECore/FECoreKernel.h>
 #include <FECore/DumpStream.h>
 #include <FECore/FEModel.h>
+#include <FECore/log.h>
 #include "FELinearThermoElasticFluid.h"
 // define the material parameters
 BEGIN_FECORE_CLASS(FEThermoFluid, FEThermoFluidMaterial)
 
 	// material parameters
     ADD_PARAMETER(m_k      , FE_RANGE_GREATER_OR_EQUAL(0.0), "k")->setUnits(UNIT_PRESSURE);
+    ADD_PARAMETER(m_bentropy, "entropy_form")->setLongName("pressure work from dilatation rate");
     ADD_PROPERTY(m_pElastic, "elastic", FEProperty::Optional)->SetLongName("Elastic response");
 
 END_FECORE_CLASS();
@@ -52,6 +54,7 @@ END_FECORE_CLASS();
 FEThermoFluid::FEThermoFluid(FEModel* pfem) : FEThermoFluidMaterial(pfem)
 {
     m_k = 0;
+    m_bentropy = false;
     m_pElastic = nullptr;
 }
 
@@ -61,8 +64,9 @@ bool FEThermoFluid::Init()
 {
     m_Tr = GetGlobalConstant("T");
     if (m_pElastic == nullptr) {
-//        m_pElastic = fecore_alloc(FELinearThermoElasticFluid, GetFEModel());
-        m_pElastic =  new FELinearThermoElasticFluid(GetFEModel());
+        // create the default through the class registry, so that it can be restored on restart
+        m_pElastic = fecore_alloc(FELinearThermoElasticFluid, GetFEModel());
+        if (m_pElastic == nullptr) { feLogError("Failed to create the default linear liquid elastic response"); return false; }
     }
 
 	// We set the parent of the elastic material to this fluid,
@@ -79,6 +83,9 @@ void FEThermoFluid::Serialize(DumpStream& ar)
     if (ar.IsShallow()) return;
     
     ar & m_Tr;
+
+    // the parent pointer of the elastic response is set in Init, which is not called on restart
+    if (ar.IsLoading() && m_pElastic) m_pElastic->SetParentFluid(this);
 }
 
 //-----------------------------------------------------------------------------

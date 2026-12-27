@@ -27,6 +27,7 @@ SOFTWARE.*/
 
 #include "FEIdealGas.h"
 #include <FECore/log.h>
+#include <FECore/FECoreKernel.h>
 #include <FECore/FEPointFunction.h>
 #include <FEBioFluid/FEFluidMaterialPoint.h>
 #include "FEThermoFluid.h"
@@ -70,7 +71,7 @@ bool FEIdealGas::Init()
     m_cp->Init();
     
     if (m_ao == nullptr) {
-        m_ao = new FEThermalPropTempDpndnt(GetFEModel());
+        m_ao = fecore_alloc(FEThermalPropTempDpndnt, GetFEModel());
         
         // construct the desired function m_ao
         int np = 0;
@@ -80,7 +81,7 @@ bool FEIdealGas::Init()
         FEMathFunction* cmf = dynamic_cast<FEMathFunction*>(m_cp->m_prop);
         // if cp is a point function, evaluate ao using numerical double integration
         if (pf) {
-            m_ao->m_prop = new FEPointFunction(GetFEModel());
+            m_ao->m_prop = fecore_alloc(FEPointFunction, GetFEModel());
             FEPointFunction* apf = dynamic_cast<FEPointFunction*>(m_ao->m_prop);
             apf->SetExtendMode(PointCurve::EXTRAPOLATE);
             FEPointFunction::LOADPOINT lp;
@@ -108,7 +109,7 @@ bool FEIdealGas::Init()
         }
         // if cp is a constant, use an analytical expression for its integration
         else if (cf) {
-            m_ao->m_prop = new FEMathFunction(GetFEModel());
+            m_ao->m_prop = fecore_alloc(FEMathFunction, GetFEModel());
             FEMathFunction* mf = dynamic_cast<FEMathFunction*>(m_ao->m_prop);
             double cp0 = cf->value(1);
             std::string cps = std::to_string(cp0);
@@ -117,7 +118,7 @@ bool FEIdealGas::Init()
         }
         // if cp is a math function, evaluate ao using numerical double integration
         else if (cmf) {
-            m_ao->m_prop = new FEPointFunction(GetFEModel());
+            m_ao->m_prop = fecore_alloc(FEPointFunction, GetFEModel());
             FEPointFunction* apf = dynamic_cast<FEPointFunction*>(m_ao->m_prop);
             apf->SetExtendMode(PointCurve::EXTRAPOLATE);
             np = 64;    // arbitrary number of points for the point function of ao

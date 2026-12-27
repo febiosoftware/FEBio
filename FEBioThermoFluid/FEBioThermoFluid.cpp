@@ -38,10 +38,9 @@ SOFTWARE.*/
 #include "FEFluidNaturalHeatFlux.h"
 #include "FEFluidConvectiveHeatFlux.h"
 #include "FENewtonianThermoFluid.h"
-#include "FENewtonianRealVapor.h"
 #include "FEIdealGas.h"
 #include "FERealGas.h"
-#include "FERealVapor.h"
+#include "FERealVaporLnVirial.h"
 #include "FERealLiquid.h"
 #include "FELinearThermoElasticFluid.h"
 #include "FEThermoFluidPressureLoad.h"
@@ -129,12 +128,11 @@ void FEBioThermoFluid::InitModule()
     
     // viscous thermofluids
     REGISTER_FECORE_CLASS(FENewtonianThermoFluid, "Newtonian thermofluid");
-    REGISTER_FECORE_CLASS(FENewtonianRealVapor, "Newtonian real vapor");
 
     // elastic fluids
     REGISTER_FECORE_CLASS(FEIdealGas   , "ideal gas"   );
     REGISTER_FECORE_CLASS(FERealGas    , "real gas"    );
-    REGISTER_FECORE_CLASS(FERealVapor  , "real vapor"  );
+    REGISTER_FECORE_CLASS(FERealVaporLnVirial, "real vapor ln-virial");
     REGISTER_FECORE_CLASS(FERealLiquid , "real liquid" );
     REGISTER_FECORE_CLASS(FELinearThermoElasticFluid , "linear liquid" );
 

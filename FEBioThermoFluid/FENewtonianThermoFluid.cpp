@@ -30,6 +30,7 @@ SOFTWARE.*/
 #include <FEBioFluid/FEBiphasicFSI.h>
 #include <FECore/log.h>
 #include <FECore/FEModel.h>
+#include <FECore/FECoreKernel.h>
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FENewtonianThermoFluid, FEThermoViscousFluid)
@@ -54,11 +55,11 @@ bool FENewtonianThermoFluid::Init()
 {
     FEModel* pfem = GetFEModel();
     if (m_kappahat == nullptr) {
-        m_kappahat = new FEThermalPropConst(pfem);
+        m_kappahat = fecore_alloc(FEThermalPropConst, pfem);
     }
     m_kappahat->Init();
     if (m_muhat == nullptr) {
-        m_muhat = new FEThermalPropConst(pfem);
+        m_muhat = fecore_alloc(FEThermalPropConst, pfem);
     }
     m_muhat->Init();
     m_Tr = GetFEModel()->GetGlobalConstant("T");

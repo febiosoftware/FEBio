@@ -28,6 +28,7 @@ SOFTWARE.*/
 
 #include "stdafx.h"
 #include "FEModel.h"
+#include <cstdio>
 #include "FELoadController.h"
 #include "FEMaterial.h"
 #include "FEModelLoad.h"
@@ -239,6 +240,7 @@ public:
 	bool			m_meshUpdate;	//!< mesh update flag
 
 	std::string		m_units;	// units string
+	std::string		m_inputFolder;	// folder of the input file
 
 public:
 	// The model
@@ -2685,6 +2687,38 @@ const char* FEModel::GetUnits() const
 {
 	if (m_imp->m_units.empty()) return nullptr;
 	else return m_imp->m_units.c_str();
+}
+
+//-----------------------------------------------------------------------------
+void FEModel::SetInputFolder(const std::string& folder)
+{
+	m_imp->m_inputFolder = folder;
+}
+
+//-----------------------------------------------------------------------------
+const std::string& FEModel::GetInputFolder() const
+{
+	return m_imp->m_inputFolder;
+}
+
+//-----------------------------------------------------------------------------
+std::string FEModel::ResolveInputPath(const std::string& filename) const
+{
+	if (filename.empty()) return filename;
+
+	// absolute path (Unix, Windows drive letter, or UNC)
+	bool isAbsolute = (filename[0] == '/') || (filename[0] == '\\') ||
+		((filename.size() > 1) && (filename[1] == ':'));
+	if (isAbsolute) return filename;
+
+	const std::string& folder = m_imp->m_inputFolder;
+	if (folder.empty() == false)
+	{
+		std::string path = folder + filename;
+		FILE* fp = fopen(path.c_str(), "rb");
+		if (fp) { fclose(fp); return path; }
+	}
+	return filename;
 }
 
 bool FEModel::AddScript(const std::string& name, const std::string& script)

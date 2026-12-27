@@ -1389,7 +1389,7 @@ bool FEPlotFluidSpecificStrainEnergy::Save(FEDomain &dom, FEDataStream& a)
 
     writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
         FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
-        return pfluid->SpecificFreeEnergy(mp_noconst);
+        return pfluid->SpecificStrainEnergy(mp_noconst);
     });
 
     return true;

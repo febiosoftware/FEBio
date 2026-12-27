@@ -95,6 +95,7 @@ private: // material properties
 
 public:
     double      m_Tr;       //!< ambient temperature
+    bool        m_bentropy; //!< energy balance in entropy form: pressure work -T p_T Jdot/J instead of -T p_T div(v)
     
     // declare parameter list
     DECLARE_FECORE_CLASS();

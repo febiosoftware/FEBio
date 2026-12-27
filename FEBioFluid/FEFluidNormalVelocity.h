@@ -96,6 +96,8 @@ private:
     vector<vec3d>   m_nu;       //!< nodal normals
     vector<double>  m_VN;       //!< nodal values for velocity
     vector<int>     m_rim;      //!< list of nodes on the rim
+    vector<double>  m_efrim;    //!< dilatation prescribed at the rim nodes (held during a time step)
+    double          m_tlast;    //!< time at which the rim dilatations were last evaluated
 
 	FEDofList	m_dofW;
     FEDofList   m_dofEF;

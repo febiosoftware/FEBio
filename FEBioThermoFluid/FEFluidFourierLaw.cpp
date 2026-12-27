@@ -28,6 +28,7 @@ SOFTWARE.*/
 #include "FEThermoFluidMaterialPoint.h"
 #include <FECore/log.h>
 #include <FECore/FEModel.h>
+#include <FECore/FECoreKernel.h>
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEFluidFourierLaw, FEFluidHeatFlux)
@@ -50,7 +51,7 @@ bool FEFluidFourierLaw::Init()
 {
     FEModel* pfem = GetFEModel();
     if (m_Khat == nullptr) {
-        m_Khat = new FEThermalPropConst(pfem);
+        m_Khat = fecore_alloc(FEThermalPropConst, pfem);
     }
     m_Khat->Init();
 

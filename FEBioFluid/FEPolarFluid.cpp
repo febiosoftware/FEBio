@@ -163,9 +163,7 @@ mat3ds FEPolarFluid::Tangent_Strain(FEMaterialPoint& mp)
 //! calculate strain energy density (per reference volume)
 double FEPolarFluid::StrainEnergyDensity(FEMaterialPoint& mp)
 {
-    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
-    double sed = m_k*(fp.m_ef-log(fp.m_ef+1));
-    return sed;
+    return m_rhor*m_pElastic->SpecificStrainEnergy(mp);
 }
 
 //-----------------------------------------------------------------------------

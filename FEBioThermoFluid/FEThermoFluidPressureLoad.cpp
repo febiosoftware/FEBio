@@ -254,10 +254,12 @@ void FEThermoFluidPressureLoad::StiffnessMatrix(FELinearSystem& LS, const FETime
             double dpJT = m_pfluid->GetElastic()->Tangent_Strain_Temperature(e, T);
             double dpT2 = m_pfluid->GetElastic()->Tangent_Temperature_Temperature(e, T);
             
+            // the residual is evaluated at the intermediate time, so its derivatives
+            // with respect to the current (e, T, lambda) carry the factor alpha_f
             mat3d Kab(lam*dpJ2, lam*dpJT, dpJ,
                       lam*dpJT, lam*dpT2, dpT,
                       dpJ, dpT, 0);
-            ke.add(0, 0, Kab);
+            ke.add(0, 0, Kab*alpha);
             
             // unpack LM
             vector<int> lm;
@@ -286,10 +288,12 @@ void FEThermoFluidPressureLoad::StiffnessMatrix(FELinearSystem& LS, const FETime
             double dpJT = m_pfluid->GetElastic()->Tangent_Strain_Temperature(e, T);
             double dpT2 = m_pfluid->GetElastic()->Tangent_Temperature_Temperature(e, T);
             
-            ke(0, 0) += m_eps*dpJ*dpJ + c*dpJ2;
-            ke(0, 1) += m_eps*dpJ*dpT + c*dpJT;
-            ke(1, 0) += m_eps*dpJ*dpT + c*dpJT;
-            ke(1, 1) += m_eps*dpT*dpT + c*dpT2;
+            // the residual is evaluated at the intermediate time, so its derivatives
+            // with respect to the current (e, T) carry the factor alpha_f
+            ke(0, 0) += (m_eps*dpJ*dpJ + c*dpJ2)*alpha;
+            ke(0, 1) += (m_eps*dpJ*dpT + c*dpJT)*alpha;
+            ke(1, 0) += (m_eps*dpJ*dpT + c*dpJT)*alpha;
+            ke(1, 1) += (m_eps*dpT*dpT + c*dpT2)*alpha;
 
             // unpack LM
             vector<int> lm;

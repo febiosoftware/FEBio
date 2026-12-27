@@ -53,6 +53,7 @@ bool FEIdealGasIsothermal::Init()
     m_Pr = GetGlobalConstant("P");
     
     if (m_R  <= 0) { feLogError("A positive universal gas constant R must be defined in Globals section");    return false; }
+    if (m_Tr <= 0) { feLogError("A positive ambient absolute temperature T must be defined in Globals section"); return false; }
     if (m_Pr <= 0) { feLogError("A positive ambient absolute pressure P must be defined in Globals section"); return false; }
     
     m_rhor = m_M*m_Pr/(m_R*m_Tr);
@@ -91,7 +92,7 @@ double FEIdealGasIsothermal::Tangent_Strain(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double dp = -m_Pr/J;
+    double dp = -m_Pr/(J*J);
     return dp;
 }
 
@@ -101,7 +102,7 @@ double FEIdealGasIsothermal::Tangent_Strain_Strain(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double d2p = 2*m_Pr/(J*J);
+    double d2p = 2*m_Pr/(J*J*J);
     return d2p;
 }
 
@@ -118,12 +119,30 @@ double FEIdealGasIsothermal::SpecificFreeEnergy(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double sed = m_Pr*(J-1-log(J));
+    double sed = m_Pr*(J-1-log(J))/m_rhor;
     return sed;
 }
 
 //-----------------------------------------------------------------------------
 //! invert effective pressure-dilatation relation
+//-----------------------------------------------------------------------------
+//! specific entropy, relative to the ambient state
+double FEIdealGasIsothermal::SpecificEntropy(FEMaterialPoint& mp)
+{
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    double J = 1 + fp.m_ef;
+    return m_R/m_M*log(J);
+}
+
+//-----------------------------------------------------------------------------
+//! specific internal energy, u = a + T s, which reduces to (Pr/rhor)(J-1),
+//! the work of the ambient pressure (the internal energy of an ideal gas is constant at constant T)
+double FEIdealGasIsothermal::SpecificInternalEnergy(FEMaterialPoint& mp)
+{
+    return SpecificFreeEnergy(mp) + m_Tr*SpecificEntropy(mp);
+}
+
+//-----------------------------------------------------------------------------
 bool FEIdealGasIsothermal::Dilatation(const double T, const double p, double& e)
 {
     double J = m_Pr/(p+m_Pr);

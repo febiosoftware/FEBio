@@ -76,6 +76,9 @@ void FEFluid::Serialize(DumpStream& ar)
     if (ar.IsShallow()) return;
     
     ar & m_Tr;
+
+    // the parent pointer of the elastic response is set in Init, which is not called on restart
+    if (ar.IsLoading() && m_pElastic) m_pElastic->SetParentFluid(this);
 }
 
 //-----------------------------------------------------------------------------
@@ -160,9 +163,7 @@ mat3ds FEFluid::Tangent_Strain(FEMaterialPoint& mp)
 //! calculate strain energy density (per reference volume)
 double FEFluid::StrainEnergyDensity(FEMaterialPoint& mp)
 {
-    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
-    double sed = m_k*(fp.m_ef-log(fp.m_ef+1));
-    return sed;
+    return m_rhor*m_pElastic->SpecificStrainEnergy(mp);
 }
 
 //-----------------------------------------------------------------------------

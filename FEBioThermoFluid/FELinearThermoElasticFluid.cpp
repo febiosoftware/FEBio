@@ -27,6 +27,7 @@
 
 #include "FELinearThermoElasticFluid.h"
 #include <FECore/FEModel.h>
+#include <FECore/FECoreKernel.h>
 #include <FECore/log.h>
 #include <FEBioFluid/FEFluidMaterialPoint.h>
 #include "FEThermalPropConst.h"
@@ -59,7 +60,7 @@ bool FELinearThermoElasticFluid::Init()
     }
     
     if (m_cvhat == nullptr) {
-        m_cvhat = new FEThermalPropConst(pfem);
+        m_cvhat = fecore_alloc(FEThermalPropConst, pfem);
     }
     m_cvhat->Init();
     

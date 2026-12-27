@@ -55,6 +55,12 @@ public:
     //! specific free energy
     double SpecificFreeEnergy(FEMaterialPoint& mp) override;
     
+    //! specific entropy (relative to the ambient state)
+    double SpecificEntropy(FEMaterialPoint& mp) override;
+    
+    //! specific internal energy
+    double SpecificInternalEnergy(FEMaterialPoint& mp) override;
+    
     //! invert effective pressure-dilatation relation
     bool Dilatation(const double T, const double p, double& e) override;
     

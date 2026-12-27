@@ -2386,6 +2386,11 @@ void FESurface::Serialize(DumpStream &ar)
 			else if (m_bitfc && (el.m_elem[1].pe == nullptr)) FindElements(el);
 			assert(el.m_elem[0].pe != nullptr);
 		}
+
+		// node normals are not stored in the archive: reallocate and evaluate them
+		// (as in Init) from the restored nodal positions
+		m_nn.assign(Nodes(), vec3d(0, 0, 0));
+		UpdateNodeNormals();
 	}
 
 	// serialize material point data

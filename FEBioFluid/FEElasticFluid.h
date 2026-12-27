@@ -73,7 +73,7 @@ public:
     virtual double SpecificEntropy(FEMaterialPoint& mp) { return 0; }
     
     //! specific internal energy
-    double SpecificInternalEnergy(FEMaterialPoint& mp) { return SpecificFreeEnergy(mp); }
+    virtual double SpecificInternalEnergy(FEMaterialPoint& mp) { return SpecificFreeEnergy(mp); }
      
     //! specific enthalpy
     double SpecificEnthalpy(FEMaterialPoint& mp);

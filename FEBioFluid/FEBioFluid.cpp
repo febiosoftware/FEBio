@@ -86,6 +86,7 @@ SOFTWARE.*/
 #include "FEInitialFluidDilatation.h"
 #include "FEInitialFluidVelocity.h"
 #include "FEInitialFluidPressure.h"
+#include "FERealVaporIsentropic.h"
 
 #include "FEConstFluidBodyForce.h"
 #include "FECentrifugalFluidBodyForce.h"
@@ -154,6 +155,7 @@ REGISTER_FECORE_CLASS(FENonlinearElasticFluid   , "nonlinear"    );
 REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");
 REGISTER_FECORE_CLASS(FEIdealGasIsentropic      , "IG-isentropic");
 REGISTER_FECORE_CLASS(FEIdealGasIsothermal      , "IG-isothermal");
+REGISTER_FECORE_CLASS(FERealVaporIsentropic     , "real vapor isentropic");
 
 // viscosity matrials
 REGISTER_FECORE_CLASS(FEViscConst, "constant viscosity");

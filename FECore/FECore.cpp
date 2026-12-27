@@ -40,6 +40,7 @@ SOFTWARE.*/
 #include "FEParabolicMap.h"
 #include "FEDataMathGenerator.h"
 #include "FEPointFunction.h"
+#include "FEChebyshevFunction.h"
 #include "FELoadCurve.h"
 #include "FEMathController.h"
 #include "FEMathIntervalController.h"
@@ -138,6 +139,7 @@ REGISTER_FECORE_CLASS(FEScaleFunction, "scale");
 REGISTER_FECORE_CLASS(FELinearFunction, "linear ramp");
 REGISTER_FECORE_CLASS(FEStepFunction  , "step");
 REGISTER_FECORE_CLASS(FEMathFunction  , "math");
+REGISTER_FECORE_CLASS(FEChebyshevFunction, "Chebyshev");
 
 // data generators
 REGISTER_FECORE_CLASS(FEDataMathGenerator  , "math");

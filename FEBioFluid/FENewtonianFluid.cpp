@@ -32,6 +32,7 @@ SOFTWARE.*/
 #include "FEViscConst.h"
 #include "FEFluidMaterial.h"
 #include <FECore/FEModel.h>
+#include <FECore/FECoreKernel.h>
 #include <FECore/FEMesh.h>
 #include <FECore/FEElement.h>
 #include <FECore/FESolidDomain.h>
@@ -70,11 +71,11 @@ bool FENewtonianFluid::Init()
 {
     FEModel* pfem = GetFEModel();
     if (m_kappahat == nullptr) {
-        m_kappahat = new FEViscConst(pfem);
+        m_kappahat = fecore_alloc(FEViscConst, pfem);
     }
     m_kappahat->Init();
     if (m_muhat == nullptr) {
-        m_muhat = new FEViscConst(pfem);
+        m_muhat = fecore_alloc(FEViscConst, pfem);
     }
     m_muhat->Init();
     if (((m_Cq > 0) || (m_Cl > 0)) && (dynamic_cast<FEFluidMaterial*>(GetParent()) == nullptr)) {

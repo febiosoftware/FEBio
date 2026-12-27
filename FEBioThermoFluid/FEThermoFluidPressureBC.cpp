@@ -46,6 +46,7 @@ FEThermoFluidPressureBC::FEThermoFluidPressureBC(FEModel* pfem) : FEPrescribedSu
     m_Rgas = 0;
     m_Tabs = 0;
     m_psurf = nullptr;
+    m_bvalid = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -63,13 +64,36 @@ bool FEThermoFluidPressureBC::Init()
     m_psurf = FESurfaceBC::GetSurface();
 
     m_e.assign(GetSurface()->Nodes(), 0.0);
+    m_bvalid = false;
 
     return true;
 }
 
 //-----------------------------------------------------------------------------
-//! Evaluate and prescribe the resistance pressure
+//! Prescribe the dilatation.
+//! The dilatation is evaluated once per time step (in PrepStep) and held fixed during
+//! the equilibrium iterations. Re-evaluating it from the iterated temperature, without
+//! linearizing it, perturbs the prescribed dilatation at every iteration, which in a gas
+//! produces velocity increments of order c*de and prevents velocity convergence.
 void FEThermoFluidPressureBC::Update()
+{
+    if (!m_bvalid) EvaluateDilatations();
+    FEPrescribedSurface::Update();
+}
+
+//-----------------------------------------------------------------------------
+//! Evaluate the dilatation at the start of a time step, so that the prescribed
+//! increment uses the current temperature and pressure, not values left over from
+//! an earlier evaluation (zero at the first step, which would undo the initial conditions).
+void FEThermoFluidPressureBC::PrepStep(std::vector<double>& ui, bool brel)
+{
+    EvaluateDilatations();
+    FEPrescribedSurface::PrepStep(ui, brel);
+}
+
+//-----------------------------------------------------------------------------
+//! Evaluate the nodal dilatations that produce the prescribed pressure
+void FEThermoFluidPressureBC::EvaluateDilatations()
 {
     // prescribe this dilatation at the nodes
     FESurface* ps = GetSurface();
@@ -176,8 +200,7 @@ void FEThermoFluidPressureBC::Update()
         // store value for now
         m_e[i] = ef;
     }
- 
-    FEPrescribedSurface::Update();
+    m_bvalid = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -199,7 +222,7 @@ void FEThermoFluidPressureBC::CopyFrom(FEBoundaryCondition* pbc)
 void FEThermoFluidPressureBC::Serialize(DumpStream& ar)
 {
     FEPrescribedSurface::Serialize(ar);
-    ar & m_e;
+    ar & m_e & m_bvalid;
     if (ar.IsShallow()) return;
     ar & m_dofT & m_dofEF;
     ar & m_Rgas & m_Tabs;

@@ -139,7 +139,7 @@ double FEIdealGasIsentropic::Tangent_Strain_Temperature(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double dpTJ = -m_k/pow(1+fp.m_ef,2)/m_Tr;
-    return 0;
+    return dpTJ;
 }
 
 //-----------------------------------------------------------------------------

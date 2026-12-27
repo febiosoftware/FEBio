@@ -65,6 +65,7 @@ FEFluidNormalVelocity::FEFluidNormalVelocity(FEModel* pfem) : FESurfaceLoad(pfem
     m_dofC = -1;
     m_Rgas = 0;
     m_Tabs = 0;
+    m_tlast = -1e300;
 
     // TODO: Can this be done in Init, since  there is no error checking
     if (pfem)
@@ -326,7 +327,22 @@ void FEFluidNormalVelocity::Update()
         }
     }
     
-    if (m_brim) SetRimPressure();
+    if (m_brim) {
+        // The rim dilatations depend on the pressure over the rest of the surface, a
+        // dependence that the stiffness matrix of a prescribed dof cannot carry. They are
+        // therefore evaluated once per time step, from the state at the start of the step
+        // (the first update of the step), and held fixed during the step, which keeps the
+        // Newton iterations consistent.
+        const FETimeInfo& tp = GetTimeInfo();
+        if (tp.currentTime != m_tlast) {
+            SetRimPressure();
+            m_tlast = tp.currentTime;
+        }
+        for (int i=0; i<(int)m_efrim.size(); ++i) {
+            FENode& node = ps->Node(m_rim[i]);
+            if (node.get_bc(m_dofEF[0]) == DOF_PRESCRIBED) node.set(m_dofEF[0], m_efrim[i]);
+        }
+    }
     
     ForceMeshUpdate();
 }
@@ -473,7 +489,7 @@ bool FEFluidNormalVelocity::SetRimPressure()
 {
     FESurface& surf = GetSurface();
     const int N = surf.Nodes();
-    if (m_rim.empty()) return true;
+    if (m_rim.empty()) { m_efrim.clear(); return true; }
 
     vector<bool> isrim(N, false);
     for (int i : m_rim) isrim[i] = true;
@@ -532,10 +548,12 @@ bool FEFluidNormalVelocity::SetRimPressure()
     }
 
     bool bok = true;
-    for (int i : m_rim) {
+    m_efrim.resize(m_rim.size());
+    for (int k=0; k<(int)m_rim.size(); ++k) {
+        int i = m_rim[k];
         FENode& node = surf.Node(i);
-        if (efcnt[i] > 0) node.set(m_dofEF[0], efsum[i]/efcnt[i]);
-        else bok = false;
+        if (efcnt[i] > 0) m_efrim[k] = efsum[i]/efcnt[i];
+        else { m_efrim[k] = node.get(m_dofEF[0]); bok = false; }
     }
 
     return bok;
@@ -548,7 +566,7 @@ void FEFluidNormalVelocity::Serialize(DumpStream& ar)
 	FESurfaceLoad::Serialize(ar);
     if (ar.IsShallow()) return;
 	ar & m_nu & m_VN;
-    ar & m_rim;
+    ar & m_rim & m_efrim & m_tlast;
     ar & m_dofW & m_dofEF;
     ar & m_dofT & m_dofC & m_Rgas & m_Tabs;
 }
