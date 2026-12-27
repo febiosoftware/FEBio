@@ -268,8 +268,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
-\output_changes false
+\tracking_changes true
+\output_changes true
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -278,6 +278,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 2026122701 "Claude"
 \end_header
 
 \begin_body
@@ -26710,6 +26711,32 @@ fluid pressure
  and remains the name in fluid and fluid-FSI analyses.
 \end_layout
 
+\begin_layout Standard
+In thermo-fluid analyses the pressure depends on the dilatation and the temperature.
+ The 
+\emph on
+fluid pressure
+\emph default
+ boundary condition then prescribes,
+ at each node of the surface,
+ the fluid dilatation that produces the prescribed pressure at the temperature of that node.
+ This dilatation is evaluated once at the beginning of each time step,
+ from the temperature at the start of the step,
+ and is held fixed during the equilibrium iterations of that step.
+ This boundary condition is the recommended way to set the pressure on an open outflow boundary of a thermo-fluid analysis (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
 \begin_layout Subsection
 Fluid Resistance
 \begin_inset CommandInset label
@@ -38100,6 +38127,14 @@ Note that this
 prescribe_rim_pressure 
 \emph default
 option will not work if the mesh of the boundary surface has no internal nodes.
+\end_layout
+
+\begin_layout Standard
+The average pressure and the resulting rim dilatations are evaluated once at the beginning of each time step,
+ from the solution at the start of the step,
+ and are held fixed during the equilibrium iterations of that step.
+ Since they do not change during the iterations,
+ the stiffness matrix remains consistent with the residual.
 \end_layout
 
 \begin_layout Subsubsection
@@ -112196,6 +112231,43 @@ nolink "false"
 \end_layout
 
 \begin_layout Standard
+Optionally,
+ the elastic response of the fluid (the dependence of the elastic pressure on the dilatation) may be specified with an 
+\family typewriter
+<elastic>
+\family default
+ property,
+ selected from the list in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Elastic-Fluid-Materials"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+ When no 
+\family typewriter
+<elastic>
+\family default
+ property is given,
+ the response is linear,
+ with the bulk modulus 
+\family typewriter
+<k>
+\family default
+.
+ The parameter 
+\family typewriter
+<k>
+\family default
+ is used only by this linear response.
+\end_layout
+
+\begin_layout Standard
 
 \shape italic
 Example:
@@ -112238,6 +112310,1268 @@ Example:
 \end_inset
 
 
+\end_layout
+
+\begin_layout Subsection
+Elastic Fluid Materials
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Elastic-Fluid-Materials"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response of a fluid material may be specified with the optional 
+\family typewriter
+<elastic>
+\family default
+ property of the 
+\emph on
+fluid
+\emph default
+ material (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ The default is the linear response with bulk modulus 
+\family typewriter
+<k>
+\family default
+.
+\change_deleted 2026122701 1798409979
+ The elastic responses 
+\family typewriter
+IG-isothermal
+\family default
+ and 
+\family typewriter
+IG-isentropic
+\family default
+ describe an ideal gas under isothermal and isentropic conditions,
+ and 
+\family typewriter
+real vapor isentropic
+\family default
+ is described below.
+\change_inserted 2026122701 1798409979
+ The available elastic responses are 
+\family typewriter
+linear
+\family default
+, 
+\family typewriter
+nonlinear
+\family default
+ and 
+\family typewriter
+log-nonlinear
+\family default
+, given in eq. 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:fluid-pressure-state"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+, which use the bulk modulus 
+\family typewriter
+<k>
+\family default
+ of the parent 
+\emph on
+fluid
+\emph default
+ material and have no parameters of their own, and 
+\family typewriter
+IG-isothermal
+\family default
+, 
+\family typewriter
+IG-isentropic
+\family default
+ and 
+\family typewriter
+real vapor isentropic
+\family default
+, which are described below.
+\change_unchanged
+\end_layout
+
+\begin_layout Subsubsection
+\change_inserted 2026122701 1798409979
+Ideal Gas Isothermal
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:IG-Isothermal"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+The elastic response type 
+\family typewriter
+IG-isothermal
+\family default
+ describes an ideal gas that undergoes isothermal processes at the ambient absolute temperature 
+\begin_inset Formula $T_{0}$
+\end_inset
+ and absolute pressure 
+\begin_inset Formula $P_{0}$
+\end_inset
+, defined as the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section. The gauge pressure is
+\begin_inset Formula 
+\begin{equation}
+p=P_{0}\left(\frac{1}{J}-1\right)\,,\quad J=1+e_{f}\,,\label{eq:UM-IG-isothermal-p}
+\end{equation}
+
+\end_inset
+
+
+which is the 
+\emph on
+nonlinear
+\emph default
+ model of eq. 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:fluid-pressure-state"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+ with 
+\begin_inset Formula $K=P_{0}$
+\end_inset
+ (eq. 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ideal-gas-pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+ with 
+\begin_inset Formula $\theta=\theta_{r}$
+\end_inset
+). The ideal gas density at the ambient state is 
+\begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
+\end_inset
+, where 
+\begin_inset Formula $M$
+\end_inset
+ is the molar mass and 
+\begin_inset Formula $R$
+\end_inset
+ is the universal gas constant 
+\family typewriter
+R
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section; the density of the parent 
+\emph on
+fluid
+\emph default
+ material should be set to this value. The constants 
+\family typewriter
+R
+\family default
+, 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ must be defined in the 
+\emph on
+Globals
+\emph default
+ section. As explained above, the heat generated by viscous dissipation is assumed to be removed implicitly from the fluid domain.
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+The following parameter is defined:
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+\align center
+\begin_inset VSpace defskip
+\end_inset
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="1" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<M>
+\family default
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+molar mass, 
+\begin_inset Formula $M$
+\end_inset
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{M}/\mathbf{n}$
+\end_inset
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Subsubsection
+\change_inserted 2026122701 1798409979
+Ideal Gas Isentropic
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:IG-Isentropic"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+The elastic response type 
+\family typewriter
+IG-isentropic
+\family default
+ describes an ideal gas with constant specific heat capacities that undergoes isentropic processes from the ambient state, whose absolute temperature 
+\begin_inset Formula $T_{0}$
+\end_inset
+ and absolute pressure 
+\begin_inset Formula $P_{0}$
+\end_inset
+ are the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section. The absolute temperature and the gauge pressure are
+\begin_inset Formula 
+\begin{equation}
+T=T_{0}J^{1-\gamma}\,,\quad p=P_{0}\left(J^{-\gamma}-1\right)\,,\quad J=1+e_{f}\,,\label{eq:UM-IG-isentropic-p}
+\end{equation}
+
+\end_inset
+
+
+where 
+\begin_inset Formula $\gamma=c_{p0}/c_{v0}$
+\end_inset
+ is the ratio of the isobaric and isochoric specific heat capacities. The isochoric specific heat capacity is 
+\begin_inset Formula $c_{v0}$
+\end_inset
+ and the isobaric specific heat capacity is 
+\begin_inset Formula $c_{p0}=c_{v0}+R/M$
+\end_inset
+, where 
+\begin_inset Formula $M$
+\end_inset
+ is the molar mass and 
+\begin_inset Formula $R$
+\end_inset
+ is the universal gas constant 
+\family typewriter
+R
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section. The temperature relative to 
+\begin_inset Formula $T_{0}$
+\end_inset
+ may be plotted with the 
+\family typewriter
+elastic fluid temperature
+\family default
+ plot variable. The constants 
+\family typewriter
+R
+\family default
+, 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ must be defined in the 
+\emph on
+Globals
+\emph default
+ section.
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+For a consistent ideal gas, the parameters should satisfy 
+\begin_inset Formula $c_{v0}=R/\left(M\left(\gamma-1\right)\right)$
+\end_inset
+, and the density of the parent 
+\emph on
+fluid
+\emph default
+ material should equal the ideal gas density at the ambient state, 
+\begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
+\end_inset
+. FEBio does not enforce these relations. As explained above, the energy balance is not solved, and heat is assumed to be exchanged implicitly with the fluid domain as needed to keep the process isentropic.
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+\align center
+\begin_inset VSpace defskip
+\end_inset
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<gamma>
+\family default
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+ratio of specific heat capacities, 
+\begin_inset Formula $\gamma$
+\end_inset
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<M>
+\family default
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+molar mass, 
+\begin_inset Formula $M$
+\end_inset
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{M}/\mathbf{n}$
+\end_inset
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<cv0>
+\family default
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+isochoric specific heat capacity, 
+\begin_inset Formula $c_{v0}$
+\end_inset
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{E}/\left(\mathbf{M}\,\mathbf{T}\right)$
+\end_inset
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+Example (air at 293.15 K and atmospheric pressure, in SI units):
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+<Globals>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <R>8.314462618</R>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <T>293.15</T>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <P>101325</P>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+</Globals>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+...
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+<material id="1" name="air" type="fluid">
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <density>1.20407</density>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <k>0</k>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <elastic type="IG-isentropic">
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <gamma>1.4</gamma>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <M>0.028964</M>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <cv0>717.655</cv0>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  </elastic>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <viscous type="Newtonian fluid">
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <mu>1.81e-5</mu>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+</material>
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+For isothermal air, replace the 
+\family typewriter
+<elastic>
+\family default
+ property with
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  <elastic type="IG-isothermal">
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+    <M>0.028964</M>
+\end_layout
+
+\begin_layout LyX-Code
+\change_inserted 2026122701 1798409979
+  </elastic>
+\end_layout
+
+\begin_layout Subsubsection
+Real Vapor Isentropic
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Real-Vapor-Isentropic"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+real vapor isentropic
+\family default
+ describes a real vapor (a gas near its saturation curve) that undergoes isentropic processes,
+ in fluid and fluid-FSI analyses,
+ which do not solve the energy balance.
+ The vapor is described by the same specific free energy as the 
+\emph on
+real vapor ln-virial
+\emph default
+ response of thermo-fluid analyses (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Vapor-Ln-Virial"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J_{v}\right)=\frac{P_{r}}{\rho_{r}}\left[\hat{a}_{r}+\sum^{m}_{k=0}C_{k}\left(\hat{T}\right)\left(\ln\frac{\hat{T}}{J_{v}}\right)^{k}\right]\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:UM-real-vapor-isentropic-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ are the absolute temperature,
+ absolute pressure and density of the reference state of the fit,
+ and 
+\begin_inset Formula $J_{v}=\rho_{r}/\rho$
+\end_inset
+
+ is the volume ratio relative to that reference state.
+ The ambient state of the fluid is given by the absolute temperature 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+ and pressure 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+ defined as the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section,
+ and by the density of the parent 
+\emph on
+fluid
+\emph default
+ material,
+ 
+\begin_inset Formula $\rho_{0}$
+\end_inset
+
+.
+ The fluid dilatation 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is relative to the ambient state,
+ so that 
+\begin_inset Formula $J_{v}=J\,\rho_{r}/\rho_{0}$
+\end_inset
+
+.
+ The temperature follows from the condition that the specific entropy remains equal to its ambient value,
+ 
+\begin_inset Formula $s\left(T,J_{v}\right)=s\left(T_{0},\rho_{r}/\rho_{0}\right)$
+\end_inset
+
+,
+ and the pressure is the gauge pressure relative to 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+.
+\change_deleted 2026122701 1798409979
+ The fluid density should equal the density of the vapor at 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+;
+ a warning is issued when the two differ by more than one part in 
+\begin_inset Formula $10^{4}$
+\end_inset
+
+,
+ since the ambient state would then not have zero gauge pressure.
+ If the density of the fluid material is set to zero,
+ the density of the vapor at 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+ is used.
+\change_inserted 2026122701 1798409979
+ The fluid density should equal the density of the vapor at 
+\begin_inset Formula $T_{0}$
+\end_inset
+ and 
+\begin_inset Formula $P_{0}$
+\end_inset
+. The reference density 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+ is not a parameter: at 
+\begin_inset Formula $T=T_{0}$
+\end_inset
+, FEBio solves 
+\begin_inset Formula $P_{r}-\rho_{r}\,\partial a/\partial J_{v}=P_{0}$
+\end_inset
+ for the ambient volume ratio 
+\begin_inset Formula $J_{v0}$
+\end_inset
+ (this equation does not depend on 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+, since 
+\begin_inset Formula $a$
+\end_inset
+ is proportional to 
+\begin_inset Formula $P_{r}/\rho_{r}$
+\end_inset
+), and sets 
+\begin_inset Formula $\rho_{r}=J_{v0}\rho_{0}$
+\end_inset
+, so that the ambient state has zero gauge pressure. The pressure and temperature therefore do not depend on the fluid density, which sets the inertia of the fluid.
+\change_unchanged
+ The temperature relative to 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+ may be plotted with the 
+\family typewriter
+elastic fluid temperature
+\family default
+ plot variable.
+\end_layout
+
+\begin_layout Standard
+The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="6" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Tr>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+absolute temperature of the reference state of the fit,
+ 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{T}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Pr>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+absolute pressure of the reference state of the fit,
+ 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{P}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row change="deleted">
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\change_deleted 2026122701 1798409979
+
+\family typewriter
+<rhor>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\change_deleted 2026122701 1798409979
+density of the reference state of the fit,
+ 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\change_deleted 2026122701 1798409979
+[
+\begin_inset Formula $\mathbf{M}/\mathbf{L}^{3}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<ar>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized referential specific free energy,
+ 
+\begin_inset Formula $\hat{a}_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C0>
+\family default
+,
+ 
+\family typewriter
+<C1>
+\family default
+,
+ ...
+ 
+\family typewriter
+<C47>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+dimensionless coefficient functions 
+\begin_inset Formula $C_{k}\left(\hat{T}\right)$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<coefficients>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+name of a file that defines 
+\family typewriter
+ar
+\family default
+ and the coefficient functions
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The parameters 
+\family typewriter
+<Tr>
+\family default
+
+\change_deleted 2026122701 1798409979
+,
+\change_inserted 2026122701 1798409979
+ and
+\change_unchanged
+ 
+\family typewriter
+<Pr>
+\family default
+
+\change_deleted 2026122701 1798409979
+ and 
+\family typewriter
+<rhor>
+\family default
+
+\change_unchanged
+ are dimensional and are given in the units of the model.
+ The parameter 
+\family typewriter
+<ar>
+\family default
+ and the functions 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are dimensionless,
+ and are specified either directly or in a coefficient file,
+ exactly as for the 
+\emph on
+real vapor ln-virial
+\emph default
+ response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Vapor-Ln-Virial"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Since this response does not depend on 
+\family typewriter
+<ar>
+\family default
+,
+ which only shifts the free energy,
+ 
+\family typewriter
+<ar>
+\family default
+ may be omitted.
+\end_layout
+
+\begin_layout Standard
+Example (nitrogen vapor at 80 K,
+ in CGS units,
+ using a coefficient file):
+\end_layout
+
+\begin_layout LyX-Code
+<Globals>
+\end_layout
+
+\begin_layout LyX-Code
+  <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+    <T>80</T>
+\end_layout
+
+\begin_layout LyX-Code
+    <P>125197.818479</P>
+\end_layout
+
+\begin_layout LyX-Code
+  </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+</Globals>
+\end_layout
+
+\begin_layout LyX-Code
+...
+\end_layout
+
+\begin_layout LyX-Code
+<material id="1" name="nitrogen vapor" type="fluid">
+\end_layout
+
+\begin_layout LyX-Code
+  <density>5.297228702135e-4</density>
+\end_layout
+
+\begin_layout LyX-Code
+  <k>0</k>
+\end_layout
+
+\begin_layout LyX-Code
+  <elastic type="real vapor isentropic">
+\end_layout
+
+\begin_layout LyX-Code
+    <Tr>63.151</Tr>
+\end_layout
+
+\begin_layout LyX-Code
+    <Pr>125197.818479</Pr>
+\end_layout
+
+\begin_layout LyX-Code
+
+\change_deleted 2026122701 1798409979
+    <rhor>6.74272174536e-4</rhor>
+\end_layout
+
+\begin_layout LyX-Code
+    <coefficients>nitrogen_vapor_coefficients.xml</coefficients>
+\end_layout
+
+\begin_layout LyX-Code
+  </elastic>
+\end_layout
+
+\begin_layout LyX-Code
+  <viscous type="Newtonian fluid">
+\end_layout
+
+\begin_layout LyX-Code
+    <mu>5.55768e-05</mu>
+\end_layout
+
+\begin_layout LyX-Code
+    <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+  </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+</material>
 \end_layout
 
 \begin_layout Subsection
@@ -115909,6 +117243,1003 @@ Example:
 
 \begin_layout LyX-Code
 </material>
+\end_layout
+
+\begin_layout Subsection
+General Specification of Thermo-Fluid Materials
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:General-Specification-Thermo-Fluid"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The material type for a thermo-fluid material is 
+\family typewriter
+thermo-fluid
+\family default
+.
+ It is used in thermo-fluid analyses (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Solver-Parameters-Thermo-Fluids"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ which solve the momentum,
+ mass and energy balances of a fluid whose pressure depends on its dilatation and temperature.
+ The temperature degree of freedom is the temperature relative to the referential absolute temperature 
+\family typewriter
+T
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section.
+ The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="6" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<density>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+referential density 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{M}/\mathbf{L}^{3}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<k>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+bulk modulus,
+ used only by the default 
+\emph on
+linear liquid
+\emph default
+ elastic response
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{P}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<entropy_form>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+evaluate the pressure work from the rate of dilatation (0=default,
+ 1=on)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<elastic>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+elastic response (optional,
+ default 
+\emph on
+linear liquid
+\emph default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<viscous>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+viscous response,
+ for example 
+\emph on
+Newtonian thermofluid
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<heat_flux>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+heat flux constitutive relation,
+ for example 
+\emph on
+Fourier's law
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+<elastic>
+\family default
+ property defines the pressure and the free energy as functions of the dilatation and temperature.
+ The available types include 
+\family typewriter
+linear liquid
+\family default
+ (the default),
+ 
+\family typewriter
+ideal gas
+\family default
+,
+ 
+\family typewriter
+real gas
+\family default
+ and 
+\family typewriter
+real vapor ln-virial
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Vapor-Ln-Virial"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+The energy balance of a thermo-fluid contains the pressure work 
+\begin_inset Formula $-T\left(\partial p/\partial T\right)\mathrm{div}\,\mathbf{v}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $T$
+\end_inset
+
+ is the absolute temperature,
+ 
+\begin_inset Formula $p$
+\end_inset
+
+ the pressure and 
+\begin_inset Formula $\mathbf{v}$
+\end_inset
+
+ the fluid velocity.
+ When 
+\family typewriter
+<entropy_form>
+\family default
+ is set to 1,
+ the divergence of the velocity in this term is replaced by the rate of dilatation 
+\begin_inset Formula $\dot{J}/J$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is the volume ratio and 
+\begin_inset Formula $\dot{J}$
+\end_inset
+
+ its material time derivative.
+ The two expressions are equal wherever the mass balance is satisfied.
+ They differ at nodes where the dilatation is prescribed,
+ for example by a 
+\emph on
+fluid pressure
+\emph default
+ boundary condition on an outlet,
+ since the mass balance is not enforced at those nodes.
+ With the entropy form,
+ the energy balance at those nodes is consistent with the prescribed dilatation,
+ so that the fluid flowing out through such a boundary is not heated or cooled artificially.
+ This option is recommended for gases and vapors with a prescribed pressure on an open boundary (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ It has no effect on fluids whose pressure does not depend on temperature.
+\end_layout
+
+\begin_layout Standard
+Example:
+\end_layout
+
+\begin_layout LyX-Code
+<material id="1" name="nitrogen vapor" type="thermo-fluid">
+\end_layout
+
+\begin_layout LyX-Code
+  <density>6.74272174536e-4</density>
+\end_layout
+
+\begin_layout LyX-Code
+  <k>0</k>
+\end_layout
+
+\begin_layout LyX-Code
+  <entropy_form>1</entropy_form>
+\end_layout
+
+\begin_layout LyX-Code
+  <elastic type="real vapor ln-virial">
+\end_layout
+
+\begin_layout LyX-Code
+    <coefficients>nitrogen_vapor_coefficients.xml</coefficients>
+\end_layout
+
+\begin_layout LyX-Code
+  </elastic>
+\end_layout
+
+\begin_layout LyX-Code
+  <viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+    <mu>5.55768e-05</mu>
+\end_layout
+
+\begin_layout LyX-Code
+    <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+  </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+  <heat_flux type="Fourier's law">
+\end_layout
+
+\begin_layout LyX-Code
+    <Kr>731.95485</Kr>
+\end_layout
+
+\begin_layout LyX-Code
+  </heat_flux>
+\end_layout
+
+\begin_layout LyX-Code
+</material>
+\end_layout
+
+\begin_layout Subsection
+Real Vapor Ln-Virial
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Real-Vapor-Ln-Virial"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+real vapor ln-virial
+\family default
+ describes a real vapor (a gas near its saturation curve) in thermo-fluid analyses.
+ It must be the 
+\family typewriter
+<elastic>
+\family default
+ property of a 
+\emph on
+thermo-fluid
+\emph default
+ material.
+ The specific free energy is
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[\hat{a}_{r}+\sum^{m}_{k=0}C_{k}\left(\hat{T}\right)\left(\ln\frac{\hat{T}}{J}\right)^{k}\right]\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:UM-real-vapor-ln-virial-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ are the referential absolute temperature and pressure,
+ given by the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section,
+ 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ is the referential density of the thermo-fluid material,
+ 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is the volume ratio relative to the referential state,
+ 
+\begin_inset Formula $\hat{a}_{r}$
+\end_inset
+
+ is the normalized referential specific free energy,
+ and the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are dimensionless functions of the normalized temperature 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+.
+ The pressure,
+ entropy,
+ heat capacities and all their derivatives are evaluated analytically from this free energy.
+ The pressure is the gauge pressure relative to 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+,
+ and it vanishes in the referential state when 
+\begin_inset Formula $C_{0}\left(1\right)=C_{1}\left(1\right)=0$
+\end_inset
+
+;
+ a warning is issued when these conditions are not satisfied.
+ The coefficients are obtained by fitting the free energy to tabulated thermodynamic data of the vapor,
+ for a particular reference state.
+ The constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section and the density of the material must therefore be the temperature,
+ pressure and density of that reference state,
+ expressed in the units of the model.
+ The ambient state of an analysis is then set with the initial conditions (for example,
+ the 
+\emph on
+initial fluid pressure and temperature
+\emph default
+ initial condition),
+ and its gauge pressure should be zero when a zero traction is applied on an open boundary.
+\end_layout
+
+\begin_layout Standard
+The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<ar>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized referential specific free energy,
+ 
+\begin_inset Formula $\hat{a}_{r}=\rho_{r}a_{r}/P_{r}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C0>
+\family default
+,
+ 
+\family typewriter
+<C1>
+\family default
+,
+ ...
+ 
+\family typewriter
+<C47>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+dimensionless coefficient functions 
+\begin_inset Formula $C_{k}\left(\hat{T}\right)$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<coefficients>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+name of a file that defines 
+\family typewriter
+ar
+\family default
+ and the coefficient functions
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Each coefficient 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ is a function of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ usually a 
+\emph on
+Chebyshev
+\emph default
+ series (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Chebyshev-Series-Functions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ although any function type may be used.
+ Coefficients that are not defined are zero,
+ and 
+\begin_inset Formula $C_{1}$
+\end_inset
+
+ must be defined.
+ Since the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ and 
+\begin_inset Formula $\hat{a}_{r}$
+\end_inset
+
+ are dimensionless,
+ the same coefficients apply in any consistent system of units.
+ The fit is valid only over the range of temperatures and pressures of the data it was fitted to;
+ outside the interval of each Chebyshev series,
+ the series is continued by a second-order Taylor expansion,
+ which is meant only to keep intermediate iterations well behaved.
+\end_layout
+
+\begin_layout Standard
+The coefficients may be given directly,
+ for example,
+\end_layout
+
+\begin_layout LyX-Code
+<elastic type="real vapor ln-virial">
+\end_layout
+
+\begin_layout LyX-Code
+  <ar>-16.367973201545247</ar>
+\end_layout
+
+\begin_layout LyX-Code
+  <C0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+    <x1>1.9982581431806303</x1>
+\end_layout
+
+\begin_layout LyX-Code
+    <coef>-10.437152545174335,-10.589164101276463,
+ ...
+ </coef>
+\end_layout
+
+\begin_layout LyX-Code
+  </C0>
+\end_layout
+
+\begin_layout LyX-Code
+  <C1 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </C1>
+\end_layout
+
+\begin_layout LyX-Code
+  ...
+\end_layout
+
+\begin_layout LyX-Code
+</elastic>
+\end_layout
+
+\begin_layout Standard
+or read from a coefficient file named by the 
+\family typewriter
+<coefficients>
+\family default
+ parameter,
+ which keeps a long list of coefficients out of the model file:
+\end_layout
+
+\begin_layout LyX-Code
+<elastic type="real vapor ln-virial">
+\end_layout
+
+\begin_layout LyX-Code
+  <coefficients>nitrogen_vapor_coefficients.xml</coefficients>
+\end_layout
+
+\begin_layout LyX-Code
+</elastic>
+\end_layout
+
+\begin_layout Standard
+The coefficient file is an XML file with the root element 
+\family typewriter
+<real_vapor_coefficients>
+\family default
+,
+ which contains the optional element 
+\family typewriter
+<ar>
+\family default
+ and the elements 
+\family typewriter
+<C0>
+\family default
+,
+ 
+\family typewriter
+<C1>
+\family default
+,
+ ...,
+ each of type 
+\emph on
+Chebyshev
+\emph default
+ and defined exactly as in the model file:
+\end_layout
+
+\begin_layout LyX-Code
+<?xml version="1.0" encoding="UTF-8"?>
+\end_layout
+
+\begin_layout LyX-Code
+<real_vapor_coefficients>
+\end_layout
+
+\begin_layout LyX-Code
+  <ar>-16.367973201545247</ar>
+\end_layout
+
+\begin_layout LyX-Code
+  <C0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+    <x1>1.9982581431806303</x1>
+\end_layout
+
+\begin_layout LyX-Code
+    <coef>-10.437152545174335,-10.589164101276463,
+ ...
+ </coef>
+\end_layout
+
+\begin_layout LyX-Code
+  </C0>
+\end_layout
+
+\begin_layout LyX-Code
+  ...
+\end_layout
+
+\begin_layout LyX-Code
+</real_vapor_coefficients>
+\end_layout
+
+\begin_layout Standard
+A relative file name is first looked up in the folder of the model file,
+ then in the current working directory.
+ A value of 
+\family typewriter
+ar
+\family default
+ in the file overrides a value given in the model file.
+ Coefficients may not be defined both in the model file and in a coefficient file.
+ When the analysis is restarted,
+ the coefficient file is read again from the location found when the model was first read.
+\end_layout
+
+\begin_layout Standard
+For example,
+ the reference state of a fit for nitrogen vapor,
+ at the triple point,
+ is 
+\begin_inset Formula $T_{r}=63.151$
+\end_inset
+
+ K,
+ 
+\begin_inset Formula $P_{r}=12519.7818479$
+\end_inset
+
+ Pa and 
+\begin_inset Formula $\rho_{r}=0.674272174536$
+\end_inset
+
+ kg/m
+\begin_inset Formula $^{3}$
+\end_inset
+
+ (in CGS units,
+ 
+\begin_inset Formula $P_{r}=125197.818479$
+\end_inset
+
+ dyn/cm
+\begin_inset Formula $^{2}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho_{r}=6.74272174536\times10^{-4}$
+\end_inset
+
+ g/cm
+\begin_inset Formula $^{3}$
+\end_inset
+
+).
+ The corresponding model definitions in CGS units are
+\end_layout
+
+\begin_layout LyX-Code
+<Globals>
+\end_layout
+
+\begin_layout LyX-Code
+  <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+    <T>63.151</T>
+\end_layout
+
+\begin_layout LyX-Code
+    <P>125197.818479</P>
+\end_layout
+
+\begin_layout LyX-Code
+  </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+</Globals>
+\end_layout
+
+\begin_layout Standard
+together with 
+\family typewriter
+<density>6.74272174536e-4</density>
+\family default
+ in the thermo-fluid material,
+ as in the example of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+ An ambient temperature of 80 K is then set with an initial relative temperature of 16.849 K.
 \end_layout
 
 \begin_layout Section
@@ -126838,6 +129169,13 @@ phi0
 
 \begin_layout Subsection
 Thermo-Fluid Analyses
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Thermo-Fluid-Analyses"
+
+\end_inset
+
+
 \end_layout
 
 \begin_layout Standard
@@ -126920,6 +129258,55 @@ fluid backflow stabilization
  surface load for the fluid velocity.
  Do not apply it on a surface where the inflow temperature is known,
  since that temperature should be prescribed instead.
+\end_layout
+
+\begin_layout Standard
+On an open outflow boundary of a gas or vapor,
+ prescribe the ambient pressure with the 
+\emph on
+fluid pressure
+\emph default
+ boundary condition (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Pressure-BC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and set 
+\family typewriter
+<entropy_form>
+\family default
+ to 1 in the thermo-fluid material (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ The boundary condition prescribes the dilatation at the outlet nodes,
+ so the mass balance is not enforced there;
+ without the entropy form,
+ the pressure work at those nodes is evaluated from a velocity divergence that is inconsistent with the prescribed dilatation,
+ the outlet temperature drifts,
+ and the analysis may diverge.
+ Apply the 
+\emph on
+temperature backflow stabilization
+\emph default
+ surface load to the same surface.
+ The ambient state of the fluid should have zero gauge pressure,
+ so that the prescribed pressure on the outlet matches the initial state.
 \end_layout
 
 \begin_layout Standard
@@ -132374,6 +134761,254 @@ Note that it is also possible to use maps in mathematical expressions.
 
 \begin_layout LyX-Code
 </material>
+\end_layout
+
+\begin_layout Section
+Chebyshev Series Functions
+\begin_inset CommandInset label
+LatexCommand label
+name "sec:Chebyshev-Series-Functions"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A function of one variable may be defined as a Chebyshev series,
+ by setting its 
+\family typewriter
+type
+\family default
+ attribute to 
+\family typewriter
+Chebyshev
+\family default
+.
+ The function is
+\begin_inset Formula 
+\begin{equation}
+f\left(x\right)=\sum^{n}_{j=0}c_{j}T_{j}\left(\xi\right)\,,\quad\xi=\frac{2x-x_{0}-x_{1}}{x_{1}-x_{0}}\,,\label{eq:UM-Chebyshev-series}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{j}$
+\end_inset
+
+ is the Chebyshev polynomial of the first kind of degree 
+\begin_inset Formula $j$
+\end_inset
+
+,
+ and the interval 
+\begin_inset Formula $\left[x_{0},x_{1}\right]$
+\end_inset
+
+ is mapped to 
+\begin_inset Formula $\xi\in\left[-1,1\right]$
+\end_inset
+
+.
+ The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="3" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<x0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+lower bound of the interval,
+ 
+\begin_inset Formula $x_{0}$
+\end_inset
+
+ (default 
+\begin_inset Formula $-1$
+\end_inset
+
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<x1>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+upper bound of the interval,
+ 
+\begin_inset Formula $x_{1}$
+\end_inset
+
+ (default 1)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<coef>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+comma-separated list of the coefficients 
+\begin_inset Formula $c_{0},c_{1},\ldots,c_{n}$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The function and its first,
+ second and third derivatives are evaluated with Clenshaw's recurrence.
+ Outside 
+\begin_inset Formula $\left[x_{0},x_{1}\right]$
+\end_inset
+
+,
+ the series is replaced by its second-order Taylor expansion about the nearest end of the interval,
+ so that the function and its first two derivatives remain continuous,
+ while avoiding the rapid growth of the polynomials outside the interval.
+ Chebyshev series are used for the coefficient functions of the 
+\emph on
+real vapor ln-virial
+\emph default
+ and 
+\emph on
+real vapor isentropic
+\emph default
+ elastic responses (Sections 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Vapor-Ln-Virial"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Vapor-Isentropic"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+Example:
+\end_layout
+
+\begin_layout LyX-Code
+<C2 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+  <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+  <x1>2</x1>
+\end_layout
+
+\begin_layout LyX-Code
+  <coef>0.5,-0.25,0.125</coef>
+\end_layout
+
+\begin_layout LyX-Code
+</C2>
 \end_layout
 
 \begin_layout Chapter

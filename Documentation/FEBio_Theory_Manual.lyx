@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
-\output_changes false
+\tracking_changes true
+\output_changes true
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,6 +104,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 2026122701 "Claude"
 \end_header
 
 \begin_body
@@ -13297,6 +13298,347 @@ nolink "false"
  with the latter representing the sum of the internal (free) and kinetic energy densities.
 \end_layout
 
+\begin_layout Subsection
+Energy Balance of a Thermofluid
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Thermofluid-Energy-Balance"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In a thermofluid the absolute temperature 
+\begin_inset Formula $T$
+\end_inset
+
+ is a state variable,
+ together with the volume ratio 
+\begin_inset Formula $J$
+\end_inset
+
+,
+ the temperature gradient and the rate of deformation 
+\begin_inset Formula $\mathbf{D}$
+\end_inset
+
+.
+ The specific free energy 
+\begin_inset Formula $a\left(T,J\right)$
+\end_inset
+
+ determines the elastic (gauge) pressure,
+ the specific entropy and the isochoric specific heat capacity,
+\begin_inset Formula 
+\begin{equation}
+p=-\rho_{r}\frac{\partial a}{\partial J}\,,\quad s=-\frac{\partial a}{\partial T}\,,\quad c_{v}=T\frac{\partial s}{\partial T}\,,\label{eq:thermofluid-state}
+\end{equation}
+
+\end_inset
+
+and the specific internal energy is 
+\begin_inset Formula $\varepsilon=a+Ts$
+\end_inset
+
+.
+ The Cauchy stress is 
+\begin_inset Formula $\boldsymbol{\sigma}=-p\mathbf{I}+\boldsymbol{\tau}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\boldsymbol{\tau}$
+\end_inset
+
+ is the viscous stress.
+ Without the kinetic energy terms,
+ which cancel with the momentum balance,
+ the differential form of the energy balance 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:energy-integral-redux"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is
+\begin_inset Formula 
+\begin{equation}
+\rho\dot{\varepsilon}=-p\,\divg\mathbf{v}+\boldsymbol{\tau}:\mathbf{D}-\divg\mathbf{q}+\rho r\,.\label{eq:thermofluid-energy-internal}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Since 
+\begin_inset Formula $\dot{a}=-s\dot{T}+\left(\partial a/\partial J\right)\dot{J}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho/\rho_{r}=1/J$
+\end_inset
+
+,
+ the rate of internal energy is 
+\begin_inset Formula $\rho\dot{\varepsilon}=\rho T\dot{s}-p\dot{J}/J$
+\end_inset
+
+.
+ The mass balance 
+\begin_inset Formula $\dot{J}/J=\divg\mathbf{v}$
+\end_inset
+
+ then reduces 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:thermofluid-energy-internal"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ to the entropy form of the energy balance,
+\begin_inset Formula 
+\begin{equation}
+\rho T\dot{s}=\boldsymbol{\tau}:\mathbf{D}-\divg\mathbf{q}+\rho r\,.\label{eq:thermofluid-energy-entropy}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Using the Maxwell relation 
+\begin_inset Formula $\partial s/\partial J=\rho^{-1}_{r}\partial p/\partial T$
+\end_inset
+
+,
+ the rate of entropy is 
+\begin_inset Formula $\rho T\dot{s}=\rho c_{v}\dot{T}+T\left(\partial p/\partial T\right)\dot{J}/J$
+\end_inset
+
+,
+ so that
+\begin_inset Formula 
+\begin{equation}
+\rho c_{v}\dot{T}+T\frac{\partial p}{\partial T}\Theta=\boldsymbol{\tau}:\mathbf{D}-\divg\mathbf{q}+\rho r\,,\quad\Theta=\frac{\dot{J}}{J}\,.\label{eq:thermofluid-energy}
+\end{equation}
+
+\end_inset
+
+Here 
+\begin_inset Formula $\dot{T}=\partial T/\partial t+\grad T\cdot\mathbf{v}$
+\end_inset
+
+ and 
+\begin_inset Formula $\dot{J}=\partial J/\partial t+\grad J\cdot\mathbf{v}$
+\end_inset
+
+ are material time derivatives.
+ By default,
+ FEBio uses the mass balance once more to write the pressure work with 
+\begin_inset Formula $\Theta=\divg\mathbf{v}$
+\end_inset
+
+.
+ The two choices of 
+\begin_inset Formula $\Theta$
+\end_inset
+
+ are equivalent wherever the mass balance is satisfied.
+ In the discretized equations,
+ however,
+ the mass balance is not enforced at nodes where 
+\begin_inset Formula $J$
+\end_inset
+
+ is prescribed,
+ for example by a prescribed pressure on an outflow boundary.
+ At those nodes 
+\begin_inset Formula $\divg\mathbf{v}$
+\end_inset
+
+ differs from 
+\begin_inset Formula $\dot{J}/J$
+\end_inset
+
+,
+ and the choice 
+\begin_inset Formula $\Theta=\divg\mathbf{v}$
+\end_inset
+
+ evaluates the pressure work from a rate of expansion that is inconsistent with the prescribed volume ratio.
+ For a gas this acts as a spurious heat source or sink,
+ which makes the outflow temperature drift.
+ With 
+\begin_inset Formula $\Theta=\dot{J}/J$
+\end_inset
+
+,
+ eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:thermofluid-energy"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is identical to the entropy form 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:thermofluid-energy-entropy"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for any field 
+\begin_inset Formula $J$
+\end_inset
+
+,
+ so that in adiabatic inviscid flow the entropy is conserved along the flow even where 
+\begin_inset Formula $J$
+\end_inset
+
+ is prescribed.
+ This choice is selected with the 
+\family typewriter
+\emph on
+entropy_form
+\family default
+\emph default
+ parameter of the thermo-fluid material.
+\end_layout
+
+\begin_layout Standard
+The weak form of 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:thermofluid-energy"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is obtained by multiplying it by a virtual temperature 
+\begin_inset Formula $\delta T$
+\end_inset
+
+,
+ integrating over the domain 
+\begin_inset Formula $b$
+\end_inset
+
+,
+ and integrating the heat flux term by parts,
+\begin_inset Formula 
+\begin{equation}
+\int_{b}\left[\grad\delta T\cdot\mathbf{q}+\delta T\left(\boldsymbol{\tau}:\mathbf{D}-T\frac{\partial p}{\partial T}\Theta-\rho c_{v}\dot{T}+\rho r\right)\right]\,dv-\int_{\partial b}\delta T\,\mathbf{q}\cdot\mathbf{n}\,da=0\,.\label{eq:thermofluid-energy-weak}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The volume ratio is evaluated at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+ and its time derivative at 
+\begin_inset Formula $t_{n+\alpha_{m}}$
+\end_inset
+
+,
+ as in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Computational-Fluid-Dynamics"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ so that 
+\begin_inset Formula $D\dot{J}\left[\Delta J\right]=\left(\alpha_{m}/\gamma\Delta t\right)\Delta J+\alpha_{f}\grad\Delta J\cdot\mathbf{v}$
+\end_inset
+
+ and 
+\begin_inset Formula $D\dot{J}\left[\Delta\mathbf{v}\right]=\alpha_{f}\grad J\cdot\Delta\mathbf{v}$
+\end_inset
+
+.
+ With 
+\begin_inset Formula $\Theta=\dot{J}/J$
+\end_inset
+
+,
+ the linearization of the pressure work 
+\begin_inset Formula $W_{p}=T\left(\partial p/\partial T\right)\dot{J}/J$
+\end_inset
+
+ along increments of the temperature,
+ velocity and volume ratio is
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}DW_{p}\left[\Delta T\right] & =\alpha_{f}\left(\frac{\partial p}{\partial T}+T\frac{\partial^{2}p}{\partial T^{2}}\right)\frac{\dot{J}}{J}\Delta T\,,\\
+DW_{p}\left[\Delta\mathbf{v}\right] & =\alpha_{f}\frac{T}{J}\frac{\partial p}{\partial T}\grad J\cdot\Delta\mathbf{v}\,,\\
+DW_{p}\left[\Delta J\right] & =\alpha_{f}\left[T\frac{\partial^{2}p}{\partial J\partial T}\frac{\dot{J}}{J}\Delta J+\frac{T}{J}\frac{\partial p}{\partial T}\left(\left(\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}-\frac{\dot{J}}{J}\right)\Delta J+\grad\Delta J\cdot\mathbf{v}\right)\right]\,.
+\end{aligned}
+\label{eq:thermofluid-entropy-form-linearization}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+With 
+\begin_inset Formula $\Theta=\divg\mathbf{v}$
+\end_inset
+
+,
+ the corresponding terms are 
+\begin_inset Formula $\alpha_{f}\left(\partial p/\partial T+T\partial^{2}p/\partial T^{2}\right)\divg\mathbf{v}\,\Delta T$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\alpha_{f}T\left(\partial p/\partial T\right)\mathbf{I}:\grad\Delta\mathbf{v}$
+\end_inset
+
+ and 
+\begin_inset Formula $\alpha_{f}T\left(\partial^{2}p/\partial J\partial T\right)\divg\mathbf{v}\,\Delta J$
+\end_inset
+
+.
+\end_layout
+
 \begin_layout Section
 Fluid-Structure Interactions
 \begin_inset CommandInset label
@@ -24612,7 +24954,8 @@ A normal velocity
 \begin_inset Formula $\Gamma$
 \end_inset
 
- (the fluid normal velocity surface load of the User Manual). Its distribution over 
+ (the fluid normal velocity surface load of the User Manual).
+ Its distribution over 
 \begin_inset Formula $\Gamma$
 \end_inset
 
@@ -24623,11 +24966,13 @@ v_{n}\left(\mathbf{x}\right)=\bar{v}\,\frac{\phi\left(\mathbf{x}\right)}{\bar{\p
 \end{equation}
 
 \end_inset
+
 where 
 \begin_inset Formula $\bar{v}$
 \end_inset
 
- is the user-specified average normal velocity, so that the volumetric flow rate 
+ is the user-specified average normal velocity,
+ so that the volumetric flow rate 
 \begin_inset Formula $Q=\int_{\Gamma}v_{n}\,da=\bar{v}A$
 \end_inset
 
@@ -24635,11 +24980,13 @@ where
 \begin_inset Formula $\phi\left(\mathbf{x}\right)$
 \end_inset
 
-. A uniform profile has 
+.
+ A uniform profile has 
 \begin_inset Formula $\phi=1$
 \end_inset
 
-. The other profiles vanish on the wall portion 
+.
+ The other profiles vanish on the wall portion 
 \begin_inset Formula $\partial\Gamma_{w}$
 \end_inset
 
@@ -24647,30 +24994,40 @@ where
 \begin_inset Formula $\partial\Gamma$
 \end_inset
 
- of the surface, defined as the nodes of 
+ of the surface,
+ defined as the nodes of 
 \begin_inset Formula $\partial\Gamma$
 \end_inset
 
- where all three components of the fluid velocity are fixed (no-slip condition). On the remainder of 
+ where all three components of the fluid velocity are fixed (no-slip condition).
+ On the remainder of 
 \begin_inset Formula $\partial\Gamma$
 \end_inset
 
-, a symmetry (zero normal gradient) condition is assumed. A uniform profile prescribed up to a no-slip wall produces a velocity discontinuity at the rim of 
+,
+ a symmetry (zero normal gradient) condition is assumed.
+ A uniform profile prescribed up to a no-slip wall produces a velocity discontinuity at the rim of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
-, which induces a singular pressure in the adjoining elements; the profiles described below vanish continuously at the wall and avoid this singularity.
+,
+ which induces a singular pressure in the adjoining elements;
+ the profiles described below vanish continuously at the wall and avoid this singularity.
 \end_layout
 
 \begin_layout Standard
+
 \series bold
 Parabolic profile.
+
 \series default
- The parabolic profile is the steady, fully developed (Poiseuille) flow in a straight tube whose cross-section has the shape of 
+ The parabolic profile is the steady,
+ fully developed (Poiseuille) flow in a straight tube whose cross-section has the shape of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
-. The axial momentum balance of a Newtonian fluid with viscosity 
+.
+ The axial momentum balance of a Newtonian fluid with viscosity 
 \begin_inset Formula $\mu$
 \end_inset
 
@@ -24682,17 +25039,19 @@ Parabolic profile.
 \begin_inset Formula $\mu\nabla^{2}v_{n}=-G$
 \end_inset
 
- over the cross-section, so that 
+ over the cross-section,
+ so that 
 \begin_inset Formula $\phi$
 \end_inset
 
  satisfies
 \begin_inset Formula 
 \begin{equation}
--\nabla_{s}^{2}\phi=1\quad\text{on }\Gamma\,,\quad\phi=0\quad\text{on }\partial\Gamma_{w}\,,\quad\nabla_{s}\phi\cdot\mathbf{m}=0\quad\text{on }\partial\Gamma\setminus\partial\Gamma_{w}\,,\label{eq:NV-parabolic}
+-\nabla^{2}_{s}\phi=1\quad\text{on }\Gamma\,,\quad\phi=0\quad\text{on }\partial\Gamma_{w}\,,\quad\nabla_{s}\phi\cdot\mathbf{m}=0\quad\text{on }\partial\Gamma\setminus\partial\Gamma_{w}\,,\label{eq:NV-parabolic}
 \end{equation}
 
 \end_inset
+
 where 
 \begin_inset Formula $\nabla_{s}$
 \end_inset
@@ -24709,7 +25068,8 @@ where
 \begin_inset Formula $\Gamma$
 \end_inset
 
-. For a circular cross-section of radius 
+.
+ For a circular cross-section of radius 
 \begin_inset Formula $R$
 \end_inset
 
@@ -24717,7 +25077,8 @@ where
 \begin_inset Formula $\phi\propto1-r^{2}/R^{2}$
 \end_inset
 
-, and for a two-dimensional channel of half-width 
+,
+ and for a two-dimensional channel of half-width 
 \begin_inset Formula $h$
 \end_inset
 
@@ -24729,8 +25090,10 @@ where
 \end_layout
 
 \begin_layout Standard
+
 \series bold
 Smooth plug profile.
+
 \series default
  A near-uniform (plug) profile that decreases smoothly to zero at the wall is obtained by adding a screening term to 
 \begin_inset CommandInset ref
@@ -24743,23 +25106,28 @@ nolink "false"
 ,
 \begin_inset Formula 
 \begin{equation}
--\nabla_{s}^{2}\phi+\frac{\phi}{\delta^{2}}=1\quad\text{on }\Gamma\,,\label{eq:NV-smooth-plug}
+-\nabla^{2}_{s}\phi+\frac{\phi}{\delta^{2}}=1\quad\text{on }\Gamma\,,\label{eq:NV-smooth-plug}
 \end{equation}
 
 \end_inset
-with the same boundary conditions, where 
+
+with the same boundary conditions,
+ where 
 \begin_inset Formula $\delta$
 \end_inset
 
- is a screening length. This equation describes the fully developed flow of the Brinkman equation in a tube filled with a porous medium of permeability 
+ is a screening length.
+ This equation describes the fully developed flow of the Brinkman equation in a tube filled with a porous medium of permeability 
 \begin_inset Formula $\delta^{2}$
 \end_inset
 
-, whose velocity is uniform in the core and drops to zero in boundary layers of thickness proportional to 
+,
+ whose velocity is uniform in the core and drops to zero in boundary layers of thickness proportional to 
 \begin_inset Formula $\delta$
 \end_inset
 
-. For a two-dimensional channel of half-width 
+.
+ For a two-dimensional channel of half-width 
 \begin_inset Formula $h$
 \end_inset
 
@@ -24770,15 +25138,18 @@ with the same boundary conditions, where
 \end{equation}
 
 \end_inset
+
 where 
 \begin_inset Formula $d=h-\left|y\right|$
 \end_inset
 
- is the distance from the wall. Thus the profile reaches 99% of its plug value at a distance 
+ is the distance from the wall.
+ Thus the profile reaches 99% of its plug value at a distance 
 \begin_inset Formula $t_{99}=\delta\ln100$
 \end_inset
 
- from a flat wall. The user specifies this boundary layer thickness as a fraction 
+ from a flat wall.
+ The user specifies this boundary layer thickness as a fraction 
 \begin_inset Formula $f$
 \end_inset
 
@@ -24790,7 +25161,8 @@ where
 \begin_inset Formula $\Gamma$
 \end_inset
 
-, which is evaluated as the largest distance from a node of 
+,
+ which is evaluated as the largest distance from a node of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
@@ -24798,18 +25170,22 @@ where
 \begin_inset Formula $\partial\Gamma_{w}$
 \end_inset
 
- (the half-width of a channel, or the radius of a pipe), so that
+ (the half-width of a channel,
+ or the radius of a pipe),
+ so that
 \begin_inset Formula 
 \begin{equation}
 \delta=\frac{f\,h}{\ln100}\,.\label{eq:NV-delta}
 \end{equation}
 
 \end_inset
+
 As 
 \begin_inset Formula $\delta\to\infty$
 \end_inset
 
-, 
+,
+ 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:NV-smooth-plug"
@@ -24833,7 +25209,8 @@ nolink "false"
 
 \end_inset
 
-), and as 
+),
+ and as 
 \begin_inset Formula $\delta\to0$
 \end_inset
 
@@ -24841,22 +25218,29 @@ nolink "false"
 \end_layout
 
 \begin_layout Standard
+
 \series bold
 Discretization.
+
 \series default
- Both profiles are evaluated once, at the start of the analysis, on the surface mesh of 
+ Both profiles are evaluated once,
+ at the start of the analysis,
+ on the surface mesh of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
-. Using the nodal shape functions 
+.
+ Using the nodal shape functions 
 \begin_inset Formula $N_{a}$
 \end_inset
 
- of the surface facets, 
+ of the surface facets,
+ 
 \begin_inset Formula $\phi=\sum_{b}N_{b}\phi_{b}$
 \end_inset
 
-, the weak form of 
+,
+ the weak form of 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:NV-smooth-plug"
@@ -24871,11 +25255,13 @@ nolink "false"
 \end{equation}
 
 \end_inset
+
 for the nodes not on 
 \begin_inset Formula $\partial\Gamma_{w}$
 \end_inset
 
-, with 
+,
+ with 
 \begin_inset Formula $\phi_{a}=0$
 \end_inset
 
@@ -24883,15 +25269,18 @@ for the nodes not on
 \begin_inset Formula $\partial\Gamma_{w}$
 \end_inset
 
-. The surface gradient is evaluated from the contravariant base vectors 
+.
+ The surface gradient is evaluated from the contravariant base vectors 
 \begin_inset Formula $\mathbf{g}^{\alpha}$
 \end_inset
 
- of the facet, 
+ of the facet,
+ 
 \begin_inset Formula $\nabla_{s}N_{a}=\sum_{\alpha}\mathbf{g}^{\alpha}\,\partial N_{a}/\partial\eta_{\alpha}$
 \end_inset
 
-, where 
+,
+ where 
 \begin_inset Formula $\eta_{\alpha}$
 \end_inset
 
@@ -24899,11 +25288,13 @@ for the nodes not on
 \begin_inset Formula $\alpha=1,2$
 \end_inset
 
-) are the parametric coordinates of the facet. The parabolic profile corresponds to 
+) are the parametric coordinates of the facet.
+ The parabolic profile corresponds to 
 \begin_inset Formula $1/\delta^{2}=0$
 \end_inset
 
-. The nodal values 
+.
+ The nodal values 
 \begin_inset Formula $\phi_{a}$
 \end_inset
 
@@ -24915,11 +25306,13 @@ nolink "false"
 
 \end_inset
 
-, with 
+,
+ with 
 \begin_inset Formula $\bar{\phi}$
 \end_inset
 
- evaluated by Gaussian quadrature, and multiplied by 
+ evaluated by Gaussian quadrature,
+ and multiplied by 
 \begin_inset Formula $\bar{v}$
 \end_inset
 
@@ -24927,8 +25320,10 @@ nolink "false"
 \end_layout
 
 \begin_layout Standard
+
 \series bold
 Rim pressure.
+
 \series default
  The rim 
 \begin_inset Formula $\partial\Gamma_{r}$
@@ -24942,47 +25337,62 @@ Rim pressure.
 \begin_inset Formula $\partial\Gamma$
 \end_inset
 
- where all three components of the fluid velocity are fixed. Optionally, an essential boundary condition is prescribed on the fluid volume ratio 
+ where all three components of the fluid velocity are fixed.
+ Optionally,
+ an essential boundary condition is prescribed on the fluid volume ratio 
 \begin_inset Formula $J$
 \end_inset
 
- at these nodes, such that the fluid pressure on the rim matches the average fluid pressure over the rest of 
+ at these nodes,
+ such that the fluid pressure on the rim matches the average fluid pressure over the rest of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
-. This average is evaluated from the current solution using the nodal values of the actual fluid pressure, weighted by their tributary areas,
+.
+ This average is evaluated from the current solution using the nodal values of the actual fluid pressure,
+ weighted by their tributary areas,
 \begin_inset Formula 
 \begin{equation}
 \bar{p}=\frac{\sum_{a}w_{a}\,p_{a}}{\sum_{a}w_{a}}\,,\quad w_{a}=\int_{\Gamma}N_{a}\,da\,,\label{eq:NV-rim-average}
 \end{equation}
 
 \end_inset
+
 where the sums extend over the nodes of 
 \begin_inset Formula $\Gamma$
 \end_inset
 
- not on the rim whose volume ratio is not prescribed, and 
+ not on the rim whose volume ratio is not prescribed,
+ and 
 \begin_inset Formula $w_{a}$
 \end_inset
 
- is evaluated in the current configuration. The nodal pressure 
+ is evaluated in the current configuration.
+ The nodal pressure 
 \begin_inset Formula $p_{a}$
 \end_inset
 
- depends on the constitutive relation of the fluid: 
+ depends on the constitutive relation of the fluid:
+ 
 \begin_inset Formula $p_{a}=p\left(J_{a}\right)$
 \end_inset
 
- for an isothermal fluid (in fluid, FSI and biphasic-FSI analyses); 
-\begin_inset Formula $p_{a}=p\left(J_{a},\theta_{a}\right)$
+ for an isothermal fluid (in fluid,
+ FSI and biphasic-FSI analyses);
+ 
+\begin_inset Formula $p_{a}=p\left(J_{a},T_{a}\right)$
 \end_inset
 
- for a thermofluid, where 
-\begin_inset Formula $\theta_{a}$
+ for a thermofluid,
+ where 
+\begin_inset Formula $T_{a}$
 \end_inset
 
- is the nodal temperature; and, in fluid-solutes and multiphasic-FSI analyses, the actual pressure 
-\begin_inset Formula $p_{a}=\tilde{p}\left(J_{a}\right)+R\theta\Phi\sum_{\iota}\kappa^{\iota}\tilde{c}_{a}^{\iota}$
+ is the nodal temperature;
+ and,
+ in fluid-solutes and multiphasic-FSI analyses,
+ the actual pressure 
+\begin_inset Formula $p_{a}=\tilde{p}\left(J_{a}\right)+R\theta\Phi\sum_{\iota}\kappa^{\iota}\tilde{c}^{\iota}_{a}$
 \end_inset
 
  of 
@@ -24993,11 +25403,13 @@ nolink "false"
 
 \end_inset
 
-, where 
-\begin_inset Formula $\tilde{c}_{a}^{\iota}$
+,
+ where 
+\begin_inset Formula $\tilde{c}^{\iota}_{a}$
 \end_inset
 
- are the nodal effective solute concentrations, and the osmotic coefficient 
+ are the nodal effective solute concentrations,
+ and the osmotic coefficient 
 \begin_inset Formula $\Phi$
 \end_inset
 
@@ -25005,26 +25417,41 @@ nolink "false"
 \begin_inset Formula $\kappa^{\iota}$
 \end_inset
 
- are averaged over the integration points of the element adjoining each facet. (For a fluid-solutes material that does not include osmosis in its momentum balance, 
+ are averaged over the integration points of the element adjoining each facet.
+ (For a fluid-solutes material that does not include osmosis in its momentum balance,
+ 
 \begin_inset Formula $p_{a}=\tilde{p}\left(J_{a}\right)$
 \end_inset
 
 .) The volume ratio 
-\begin_inset Formula $J_{r}$
+\begin_inset Formula $J_{rim}$
 \end_inset
 
  prescribed at each rim node is then the solution of
 \begin_inset Formula 
 \begin{equation}
-p\left(J_{r},\theta_{r},\tilde{c}_{r}^{\iota}\right)=\bar{p}\,,\label{eq:NV-rim-pressure}
+p\left(J_{rim},T_{rim},\tilde{c}^{\iota}_{rim}\right)=\bar{p}\,,\label{eq:NV-rim-pressure}
 \end{equation}
 
 \end_inset
-evaluated with the temperature and effective concentrations of that rim node, and averaged over the facets that share the node. Since the pressure depends on the temperature and solute concentrations, prescribing on the rim the average value of 
+
+evaluated with the temperature and effective concentrations of that rim node,
+ and averaged over the facets that share the node.
+ Since the pressure depends on the temperature and solute concentrations,
+ prescribing on the rim the average value of 
 \begin_inset Formula $J$
 \end_inset
 
- would not generally produce the average pressure there. The rim value is updated from the current solution during the analysis.
+ would not generally produce the average pressure there.
+ The rim values are evaluated once at the beginning of each time step,
+ from the solution at the start of the step,
+ and are held fixed during the equilibrium iterations of that step.
+ The prescribed 
+\begin_inset Formula $J_{rim}$
+\end_inset
+
+ therefore does not change within a time step,
+ and the tangent stiffness remains consistent with the residual.
 \end_layout
 
 \begin_layout Section
@@ -55625,6 +56052,749 @@ In these derivatives,
 \end_inset
 
  is useful for identifying supersonic regions and shocks.
+\end_layout
+
+\begin_layout Section
+\change_deleted 2026122701 1798409979
+Real Vapors
+\change_inserted 2026122701 1798409979
+Gases and Vapors
+\change_unchanged
+\begin_inset CommandInset label
+LatexCommand label
+name "sec:Real-Vapors"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Subsection
+\change_inserted 2026122701 1798409979
+Ideal Gas Under Isothermal and Isentropic Processes
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Ideal-Gas-Isothermal-Isentropic"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+An ideal gas of molar mass 
+\begin_inset Formula $M$
+\end_inset
+ satisfies 
+\begin_inset Formula $P=\rho RT/M$
+\end_inset
+, where 
+\begin_inset Formula $P$
+\end_inset
+ and 
+\begin_inset Formula $T$
+\end_inset
+ are the absolute pressure and temperature, 
+\begin_inset Formula $\rho$
+\end_inset
+ is the density and 
+\begin_inset Formula $R$
+\end_inset
+ is the universal gas constant. Taking the ambient state, with absolute temperature 
+\begin_inset Formula $T_{0}$
+\end_inset
+, absolute pressure 
+\begin_inset Formula $P_{0}$
+\end_inset
+ and density 
+\begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
+\end_inset
+, as the referential state, so that 
+\begin_inset Formula $J=\rho_{0}/\rho$
+\end_inset
+, the gauge pressure 
+\begin_inset Formula $p=P-P_{0}$
+\end_inset
+ is
+\begin_inset Formula 
+\begin{equation}
+p=P_{0}\left(\frac{T}{T_{0}J}-1\right)\,.\label{eq:ig-gauge-pressure}
+\end{equation}
+
+\end_inset
+
+
+In fluid analyses the energy balance is not solved, so the temperature must follow from an assumed process. Under isothermal conditions (
+\begin_inset Formula $T=T_{0}$
+\end_inset
+),
+\begin_inset Formula 
+\begin{equation}
+p=P_{0}\left(\frac{1}{J}-1\right)\,,\quad\frac{dp}{dJ}=-\frac{P_{0}}{J^{2}}\,,\quad\frac{d^{2}p}{dJ^{2}}=\frac{2P_{0}}{J^{3}}\,,\label{eq:ig-isothermal}
+\end{equation}
+
+\end_inset
+
+
+and the specific strain energy, which satisfies 
+\begin_inset Formula $p=-\rho_{0}\,d\Psi/dJ$
+\end_inset
+, is 
+\begin_inset Formula $\Psi=\left(P_{0}/\rho_{0}\right)\left(J-1-\ln J\right)$
+\end_inset
+.
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+For an ideal gas with constant isochoric specific heat capacity 
+\begin_inset Formula $c_{v0}$
+\end_inset
+, the specific entropy relative to the ambient state is 
+\begin_inset Formula $s=c_{v0}\ln\left(T/T_{0}\right)+\left(R/M\right)\ln J$
+\end_inset
+. Along an isentrope (
+\begin_inset Formula $s=0$
+\end_inset
+), 
+\begin_inset Formula $T=T_{0}J^{-R/\left(Mc_{v0}\right)}$
+\end_inset
+, and since the isobaric specific heat capacity is 
+\begin_inset Formula $c_{p0}=c_{v0}+R/M$
+\end_inset
+, the exponent is 
+\begin_inset Formula $1-\gamma$
+\end_inset
+, where 
+\begin_inset Formula $\gamma=c_{p0}/c_{v0}$
+\end_inset
+. Substituting into eq. 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ig-gauge-pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+ gives
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}T & =T_{0}J^{1-\gamma}\,, & p & =P_{0}\left(J^{-\gamma}-1\right)\,,\\ \frac{dp}{dJ} & =-\gamma P_{0}J^{-\gamma-1}\,, & \frac{d^{2}p}{dJ^{2}} & =\gamma\left(\gamma+1\right)P_{0}J^{-\gamma-2}\,.\end{aligned}\label{eq:ig-isentropic}
+\end{equation}
+
+\end_inset
+
+
+The isentropic speed of sound is 
+\begin_inset Formula $c^{2}=dP/d\rho=-\left(J^{2}/\rho_{0}\right)dp/dJ=\gamma RT/M$
+\end_inset
+. Since 
+\begin_inset Formula $p$
+\end_inset
+ is a gauge pressure, the specific strain energy that satisfies 
+\begin_inset Formula $p=-\rho_{0}\,d\Psi/dJ$
+\end_inset
+ is the change in specific internal energy plus the work of the ambient pressure,
+\begin_inset Formula 
+\begin{equation}
+\Psi=c_{v0}\left(T-T_{0}\right)+\frac{P_{0}}{\rho_{0}}\left(J-1\right)=T_{0}\left[c_{v0}\left(J^{1-\gamma}-1\right)+\frac{R}{M}\left(J-1\right)\right]\,.\label{eq:ig-isentropic-Psi}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\change_inserted 2026122701 1798409979
+These relations are implemented in the 
+\family typewriter
+IG-isothermal
+\family default
+ and 
+\family typewriter
+IG-isentropic
+\family default
+ elastic responses of fluid materials, where 
+\begin_inset Formula $T_{0}$
+\end_inset
+, 
+\begin_inset Formula $P_{0}$
+\end_inset
+ and 
+\begin_inset Formula $R$
+\end_inset
+ are the global constants 
+\family typewriter
+T
+\family default
+, 
+\family typewriter
+P
+\family default
+ and 
+\family typewriter
+R
+\family default
+. In the isentropic case 
+\begin_inset Formula $\gamma$
+\end_inset
+, 
+\begin_inset Formula $M$
+\end_inset
+ and 
+\begin_inset Formula $c_{v0}$
+\end_inset
+ are given separately, so they should satisfy 
+\begin_inset Formula $c_{v0}=R/\left(M\left(\gamma-1\right)\right)$
+\end_inset
+, and in both cases the fluid density should equal 
+\begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
+\end_inset
+. In either process the energy balance is satisfied only if heat is exchanged with the fluid as needed, since viscous dissipation and, for the isothermal process, compression would otherwise change the temperature.
+\end_layout
+
+\begin_layout Subsection
+Ln-Virial Free Energy
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Ln-Virial-Free-Energy"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A real vapor (a gas near its saturation curve) departs significantly from the ideal gas law.
+ Its specific free energy is represented as
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[\hat{a}_{r}+\sum^{m}_{k=0}C_{k}\left(\hat{T}\right)L^{k}\right]\,,\quad L=\ln\frac{\hat{T}}{J}\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:ln-virial-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ are the absolute temperature,
+ absolute pressure and density of the referential state,
+ 
+\begin_inset Formula $J=\rho_{r}/\rho$
+\end_inset
+
+ is the volume ratio,
+ 
+\begin_inset Formula $\hat{a}_{r}$
+\end_inset
+
+ is the normalized referential specific free energy,
+ and the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are dimensionless functions of the normalized temperature.
+ For an ideal gas the free energy depends on 
+\begin_inset Formula $J$
+\end_inset
+
+ only through 
+\begin_inset Formula $\ln J$
+\end_inset
+
+,
+ as 
+\begin_inset Formula $-\ln J$
+\end_inset
+
+ multiplied by a constant;
+ the expansion in powers of 
+\begin_inset Formula $L$
+\end_inset
+
+ extends this dependence to a real vapor,
+ with temperature dependent coefficients,
+ which explains the name of the model.
+ The coefficients are fitted to tabulated thermodynamic data (for example,
+ the specific free energy,
+ pressure and entropy along isotherms),
+ and the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are represented by Chebyshev series in 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+.
+ Outside the interval of each series,
+ the series is continued by its second-order Taylor expansion about the nearest end point.
+ This keeps the iterates of the nonlinear solver well behaved,
+ but has no physical meaning:
+ the model is valid only over the range of the data used in the fit.
+\end_layout
+
+\begin_layout Standard
+All the functions of state follow analytically from the sums
+\begin_inset Formula 
+\begin{equation}
+G_{qr}=\sum^{m}_{k=r}\frac{k!}{\left(k-r\right)!}\frac{d^{q}C_{k}}{d\hat{T}^{q}}L^{k-r}\,,\label{eq:ln-virial-G}
+\end{equation}
+
+\end_inset
+
+which use 
+\begin_inset Formula $\partial L/\partial J=-1/J$
+\end_inset
+
+ and 
+\begin_inset Formula $\partial L/\partial\hat{T}=1/\hat{T}$
+\end_inset
+
+.
+ The gauge pressure relative to 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ and its derivatives are
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}p & =-\rho_{r}\frac{\partial a}{\partial J}=\frac{P_{r}}{J}G_{01}\,, & \frac{\partial p}{\partial J} & =-\frac{P_{r}}{J^{2}}\left(G_{01}+G_{02}\right)\,,\\
+\frac{\partial^{2}p}{\partial J^{2}} & =\frac{P_{r}}{J^{3}}\left(2G_{01}+3G_{02}+G_{03}\right)\,, & \frac{\partial p}{\partial T} & =\frac{P_{r}}{JT_{r}}\left(G_{11}+\frac{G_{02}}{\hat{T}}\right)\,,\\
+\frac{\partial^{2}p}{\partial T^{2}} & =\frac{P_{r}}{JT^{2}_{r}}\left(G_{21}+\frac{2G_{12}}{\hat{T}}+\frac{G_{03}-G_{02}}{\hat{T}^{2}}\right)\,, & \frac{\partial^{2}p}{\partial J\partial T} & =-\frac{P_{r}}{J^{2}T_{r}}\left(G_{11}+G_{12}+\frac{G_{02}+G_{03}}{\hat{T}}\right)\,,
+\end{aligned}
+\label{eq:ln-virial-p}
+\end{equation}
+
+\end_inset
+
+and the specific entropy and isochoric specific heat capacity are
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}s & =-\frac{\partial a}{\partial T}=-\frac{P_{r}}{\rho_{r}T_{r}}\left(G_{10}+\frac{G_{01}}{\hat{T}}\right)\,,\\
+c_{v} & =T\frac{\partial s}{\partial T}=\frac{P_{r}}{\rho_{r}T_{r}}\left(-\hat{T}G_{20}-2G_{11}+\frac{G_{01}-G_{02}}{\hat{T}}\right)\,,\\
+\frac{\partial c_{v}}{\partial J} & =\frac{P_{r}}{\rho_{r}T_{r}J}\left(\hat{T}G_{21}+2G_{12}+\frac{G_{03}-G_{02}}{\hat{T}}\right)\,,\\
+\frac{\partial c_{v}}{\partial T} & =\frac{P_{r}}{\rho_{r}T^{2}_{r}}\left(-G_{20}-\hat{T}G_{30}-3G_{21}+\frac{G_{11}-3G_{12}}{\hat{T}}+\frac{2G_{02}-G_{03}-G_{01}}{\hat{T}^{2}}\right)\,.
+\end{aligned}
+\label{eq:ln-virial-s-cv}
+\end{equation}
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The isobaric specific heat capacity is 
+\begin_inset Formula $c_{p}=c_{v}-T\left(\partial p/\partial T\right)^{2}/\left(\rho_{r}\partial p/\partial J\right)$
+\end_inset
+
+.
+ The referential state,
+ where 
+\begin_inset Formula $\hat{T}=1$
+\end_inset
+
+ and 
+\begin_inset Formula $J=1$
+\end_inset
+
+ so that 
+\begin_inset Formula $L=0$
+\end_inset
+
+,
+ has 
+\begin_inset Formula $a=P_{r}\hat{a}_{r}/\rho_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $p=0$
+\end_inset
+
+ when 
+\begin_inset Formula $C_{0}\left(1\right)=C_{1}\left(1\right)=0$
+\end_inset
+
+,
+ and these conditions are imposed in the fit.
+ The volume ratio at a given temperature and pressure,
+ needed for initial conditions and for prescribed pressures,
+ is obtained by Newton iterations on 
+\begin_inset Formula $\ln J$
+\end_inset
+
+,
+ starting from the ideal gas value 
+\begin_inset Formula $J=\hat{T}P_{r}/\left(P_{r}+p\right)$
+\end_inset
+
+;
+ the iterations stop if 
+\begin_inset Formula $\partial p/\partial J\geq0$
+\end_inset
+
+,
+ which indicates a mechanically unstable state.
+ This model is available as the 
+\emph on
+real vapor ln-virial
+\emph default
+ elastic response of thermo-fluid materials,
+ where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ are the referential temperature and pressure of the analysis and 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ is the referential density of the material.
+\end_layout
+
+\begin_layout Subsection
+Isentropic Real Vapor
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Isentropic-Real-Vapor"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Fluid analyses do not solve the energy balance,
+ and the elastic pressure is a function of 
+\begin_inset Formula $J$
+\end_inset
+
+ only.
+ For a vapor undergoing isentropic processes,
+ this function follows from the free energy 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-a"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ by eliminating the temperature with the condition of constant specific entropy.
+ The fit has its own referential state 
+\begin_inset Formula $\left(T_{r},P_{r},\rho_{r}\right)$
+\end_inset
+
+,
+ while the fluid dilatation 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is relative to the ambient state of the analysis,
+ with absolute temperature 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+,
+ absolute pressure 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+ and density 
+\begin_inset Formula $\rho_{0}$
+\end_inset
+
+.
+ The volume ratio of the fit is then 
+\begin_inset Formula $J_{v}=cJ$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $c=\rho_{r}/\rho_{0}$
+\end_inset
+
+,
+ and the ambient entropy is 
+\begin_inset Formula $s_{0}=s\left(T_{0},c\right)$
+\end_inset
+
+,
+ evaluated with 
+\begin_inset Formula $J_{v}$
+\end_inset
+
+ in place of 
+\begin_inset Formula $J$
+\end_inset
+
+ in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-s-cv"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+.
+\change_deleted 2026122701 1798409979
+ The density 
+\begin_inset Formula $\rho_{0}$
+\end_inset
+
+ should be the density of the vapor at 
+\begin_inset Formula $T_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{0}$
+\end_inset
+
+,
+ which solves 
+\begin_inset Formula $P_{r}+p\left(T_{0},J_{v}\right)=P_{0}$
+\end_inset
+
+ for 
+\begin_inset Formula $J_{v}$
+\end_inset
+
+.
+\change_inserted 2026122701 1798409979
+ The constant 
+\begin_inset Formula $c$
+\end_inset
+ is the ambient value of 
+\begin_inset Formula $J_{v}$
+\end_inset
+, obtained by solving 
+\begin_inset Formula $P_{r}+p\left(T_{0},c\right)=P_{0}$
+\end_inset
+. Since 
+\begin_inset Formula $p$
+\end_inset
+ does not depend on 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+ (the free energy in eq. 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-a"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+ is proportional to 
+\begin_inset Formula $P_{r}/\rho_{r}$
+\end_inset
+), only 
+\begin_inset Formula $T_{r}$
+\end_inset
+, 
+\begin_inset Formula $P_{r}$
+\end_inset
+ and the dimensionless coefficients need to be specified, and 
+\begin_inset Formula $\rho_{r}=c\rho_{0}$
+\end_inset
+ follows from the density 
+\begin_inset Formula $\rho_{0}$
+\end_inset
+ of the fluid, which should be the density of the vapor at 
+\begin_inset Formula $T_{0}$
+\end_inset
+ and 
+\begin_inset Formula $P_{0}$
+\end_inset
+.
+\change_unchanged
+\end_layout
+
+\begin_layout Standard
+At a given 
+\begin_inset Formula $J$
+\end_inset
+
+,
+ the temperature solves 
+\begin_inset Formula $s\left(T,J_{v}\right)=s_{0}$
+\end_inset
+
+.
+ It is obtained by Newton iterations on 
+\begin_inset Formula $\ln T$
+\end_inset
+
+,
+ for which 
+\begin_inset Formula $ds/d\ln T=c_{v}$
+\end_inset
+
+,
+ starting from the ideal gas isentrope 
+\begin_inset Formula $\ln\hat{T}=\ln\left(T_{0}/T_{r}\right)+\left(1-\gamma_{0}\right)\ln\left(J_{v}/c\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\gamma_{0}=c_{p}/c_{v}$
+\end_inset
+
+ in the ambient state.
+ The pressure,
+ relative to the ambient pressure,
+ is
+\begin_inset Formula 
+\begin{equation}
+p\left(J\right)=P_{r}+p_{v}\left(T,J_{v}\right)-P_{0}\,,\label{eq:isentropic-vapor-p}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $p_{v}$
+\end_inset
+
+ is the gauge pressure 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-p"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ of the fit.
+ Along the isentrope,
+ 
+\begin_inset Formula $ds=0$
+\end_inset
+
+ and the Maxwell relation give the derivatives of the temperature,
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}T^{\prime} & =\frac{dT}{dJ_{v}}=-\frac{T}{\rho_{r}c_{v}}\frac{\partial p_{v}}{\partial T}\,,\\
+T^{\prime\prime} & =\frac{d^{2}T}{dJ^{2}_{v}}=-\frac{1}{\rho_{r}}\left[\frac{T^{\prime}}{c_{v}}\frac{\partial p_{v}}{\partial T}+\frac{T}{c_{v}}\left(\frac{\partial^{2}p_{v}}{\partial J\partial T}+\frac{\partial^{2}p_{v}}{\partial T^{2}}T^{\prime}\right)-\frac{T}{c^{2}_{v}}\frac{\partial p_{v}}{\partial T}\left(\frac{\partial c_{v}}{\partial J}+\frac{\partial c_{v}}{\partial T}T^{\prime}\right)\right]\,,
+\end{aligned}
+\label{eq:isentropic-vapor-T}
+\end{equation}
+
+\end_inset
+
+from which the tangents of the pressure with respect to 
+\begin_inset Formula $J$
+\end_inset
+
+ follow,
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\frac{dp}{dJ} & =c\left(\frac{\partial p_{v}}{\partial J}+\frac{\partial p_{v}}{\partial T}T^{\prime}\right)\,,\\
+\frac{d^{2}p}{dJ^{2}} & =c^{2}\left(\frac{\partial^{2}p_{v}}{\partial J^{2}}+2\frac{\partial^{2}p_{v}}{\partial J\partial T}T^{\prime}+\frac{\partial^{2}p_{v}}{\partial T^{2}}T^{\prime2}+\frac{\partial p_{v}}{\partial T}T^{\prime\prime}\right)\,,
+\end{aligned}
+\label{eq:isentropic-vapor-dp}
+\end{equation}
+
+\end_inset
+
+where all partial derivatives are those of 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-p"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:ln-virial-s-cv"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ evaluated at 
+\begin_inset Formula $\left(T,J_{v}\right)$
+\end_inset
+
+.
+ With 
+\begin_inset Formula $\varepsilon=a+Ts$
+\end_inset
+
+ evaluated from the free energy of the fit,
+ 
+\begin_inset Formula $d\varepsilon=-p_{v}\,dJ/\rho_{0}$
+\end_inset
+
+ along the isentrope,
+ so that the specific strain energy of the gauge pressure,
+ 
+\begin_inset Formula $-\rho^{-1}_{0}\int^{J}_{1}p\,dJ$
+\end_inset
+
+,
+ is 
+\begin_inset Formula $\left(\varepsilon-\varepsilon_{0}\right)+\left(\left(P_{0}-P_{r}\right)/\rho_{0}\right)\left(J-1\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\varepsilon_{0}$
+\end_inset
+
+ is the ambient value of 
+\begin_inset Formula $\varepsilon$
+\end_inset
+
+.
+ The dilatation that produces a given pressure is obtained by Newton iterations on 
+\begin_inset Formula $\ln J$
+\end_inset
+
+,
+ starting from the ideal gas isentrope 
+\begin_inset Formula $J=\left(1+p/P_{0}\right)^{-1/\gamma_{0}}$
+\end_inset
+
+.
+ This model is available as the 
+\emph on
+real vapor isentropic
+\emph default
+ elastic response of fluid materials.
 \end_layout
 
 \begin_layout Chapter
