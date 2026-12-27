@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes true
-\output_changes true
+\tracking_changes false
+\output_changes false
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,7 +104,6 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
-\author 2026122701 "Claude"
 \end_header
 
 \begin_body
@@ -56055,11 +56054,7 @@ In these derivatives,
 \end_layout
 
 \begin_layout Section
-\change_deleted 2026122701 1798409979
-Real Vapors
-\change_inserted 2026122701 1798409979
 Gases and Vapors
-\change_unchanged
 \begin_inset CommandInset label
 LatexCommand label
 name "sec:Real-Vapors"
@@ -56070,7 +56065,6 @@ name "sec:Real-Vapors"
 \end_layout
 
 \begin_layout Subsection
-\change_inserted 2026122701 1798409979
 Ideal Gas Under Isothermal and Isentropic Processes
 \begin_inset CommandInset label
 LatexCommand label
@@ -56082,40 +56076,58 @@ name "subsec:Ideal-Gas-Isothermal-Isentropic"
 \end_layout
 
 \begin_layout Standard
-\change_inserted 2026122701 1798409979
 An ideal gas of molar mass 
 \begin_inset Formula $M$
 \end_inset
+
  satisfies 
 \begin_inset Formula $P=\rho RT/M$
 \end_inset
-, where 
+
+,
+ where 
 \begin_inset Formula $P$
 \end_inset
+
  and 
 \begin_inset Formula $T$
 \end_inset
- are the absolute pressure and temperature, 
+
+ are the absolute pressure and temperature,
+ 
 \begin_inset Formula $\rho$
 \end_inset
+
  is the density and 
 \begin_inset Formula $R$
 \end_inset
- is the universal gas constant. Taking the ambient state, with absolute temperature 
+
+ is the universal gas constant.
+ Taking the ambient state,
+ with absolute temperature 
 \begin_inset Formula $T_{0}$
 \end_inset
-, absolute pressure 
+
+,
+ absolute pressure 
 \begin_inset Formula $P_{0}$
 \end_inset
+
  and density 
 \begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
 \end_inset
-, as the referential state, so that 
+
+,
+ as the referential state,
+ so that 
 \begin_inset Formula $J=\rho_{0}/\rho$
 \end_inset
-, the gauge pressure 
+
+,
+ the gauge pressure 
 \begin_inset Formula $p=P-P_{0}$
 \end_inset
+
  is
 \begin_inset Formula 
 \begin{equation}
@@ -56124,10 +56136,12 @@ p=P_{0}\left(\frac{T}{T_{0}J}-1\right)\,.\label{eq:ig-gauge-pressure}
 
 \end_inset
 
-
-In fluid analyses the energy balance is not solved, so the temperature must follow from an assumed process. Under isothermal conditions (
+In fluid analyses the energy balance is not solved,
+ so the temperature must follow from an assumed process.
+ Under isothermal conditions (
 \begin_inset Formula $T=T_{0}$
 \end_inset
+
 ),
 \begin_inset Formula 
 \begin{equation}
@@ -56136,40 +56150,57 @@ p=P_{0}\left(\frac{1}{J}-1\right)\,,\quad\frac{dp}{dJ}=-\frac{P_{0}}{J^{2}}\,,\q
 
 \end_inset
 
-
-and the specific strain energy, which satisfies 
+and the specific strain energy,
+ which satisfies 
 \begin_inset Formula $p=-\rho_{0}\,d\Psi/dJ$
 \end_inset
-, is 
+
+,
+ is 
 \begin_inset Formula $\Psi=\left(P_{0}/\rho_{0}\right)\left(J-1-\ln J\right)$
 \end_inset
+
 .
 \end_layout
 
 \begin_layout Standard
-\change_inserted 2026122701 1798409979
 For an ideal gas with constant isochoric specific heat capacity 
 \begin_inset Formula $c_{v0}$
 \end_inset
-, the specific entropy relative to the ambient state is 
+
+,
+ the specific entropy relative to the ambient state is 
 \begin_inset Formula $s=c_{v0}\ln\left(T/T_{0}\right)+\left(R/M\right)\ln J$
 \end_inset
-. Along an isentrope (
+
+.
+ Along an isentrope (
 \begin_inset Formula $s=0$
 \end_inset
-), 
+
+),
+ 
 \begin_inset Formula $T=T_{0}J^{-R/\left(Mc_{v0}\right)}$
 \end_inset
-, and since the isobaric specific heat capacity is 
+
+,
+ and since the isobaric specific heat capacity is 
 \begin_inset Formula $c_{p0}=c_{v0}+R/M$
 \end_inset
-, the exponent is 
+
+,
+ the exponent is 
 \begin_inset Formula $1-\gamma$
 \end_inset
-, where 
+
+,
+ where 
 \begin_inset Formula $\gamma=c_{p0}/c_{v0}$
 \end_inset
-. Substituting into eq. 
+
+.
+ Substituting into eq.
+ 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:ig-gauge-pressure"
@@ -56179,24 +56210,32 @@ noprefix "false"
 nolink "false"
 
 \end_inset
+
  gives
 \begin_inset Formula 
 \begin{equation}
-\begin{aligned}T & =T_{0}J^{1-\gamma}\,, & p & =P_{0}\left(J^{-\gamma}-1\right)\,,\\ \frac{dp}{dJ} & =-\gamma P_{0}J^{-\gamma-1}\,, & \frac{d^{2}p}{dJ^{2}} & =\gamma\left(\gamma+1\right)P_{0}J^{-\gamma-2}\,.\end{aligned}\label{eq:ig-isentropic}
+\begin{aligned}T & =T_{0}J^{1-\gamma}\,, & p & =P_{0}\left(J^{-\gamma}-1\right)\,,\\
+\frac{dp}{dJ} & =-\gamma P_{0}J^{-\gamma-1}\,, & \frac{d^{2}p}{dJ^{2}} & =\gamma\left(\gamma+1\right)P_{0}J^{-\gamma-2}\,.
+\end{aligned}
+\label{eq:ig-isentropic}
 \end{equation}
 
 \end_inset
 
-
 The isentropic speed of sound is 
 \begin_inset Formula $c^{2}=dP/d\rho=-\left(J^{2}/\rho_{0}\right)dp/dJ=\gamma RT/M$
 \end_inset
-. Since 
+
+.
+ Since 
 \begin_inset Formula $p$
 \end_inset
- is a gauge pressure, the specific strain energy that satisfies 
+
+ is a gauge pressure,
+ the specific strain energy that satisfies 
 \begin_inset Formula $p=-\rho_{0}\,d\Psi/dJ$
 \end_inset
+
  is the change in specific internal energy plus the work of the ambient pressure,
 \begin_inset Formula 
 \begin{equation}
@@ -56209,7 +56248,6 @@ The isentropic speed of sound is
 \end_layout
 
 \begin_layout Standard
-\change_inserted 2026122701 1798409979
 These relations are implemented in the 
 \family typewriter
 IG-isothermal
@@ -56218,20 +56256,26 @@ IG-isothermal
 \family typewriter
 IG-isentropic
 \family default
- elastic responses of fluid materials, where 
+ elastic responses of fluid materials,
+ where 
 \begin_inset Formula $T_{0}$
 \end_inset
-, 
+
+,
+ 
 \begin_inset Formula $P_{0}$
 \end_inset
+
  and 
 \begin_inset Formula $R$
 \end_inset
+
  are the global constants 
 \family typewriter
 T
 \family default
-, 
+,
+ 
 \family typewriter
 P
 \family default
@@ -56239,22 +56283,35 @@ P
 \family typewriter
 R
 \family default
-. In the isentropic case 
+.
+ In the isentropic case 
 \begin_inset Formula $\gamma$
 \end_inset
-, 
+
+,
+ 
 \begin_inset Formula $M$
 \end_inset
+
  and 
 \begin_inset Formula $c_{v0}$
 \end_inset
- are given separately, so they should satisfy 
+
+ are given separately,
+ so they should satisfy 
 \begin_inset Formula $c_{v0}=R/\left(M\left(\gamma-1\right)\right)$
 \end_inset
-, and in both cases the fluid density should equal 
+
+,
+ and in both cases the fluid density should equal 
 \begin_inset Formula $\rho_{0}=MP_{0}/\left(RT_{0}\right)$
 \end_inset
-. In either process the energy balance is satisfied only if heat is exchanged with the fluid as needed, since viscous dissipation and, for the isothermal process, compression would otherwise change the temperature.
+
+.
+ In either process the energy balance is satisfied only if heat is exchanged with the fluid as needed,
+ since viscous dissipation and,
+ for the isothermal process,
+ compression would otherwise change the temperature.
 \end_layout
 
 \begin_layout Subsection
@@ -56560,46 +56617,30 @@ nolink "false"
 \end_inset
 
 .
-\change_deleted 2026122701 1798409979
- The density 
-\begin_inset Formula $\rho_{0}$
-\end_inset
-
- should be the density of the vapor at 
-\begin_inset Formula $T_{0}$
-\end_inset
-
- and 
-\begin_inset Formula $P_{0}$
-\end_inset
-
-,
- which solves 
-\begin_inset Formula $P_{r}+p\left(T_{0},J_{v}\right)=P_{0}$
-\end_inset
-
- for 
-\begin_inset Formula $J_{v}$
-\end_inset
-
-.
-\change_inserted 2026122701 1798409979
  The constant 
 \begin_inset Formula $c$
 \end_inset
+
  is the ambient value of 
 \begin_inset Formula $J_{v}$
 \end_inset
-, obtained by solving 
+
+,
+ obtained by solving 
 \begin_inset Formula $P_{r}+p\left(T_{0},c\right)=P_{0}$
 \end_inset
-. Since 
+
+.
+ Since 
 \begin_inset Formula $p$
 \end_inset
+
  does not depend on 
 \begin_inset Formula $\rho_{r}$
 \end_inset
- (the free energy in eq. 
+
+ (the free energy in eq.
+ 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:ln-virial-a"
@@ -56609,29 +56650,40 @@ noprefix "false"
 nolink "false"
 
 \end_inset
+
  is proportional to 
 \begin_inset Formula $P_{r}/\rho_{r}$
 \end_inset
-), only 
+
+),
+ only 
 \begin_inset Formula $T_{r}$
 \end_inset
-, 
+
+,
+ 
 \begin_inset Formula $P_{r}$
 \end_inset
- and the dimensionless coefficients need to be specified, and 
+
+ and the dimensionless coefficients need to be specified,
+ and 
 \begin_inset Formula $\rho_{r}=c\rho_{0}$
 \end_inset
+
  follows from the density 
 \begin_inset Formula $\rho_{0}$
 \end_inset
- of the fluid, which should be the density of the vapor at 
+
+ of the fluid,
+ which should be the density of the vapor at 
 \begin_inset Formula $T_{0}$
 \end_inset
+
  and 
 \begin_inset Formula $P_{0}$
 \end_inset
+
 .
-\change_unchanged
 \end_layout
 
 \begin_layout Standard
