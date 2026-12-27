@@ -1630,7 +1630,7 @@ double FESurface::jac0(const FESurfaceElement &el, int n, vec3d& nu)
 // This function calculates the intersection of a ray with a triangle
 // and returns true if the ray intersects the triangle.
 //
-bool IntersectTri(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps)
+bool IntersectTri(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
 {
 	vec3d e[2], E[2];
 	mat2d G;
@@ -1643,9 +1643,8 @@ bool IntersectTri(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double ep
 	vec3d m = e[0]^e[1]; m.unit();
 
 	double d = n*m;
-//	if (d != 0)
 	// normals should be pointing opposite to each other for valid contact
-	if (d < 0)
+	if (d != 0.0 && (!checkNormal || d < 0.0))
 	{
 		// distance from r to plane of triangle
 		g = m*(y[0] - r)/d;
@@ -1693,14 +1692,14 @@ bool IntersectQuad(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
 	bool b = false;
 	double rp = 0, sp = 0;
 
-	if (IntersectTri(x1, r, n, rs, g, eps))
+	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the first triangle
 		b = true;
 		rp = -1.0 + 2.0*rs[0];
 		sp = -1.0 + 2.0*rs[1];
 	}
-	else if (IntersectTri(x2, r, n, rs, g, eps))
+	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the second triangle
 		b = true;
@@ -1789,7 +1788,7 @@ bool IntersectQuad(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
 //! This function calculates the intersection of a ray with a quad
 //! and returns true if the ray intersected.
 //!
-bool IntersectQuad8(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps)
+bool IntersectQuad8(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
 {
 	mat3d A;
 	vec3d dx;
@@ -1870,7 +1869,7 @@ bool IntersectQuad8(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double 
     vec3d nu2 = F1 ^ F2;
     nu2.unit();
     double cosq = n*nu2;
-    if (cosq > 0) return false;
+    if (checkNormal && cosq > 0) return false;
 
 	// see if the point is inside the quad
 	if ((rs[0] >= -1-eps) && (rs[0] <= 1+eps) && 
@@ -1883,7 +1882,7 @@ bool IntersectQuad8(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double 
 //! This function calculates the intersection of a ray with a quad
 //! and returns true if the ray intersected.
 //!
-bool IntersectQuad9(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps)
+bool IntersectQuad9(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
 {
 	mat3d A;
 	vec3d dx;
@@ -1969,7 +1968,7 @@ bool IntersectQuad9(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double 
     vec3d nu2 = F1 ^ F2;
     nu2.unit();
     double cosq = n*nu2;
-    if (cosq > 0) return false;
+    if (checkNormal && cosq > 0) return false;
 
 	// see if the point is inside the quad
 	if ((rs[0] >= -1-eps) && (rs[0] <= 1+eps) && 
@@ -1982,7 +1981,7 @@ bool IntersectQuad9(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double 
 //! This function calculates the intersection of a ray with a 6-node triangle
 //! and returns true if the ray intersected.
 //!
-bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps)
+bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
 {
 	// first we're going to see if the ray intersects the four subtriangles
 	vec3d x1[3], x2[3], x3[3], x4[3];
@@ -1993,28 +1992,28 @@ bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
 	bool b = false;
 	double rp = 0, sp = 0;
 	
-	if (IntersectTri(x1, r, n, rs, g, eps))
+	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the first triangle
 		b = true;
 		rp = rs[0]/2.0;
 		sp = rs[1]/2.0;
 	}
-	else if (IntersectTri(x2, r, n, rs, g, eps))
+	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the second triangle
 		b = true;
 		rp = 0.5 + rs[0]/2.0;
 		sp = rs[1]/2.0;
 	}
-	else if (IntersectTri(x3, r, n, rs, g, eps))
+	else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the third triangle
 		b = true;
 		rp = rs[0]/2.0;
 		sp = 0.5 + rs[1]/2.0;
 	}
-	else if (IntersectTri(x4, r, n, rs, g, eps))
+	else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the fourth triangle
 		b = true;
@@ -2099,7 +2098,7 @@ bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
         vec3d nu2 = F1 ^ F2;
         nu2.unit();
         double cosq = n*nu2;
-        if (cosq > 0) return false;
+		if (checkNormal && cosq > 0) return false;
 
 		// see if the point is inside the quad
 		if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0]+rs[1] <= 1+eps)) return true;
@@ -2112,7 +2111,7 @@ bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
 //! This function calculates the intersection of a ray with a 6-node triangle
 //! and returns true if the ray intersected.
 //!
-bool IntersectTri7(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps)
+bool IntersectTri7(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
 {
 	// first we're going to see if the ray intersects the four subtriangles
 	vec3d x1[3], x2[3], x3[3], x4[3];
@@ -2123,28 +2122,28 @@ bool IntersectTri7(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
 	bool b = false;
 	double rp = 0, sp = 0;
 	
-	if (IntersectTri(x1, r, n, rs, g, eps))
+	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the first triangle
 		b = true;
 		rp = rs[0]/2.0;
 		sp = rs[1]/2.0;
 	}
-	else if (IntersectTri(x2, r, n, rs, g, eps))
+	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the second triangle
 		b = true;
 		rp = 0.5 + rs[0]/2.0;
 		sp = rs[1]/2.0;
 	}
-	else if (IntersectTri(x3, r, n, rs, g, eps))
+	else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the third triangle
 		b = true;
 		rp = rs[0]/2.0;
 		sp = 0.5 + rs[1]/2.0;
 	}
-	else if (IntersectTri(x4, r, n, rs, g, eps))
+	else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
 	{
 		// we've intersected the fourth triangle
 		b = true;
@@ -2232,7 +2231,7 @@ bool IntersectTri7(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double e
         vec3d nu2 = F1 ^ F2;
         nu2.unit();
         double cosq = n*nu2;
-        if (cosq > 0) return false;
+		if (checkNormal && cosq > 0) return false;
 
 		// see if the point is inside the quad
 		if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0]+rs[1] <= 1+eps)) return true;
@@ -2285,12 +2284,12 @@ bool FESurface::Intersect(FESurfaceElement& el, vec3d r, vec3d n, double rs[2], 
 	// call the correct intersection function
 	switch (N)
 	{
-	case 3: return IntersectTri  (y, r, n, rs, g, eps); break;
+	case 3: return IntersectTri  (y, r, n, rs, g, eps, checkNormal); break;
 	case 4: return IntersectQuad (y, r, n, rs, g, eps, checkNormal); break;
-	case 6: return IntersectTri6 (y, r, n, rs, g, eps); break;
-	case 7: return IntersectTri7 (y, r, n, rs, g, eps); break;
-	case 8: return IntersectQuad8(y, r, n, rs, g, eps); break;
-	case 9: return IntersectQuad9(y, r, n, rs, g, eps); break;
+	case 6: return IntersectTri6 (y, r, n, rs, g, eps, checkNormal); break;
+	case 7: return IntersectTri7 (y, r, n, rs, g, eps, checkNormal); break;
+	case 8: return IntersectQuad8(y, r, n, rs, g, eps, checkNormal); break;
+	case 9: return IntersectQuad9(y, r, n, rs, g, eps, checkNormal); break;
 	default:
 		assert(false);
 	}
