@@ -31,12 +31,12 @@ SOFTWARE.*/
 
 // Define the material parameters
 BEGIN_FECORE_CLASS(FEPRLig, FEElasticMaterial)
-	ADD_PARAMETER(m_c1, "c1");
+	ADD_PARAMETER(m_c1, "c1")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_c2, "c2");
-	ADD_PARAMETER(m_u,  "mu");
+	ADD_PARAMETER(m_u,  "mu")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_v0, "v0");
 	ADD_PARAMETER(m_m,  "m");
-	ADD_PARAMETER(m_k, "k");
+	ADD_PARAMETER(m_k, "k")->setUnits(UNIT_PRESSURE);
 
 	ADD_PROPERTY(m_Q, "mat_axis")->SetFlags(FEProperty::Optional);
 

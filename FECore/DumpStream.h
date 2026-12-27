@@ -337,11 +337,8 @@ template <typename T> inline DumpStream& DumpStream::operator >> (std::vector<T>
 	DumpStream& This = *this;
 	int N = 0;
 	m_bytes_serialized += read(&N, sizeof(int), 1);
-	if (N > 0)
-	{
-		o.resize(N);
-		for (int i = 0; i<N; ++i) (*this) >> o[i];
-	}
+	o.resize(N);
+	for (int i = 0; i<N; ++i) (*this) >> o[i];
 	return This;
 }
 
@@ -350,7 +347,7 @@ template <> inline DumpStream& DumpStream::operator << (std::vector<double>& o)
 	if (m_btypeInfo) writeType(TypeID::TYPE_UNKNOWN);
 	int N = (int)o.size();
 	m_bytes_serialized += write(&N, sizeof(int), 1);
-	write(o.data(), sizeof(double), N);
+	if (N > 0) write(o.data(), sizeof(double), N);
 	return *this;
 }
 
@@ -360,11 +357,8 @@ template <> inline DumpStream& DumpStream::operator >> (std::vector<double>& o)
 	DumpStream& This = *this;
 	int N = 0;
 	m_bytes_serialized += read(&N, sizeof(int), 1);
-	if (N > 0)
-	{
-		o.resize(N);
-		read(o.data(), sizeof(double), N);
-	}
+	o.resize(N);
+	if (N > 0) read(o.data(), sizeof(double), N);
 	return This;
 }
 
@@ -388,15 +382,12 @@ template <> inline DumpStream& DumpStream::operator >> (std::vector<bool>& o)
 	DumpStream& This = *this;
 	int N;
 	m_bytes_serialized += read(&N, sizeof(int), 1);
-	if (N > 0)
+	o.resize(N);
+	for (int i=0; i<N; ++i) 
 	{
-		o.resize(N);
-		for (int i=0; i<N; ++i) 
-		{
-			bool b;
-			This >> b;
-			o[i] = b;
-		}
+		bool b;
+		This >> b;
+		o[i] = b;
 	}
 	return This;
 }
@@ -520,8 +511,12 @@ template <typename T> DumpStream& DumpStream::operator >> (std::vector<T*>& o)
 	if (m_btypeInfo) readType(TypeID::TYPE_UNKNOWN);
 	size_t N = 0;
 	m_bytes_serialized += read(&N, sizeof(size_t), 1);
+	// Shallow archives restore existing objects; they cannot change vector size.
+	if (IsShallow() && N != o.size()) throw DumpStream::ReadError();
 	if (N > 0)
 	{
+		// NOTE: This is potentially dangerous since we don't know whether o owns the objects it points to. 
+		// If it does, then we may be leaking memory here.
 		o.resize(N);
 		for (size_t i = 0; i < N; ++i)
 		{

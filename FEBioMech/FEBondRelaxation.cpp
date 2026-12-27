@@ -480,7 +480,7 @@ double FEBondRelaxationPowerDistUser::Relaxation(FEMaterialPoint& mp, const doub
 // define the material parameters
 BEGIN_FECORE_CLASS(FEBondRelaxationCarreau, FEBondRelaxation)
     ADD_PARAMETER(m_tau0 , FE_RANGE_GREATER         (0.0), "tau0")->setUnits(UNIT_TIME);
-    ADD_PARAMETER(m_lam  , FE_RANGE_GREATER_OR_EQUAL(0.0), "lambda");
+    ADD_PARAMETER(m_lam  , FE_RANGE_GREATER_OR_EQUAL(0.0), "lambda")->setUnits(UNIT_TIME);
     ADD_PARAMETER(m_n    , FE_RANGE_GREATER         (0.0), "n");
 END_FECORE_CLASS();
 

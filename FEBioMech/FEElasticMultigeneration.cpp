@@ -71,7 +71,7 @@ double FEGenerationBase::StrainEnergyDensity(FEMaterialPoint& pt)
 BEGIN_FECORE_CLASS(FEGenerationMaterial, FEGenerationBase)
 
 	// material parameters
-	ADD_PARAMETER(btime, "start_time");
+	ADD_PARAMETER(btime, "start_time")->setUnits(UNIT_TIME);
 
 	// the solid property
 	ADD_PROPERTY(m_pMat, "solid");

@@ -31,7 +31,7 @@ SOFTWARE.*/
 #include <FECore/FEConstValueVec3.h>
 
 BEGIN_FECORE_CLASS(FEGenericTransIsoHyperelastic, FEElasticMaterial)
-	ADD_PARAMETER(m_exp, "W");
+	ADD_PARAMETER(m_exp, "W")->setUnits(UNIT_ENERGY_DENSITY);
 	ADD_PROPERTY(m_fiber, "fiber");
 END_FECORE_CLASS();
 

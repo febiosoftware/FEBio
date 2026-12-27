@@ -101,7 +101,7 @@ public:
 //=========================================================================================
 
 BEGIN_FECORE_CLASS(FEDamageElasticFiber, FEElasticFiberMaterial)
-	ADD_PARAMETER(m_tinit, FE_RANGE_GREATER_OR_EQUAL(0.0), "t0");
+	ADD_PARAMETER(m_tinit, FE_RANGE_GREATER_OR_EQUAL(0.0), "t0")->setUnits(UNIT_TIME);
 	ADD_PARAMETER(m_Dmax, FE_RANGE_CLOSED(0.0, 1.0), "Dmax");
 	ADD_PARAMETER(m_beta_s, FE_RANGE_GREATER(0.0), "beta_s");
 	ADD_PARAMETER(m_gamma_max, FE_RANGE_GREATER_OR_EQUAL(0.0), "gamma_max");
@@ -358,7 +358,7 @@ double FEDamageElasticFiber::d2m_dP(double P) { return 0.0; }
 
 //=================================================================================================
 BEGIN_FECORE_CLASS(FEDamageFiberPower, FEDamageElasticFiber)
-	ADD_PARAMETER(m_a1, FE_RANGE_GREATER_OR_EQUAL(0.0), "a1");
+	ADD_PARAMETER(m_a1, FE_RANGE_GREATER_OR_EQUAL(0.0), "a1")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_a2, FE_RANGE_GREATER(1.0), "a2");
 	ADD_PARAMETER(m_kappa, FE_RANGE_CLOSED(0.0, 2.0/3.0), "kappa");
 END_FECORE_CLASS();
@@ -453,7 +453,7 @@ double FEDamageFiberPower::d2m_dP(double P)
 
 //=================================================================================================
 BEGIN_FECORE_CLASS(FEDamageFiberExponential, FEDamageElasticFiber)
-	ADD_PARAMETER(m_k1, FE_RANGE_GREATER_OR_EQUAL(0.0), "k1");
+	ADD_PARAMETER(m_k1, FE_RANGE_GREATER_OR_EQUAL(0.0), "k1")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_k2, FE_RANGE_GREATER(0.0), "k2");
 	ADD_PARAMETER(m_kappa, FE_RANGE_CLOSED(0.0, 1.0/3.0), "kappa");
 END_FECORE_CLASS();
@@ -525,9 +525,9 @@ double FEDamageFiberExponential::d2m_dP(double P)
 
 //=================================================================================================
 BEGIN_FECORE_CLASS(FEDamageFiberExpLinear, FEDamageElasticFiber)
-	ADD_PARAMETER(m_c3, FE_RANGE_GREATER_OR_EQUAL(0.0), "c3");
+	ADD_PARAMETER(m_c3, FE_RANGE_GREATER_OR_EQUAL(0.0), "c3")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_c4, FE_RANGE_GREATER_OR_EQUAL(0.0), "c4");
-	ADD_PARAMETER(m_c5, FE_RANGE_GREATER_OR_EQUAL(0.0), "c5");
+	ADD_PARAMETER(m_c5, FE_RANGE_GREATER_OR_EQUAL(0.0), "c5")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_lamax, FE_RANGE_GREATER(0.0), "lambda");
 END_FECORE_CLASS();
 
