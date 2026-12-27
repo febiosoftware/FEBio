@@ -1626,628 +1626,13 @@ double FESurface::jac0(const FESurfaceElement &el, int n, vec3d& nu)
 	return nu.unit();
 }
 
-//-----------------------------------------------------------------------------
-// This function calculates the intersection of a ray with a triangle
-// and returns true if the ray intersects the triangle.
-//
-bool IntersectTri(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	vec3d e[2], E[2];
-	mat2d G;
-
-	// create base vectors on triangle
-	e[0] = y[1]-y[0];
-	e[1] = y[2]-y[0];
-
-	// create triangle normal
-	vec3d m = e[0]^e[1]; m.unit();
-
-	double d = n*m;
-	// normals should be pointing opposite to each other for valid contact
-	if (d != 0.0 && (!checkNormal || d < 0.0))
-	{
-		// distance from r to plane of triangle
-		g = m*(y[0] - r)/d;
-
-		// intersection point with plane of triangle
-		vec3d q = r + n*g;
-
-		// next, we decompose q into its components
-		// in the triangle basis
-		// we need to create the dual basis
-		// first, we calculate the metric tensor
-		G[0][0] = e[0]*e[0]; G[0][1] = e[0]*e[1];
-		G[1][0] = e[1]*e[0]; G[1][1] = e[1]*e[1];
-
-		// and its inverse
-		mat2d Gi = G.inverse();
-
-		// build dual basis
-		E[0] = e[0]*Gi[0][0] + e[1]*Gi[0][1];
-		E[1] = e[0]*Gi[1][0] + e[1]*Gi[1][1];
-
-		// get the components
-		rs[0] = E[0]*(q - y[0]);
-		rs[1] = E[1]*(q - y[0]);
-
-		// see if the intersection point is inside the triangle
-		if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0]+rs[1] <= 1+eps)) return true;
-	}
-
-	return false;
-}
-
-//-----------------------------------------------------------------------------
-//! This function calculates the intersection of a ray with a quad
-//! and returns true if the ray intersected.
-//!
-bool IntersectQuad(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	// first we're going to see if the ray intersects the two subtriangles
-	vec3d x1[3], x2[3];
-	x1[0] = y[0]; x2[0] = y[2];
-	x1[1] = y[1]; x2[1] = y[3];
-	x1[2] = y[3]; x2[2] = y[1];
-
-	bool b = false;
-	double rp = 0, sp = 0;
-
-	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the first triangle
-		b = true;
-		rp = -1.0 + 2.0*rs[0];
-		sp = -1.0 + 2.0*rs[1];
-	}
-	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the second triangle
-		b = true;
-		rp = 1.0 - 2.0*rs[0];
-		sp = 1.0 - 2.0*rs[1];
-	}
-
-	// if one of the triangels was intersected,
-	// we calculate a more accurate projection
-	if (b)
-	{
-		mat3d A;
-		vec3d dx;
-		vec3d F, F1, F2, F3;
-		double H[4], H1[4], H2[4];
-
-		double l1 = rp;
-		double l2 = sp;
-		double l3 = g;
-		
-		int nn = 0;
-		int maxn = 5;
-		do
-		{
-			// shape functions of quad
-			H[0] = 0.25*(1 - l1)*(1 - l2);
-			H[1] = 0.25*(1 + l1)*(1 - l2);
-			H[2] = 0.25*(1 + l1)*(1 + l2);
-			H[3] = 0.25*(1 - l1)*(1 + l2);
-
-			// shape function derivatives
-			H1[0] = -0.25*(1 - l2); H2[0] = -0.25*(1 - l1);
-			H1[1] =  0.25*(1 - l2); H2[1] = -0.25*(1 + l1);
-			H1[2] =  0.25*(1 + l2); H2[2] =  0.25*(1 + l1);
-			H1[3] = -0.25*(1 + l2); H2[3] =  0.25*(1 - l1);
-
-			// calculate residual
-			F = r + n*l3 - y[0]*H[0] - y[1]*H[1] - y[2]*H[2] - y[3]*H[3];
-
-			// residual derivatives
-			F1 = - y[0]*H1[0] - y[1]*H1[1] - y[2]*H1[2] - y[3]*H1[3];
-			F2 = - y[0]*H2[0] - y[1]*H2[1] - y[2]*H2[2] - y[3]*H2[3];
-			F3 = n;
-
-			// set up the tangent matrix
-			A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
-			A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
-			A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
-
-			// calculate solution increment
-            mat3d Ai = A.inverse();
-			dx = -(Ai*F);
-
-			// update solution
-			l1 += dx.x;
-			l2 += dx.y;
-			l3 += dx.z;
-
-			++nn;
-		}
-		while ((dx.norm() > 1e-7) && (nn < maxn));
-        if (nn == maxn) return false;
-
-		// store results
-		rs[0] = l1;
-		rs[1] = l2;
-		g     = l3;
-		if (checkNormal)
-		{
-			vec3d nu2 = F1 ^ F2;
-			nu2.unit();
-			double cosq = n * nu2;
-			if (cosq > 0) return false;
-		}
-
-		// see if the point is inside the quad
-		if ((rs[0] >= -1-eps) && (rs[0] <= 1+eps) && 
-			(rs[1] >= -1-eps) && (rs[1] <= 1+eps)) return true;
-	}
-
-	return false;
-}
-
-
-//-----------------------------------------------------------------------------
-//! This function calculates the intersection of a ray with a quad
-//! and returns true if the ray intersected.
-//!
-bool IntersectQuad8(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	mat3d A;
-	vec3d dx;
-	vec3d F, F1, F2, F3;
-	double H[8], H1[8], H2[8];
-
-	double l1 = 0;
-	double l2 = 0;
-	double l3 = 0;
-		
-	int nn = 0;
-	int maxn = 10;
-	do
-	{
-		// shape functions of quad
-		H[4] = 0.5*(1 - l1*l1)*(1 - l2);
-		H[5] = 0.5*(1 - l2*l2)*(1 + l1);
-		H[6] = 0.5*(1 - l1*l1)*(1 + l2);
-		H[7] = 0.5*(1 - l2*l2)*(1 - l1);
-
-		H[0] = 0.25*(1 - l1)*(1 - l2) - 0.5*(H[4] + H[7]);
-		H[1] = 0.25*(1 + l1)*(1 - l2) - 0.5*(H[4] + H[5]);
-		H[2] = 0.25*(1 + l1)*(1 + l2) - 0.5*(H[5] + H[6]);
-		H[3] = 0.25*(1 - l1)*(1 + l2) - 0.5*(H[6] + H[7]);
-
-		// shape function derivatives
-		H1[4] = -l1*(1 - l2);
-		H1[5] = 0.5*(1 - l2*l2);
-		H1[6] = -l1*(1 + l2);
-		H1[7] = -0.5*(1 - l2*l2);
-
-		H1[0] = -0.25*(1 - l2) - 0.5*(H1[4] + H1[7]);
-		H1[1] =  0.25*(1 - l2) - 0.5*(H1[4] + H1[5]);
-		H1[2] =  0.25*(1 + l2) - 0.5*(H1[5] + H1[6]);
-		H1[3] = -0.25*(1 + l2) - 0.5*(H1[6] + H1[7]);
-
-		H2[4] = -0.5*(1 - l1*l1);
-		H2[5] = -l2*(1 + l1);
-		H2[6] = 0.5*(1 - l1*l1);
-		H2[7] = -l2*(1 - l1);
-
-		H2[0] = -0.25*(1 - l1) - 0.5*(H2[4] + H2[7]);
-		H2[1] = -0.25*(1 + l1) - 0.5*(H2[4] + H2[5]);
-		H2[2] =  0.25*(1 + l1) - 0.5*(H2[5] + H2[6]);
-		H2[3] =  0.25*(1 - l1) - 0.5*(H2[6] + H2[7]);
-		
-		// calculate residual
-		F = r + n*l3 - y[0]*H[0] - y[1]*H[1] - y[2]*H[2] - y[3]*H[3] - y[4]*H[4] - y[5]*H[5] - y[6]*H[6] - y[7]*H[7];
-
-		// residual derivatives
-		F1 = - y[0]*H1[0] - y[1]*H1[1] - y[2]*H1[2] - y[3]*H1[3] - y[4]*H1[4] - y[5]*H1[5] - y[6]*H1[6] - y[7]*H1[7];
-		F2 = - y[0]*H2[0] - y[1]*H2[1] - y[2]*H2[2] - y[3]*H2[3] - y[4]*H2[4] - y[5]*H2[5] - y[6]*H2[6] - y[7]*H2[7];
-		F3 = n;
-
-		// set up the tangent matrix
-		A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
-		A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
-		A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
-
-		// calculate solution increment
-        mat3d Ai = A.inverse();
-		dx = -(Ai*F);
-
-		// update solution
-		l1 += dx.x;
-		l2 += dx.y;
-		l3 += dx.z;
-
-		++nn;
-	}
-	while ((dx.norm() > 1e-7) && (nn < maxn));
-    if (nn == maxn) return false;
-
-	// store results
-	rs[0] = l1;
-	rs[1] = l2;
-	g     = l3;
-    vec3d nu2 = F1 ^ F2;
-    nu2.unit();
-    double cosq = n*nu2;
-    if (checkNormal && cosq > 0) return false;
-
-	// see if the point is inside the quad
-	if ((rs[0] >= -1-eps) && (rs[0] <= 1+eps) && 
-		(rs[1] >= -1-eps) && (rs[1] <= 1+eps)) return true;
-
-	return false;
-}
-
-//-----------------------------------------------------------------------------
-//! This function calculates the intersection of a ray with a quad
-//! and returns true if the ray intersected.
-//!
-bool IntersectQuad9(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	mat3d A;
-	vec3d dx;
-	vec3d F, F1, F2, F3;
-	double H[9], H1[9], H2[9];
-
-	double l1 = 0;
-	double l2 = 0;
-	double l3 = 0;
-		
-	int nn = 0;
-	int maxn = 10;
-	do
-	{
-		// shape functions of quad
-		double R[3] = {0.5*l1*(l1-1.0), 0.5*l1*(l1+1.0), 1.0 - l1*l1};
-		double S[3] = {0.5*l2*(l2-1.0), 0.5*l2*(l2+1.0), 1.0 - l2*l2};
-		double DR[3] = {l1-0.5, l1+0.5, -2.0*l1};
-		double DS[3] = {l2-0.5, l2+0.5, -2.0*l2};
-
-		H[0] = R[0]*S[0];
-		H[1] = R[1]*S[0];
-		H[2] = R[1]*S[1];
-		H[3] = R[0]*S[1];
-		H[4] = R[2]*S[0];
-		H[5] = R[1]*S[2];
-		H[6] = R[2]*S[1];
-		H[7] = R[0]*S[2];
-		H[8] = R[2]*S[2];
-
-		// shape function derivatives
-		H1[0] = DR[0]*S[0];
-		H1[1] = DR[1]*S[0];
-		H1[2] = DR[1]*S[1];
-		H1[3] = DR[0]*S[1];
-		H1[4] = DR[2]*S[0];
-		H1[5] = DR[1]*S[2];
-		H1[6] = DR[2]*S[1];
-		H1[7] = DR[0]*S[2];
-		H1[8] = DR[2]*S[2];
-
-		H2[0] = R[0]*DS[0];
-		H2[1] = R[1]*DS[0];
-		H2[2] = R[1]*DS[1];
-		H2[3] = R[0]*DS[1];
-		H2[4] = R[2]*DS[0];
-		H2[5] = R[1]*DS[2];
-		H2[6] = R[2]*DS[1];
-		H2[7] = R[0]*DS[2];
-		H2[8] = R[2]*DS[2];
-		
-		// calculate residual
-		F = r + n*l3 - y[0]*H[0] - y[1]*H[1] - y[2]*H[2] - y[3]*H[3] - y[4]*H[4] - y[5]*H[5] - y[6]*H[6] - y[7]*H[7] - y[8]*H[8];
-
-		// residual derivatives
-		F1 = - y[0]*H1[0] - y[1]*H1[1] - y[2]*H1[2] - y[3]*H1[3] - y[4]*H1[4] - y[5]*H1[5] - y[6]*H1[6] - y[7]*H1[7] - y[8]*H1[8];
-		F2 = - y[0]*H2[0] - y[1]*H2[1] - y[2]*H2[2] - y[3]*H2[3] - y[4]*H2[4] - y[5]*H2[5] - y[6]*H2[6] - y[7]*H2[7] - y[8]*H2[8];
-		F3 = n;
-
-		// set up the tangent matrix
-		A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
-		A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
-		A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
-
-		// calculate solution increment
-        mat3d Ai = A.inverse();
-		dx = -(Ai*F);
-
-		// update solution
-		l1 += dx.x;
-		l2 += dx.y;
-		l3 += dx.z;
-
-		++nn;
-	}
-	while ((dx.norm() > 1e-7) && (nn < maxn));
-    if (nn == maxn) return false;
-
-	// store results
-	rs[0] = l1;
-	rs[1] = l2;
-	g     = l3;
-    vec3d nu2 = F1 ^ F2;
-    nu2.unit();
-    double cosq = n*nu2;
-    if (checkNormal && cosq > 0) return false;
-
-	// see if the point is inside the quad
-	if ((rs[0] >= -1-eps) && (rs[0] <= 1+eps) && 
-		(rs[1] >= -1-eps) && (rs[1] <= 1+eps)) return true;
-
-	return false;
-}
-
-//-----------------------------------------------------------------------------
-//! This function calculates the intersection of a ray with a 6-node triangle
-//! and returns true if the ray intersected.
-//!
-bool IntersectTri6(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	// first we're going to see if the ray intersects the four subtriangles
-	vec3d x1[3], x2[3], x3[3], x4[3];
-	x1[0] = y[0]; x2[0] = y[3]; x3[0] = y[5]; x4[0] = y[4];
-	x1[1] = y[3]; x2[1] = y[1]; x3[1] = y[4]; x4[1] = y[5];
-	x1[2] = y[5]; x2[2] = y[4]; x3[2] = y[2]; x4[2] = y[3];
-	
-	bool b = false;
-	double rp = 0, sp = 0;
-	
-	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the first triangle
-		b = true;
-		rp = rs[0]/2.0;
-		sp = rs[1]/2.0;
-	}
-	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the second triangle
-		b = true;
-		rp = 0.5 + rs[0]/2.0;
-		sp = rs[1]/2.0;
-	}
-	else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the third triangle
-		b = true;
-		rp = rs[0]/2.0;
-		sp = 0.5 + rs[1]/2.0;
-	}
-	else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the fourth triangle
-		b = true;
-		rp = 0.5 - rs[0]/2.0;
-		sp = 0.5 - rs[1]/2.0;
-	}
-	
-	// if one of the triangels was intersected,
-	// we calculate a more accurate projection
-	if (b)
-	{
-		mat3d A;
-		vec3d dx;
-		vec3d F, F1, F2, F3;
-		double H[6], H1[6], H2[6];
-		
-		double l0;
-		double l1 = rp;
-		double l2 = sp;
-		double l3 = g;
-		
-		int nn = 0;
-		int maxn = 10;
-		do
-		{
-			l0 = 1 - l1 - l2;
-			
-			// shape functions of quad
-			H[0] = l0*(2.0*l0 - 1.0);
-			H[1] = l1*(2.0*l1 - 1.0);
-			H[2] = l2*(2.0*l2 - 1.0);
-			H[3] = 4.0*l0*l1;
-			H[4] = 4.0*l1*l2;
-			H[5] = 4.0*l2*l0;
-			
-			// shape function derivatives
-			H1[0] = -3.0 + 4.0*l1 + 4.0*l2;
-			H1[1] =  4.0*l1 - 1.0;
-			H1[2] =  0.0;
-			H1[3] =  4.0 - 8.0*l1 - 4.0*l2;
-			H1[4] =  4.0*l2;
-			H1[5] = -4.0*l2;
-			
-			H2[0] = -3.0 + 4.0*l2 + 4.0*l1;
-			H2[1] =  0.0;
-			H2[2] =  4.0*l2 - 1.0;
-			H2[3] = -4.0*l1;
-			H2[4] =  4.0*l1;
-			H2[5] =  4.0 - 8.0*l2 - 4.0*l1;
-
-			// calculate residual
-			F = r + n*l3 - y[0]*H[0] - y[1]*H[1] - y[2]*H[2] - y[3]*H[3] - y[4]*H[4] - y[5]*H[5];
-			
-			// residual derivatives
-			F1 = - y[0]*H1[0] - y[1]*H1[1] - y[2]*H1[2] - y[3]*H1[3] - y[4]*H1[4] - y[5]*H1[5];
-			F2 = - y[0]*H2[0] - y[1]*H2[1] - y[2]*H2[2] - y[3]*H2[3] - y[4]*H2[4] - y[5]*H2[5];
-			F3 = n;
-			
-			// set up the tangent matrix
-			A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
-			A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
-			A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
-			
-			// calculate solution increment
-            mat3d Ai = A.inverse();
-			dx = -(Ai*F);
-			
-			// update solution
-			l1 += dx.x;
-			l2 += dx.y;
-			l3 += dx.z;
-			
-			++nn;
-		}
-		while ((dx.norm() > 1e-7) && (nn < maxn));
-        if (nn == maxn) return false;
-
-		// store results
-		rs[0] = l1;
-		rs[1] = l2;
-		g     = l3;
-        vec3d nu2 = F1 ^ F2;
-        nu2.unit();
-        double cosq = n*nu2;
-		if (checkNormal && cosq > 0) return false;
-
-		// see if the point is inside the quad
-		if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0]+rs[1] <= 1+eps)) return true;
-	}
-	
-	return false;
-}
-
-//-----------------------------------------------------------------------------
-//! This function calculates the intersection of a ray with a 6-node triangle
-//! and returns true if the ray intersected.
-//!
-bool IntersectTri7(vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
-{
-	// first we're going to see if the ray intersects the four subtriangles
-	vec3d x1[3], x2[3], x3[3], x4[3];
-	x1[0] = y[0]; x2[0] = y[3]; x3[0] = y[5]; x4[0] = y[4];
-	x1[1] = y[3]; x2[1] = y[1]; x3[1] = y[4]; x4[1] = y[5];
-	x1[2] = y[5]; x2[2] = y[4]; x3[2] = y[2]; x4[2] = y[3];
-	
-	bool b = false;
-	double rp = 0, sp = 0;
-	
-	if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the first triangle
-		b = true;
-		rp = rs[0]/2.0;
-		sp = rs[1]/2.0;
-	}
-	else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the second triangle
-		b = true;
-		rp = 0.5 + rs[0]/2.0;
-		sp = rs[1]/2.0;
-	}
-	else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the third triangle
-		b = true;
-		rp = rs[0]/2.0;
-		sp = 0.5 + rs[1]/2.0;
-	}
-	else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
-	{
-		// we've intersected the fourth triangle
-		b = true;
-		rp = 0.5 - rs[0]/2.0;
-		sp = 0.5 - rs[1]/2.0;
-	}
-	
-	// if one of the triangels was intersected,
-	// we calculate a more accurate projection
-	if (b)
-	{
-		mat3d A;
-		vec3d dx;
-		vec3d F, F1, F2, F3;
-		double H[7], H1[7], H2[7];
-		
-		double l0;
-		double l1 = rp;
-		double l2 = sp;
-		double l3 = g;
-		
-		int nn = 0;
-		int maxn = 5;
-		do
-		{
-			l0 = 1 - l1 - l2;
-			
-			H[6] = 27.0*l0*l1*l2;
-			H[0] = l0*(2.0*l0 - 1.0) + H[6]/9.0;
-			H[1] = l1*(2.0*l1 - 1.0) + H[6]/9.0;
-			H[2] = l2*(2.0*l2 - 1.0) + H[6]/9.0;
-			H[3] = 4.0*l0*l1 - 4.0*H[6]/9.0;
-			H[4] = 4.0*l1*l2 - 4.0*H[6]/9.0;
-			H[5] = 4.0*l2*l0 - 4.0*H[6]/9.0;
-
-			
-			// shape function derivatives
-			H1[6] = 27.0*l2*(1.0 - 2.0*l1 - l2);
-			H1[0] = -3.0 + 4.0*l1 + 4.0*l2 +     H1[6]/9.0;
-			H1[1] =  4.0*l1 - 1.0          +     H1[6]/9.0;
-			H1[2] =  0.0                   +     H1[6]/9.0;
-			H1[3] =  4.0 - 8.0*l1 - 4.0*l2 - 4.0*H1[6]/9.0;
-			H1[4] =  4.0*l2                - 4.0*H1[6]/9.0;
-			H1[5] = -4.0*l2                - 4.0*H1[6]/9.0;
-
-			H2[6] = 27.0*l1*(1.0 - l1 - 2.0*l2);
-			H2[0] = -3.0 + 4.0*l2 + 4.0*l1     + H2[6]/9.0;
-			H2[1] =  0.0                       + H2[6]/9.0;
-			H2[2] =  4.0*l2 - 1.0              + H2[6]/9.0;
-			H2[3] = -4.0*l1                - 4.0*H2[6]/9.0;
-			H2[4] =  4.0*l1                - 4.0*H2[6]/9.0;
-			H2[5] =  4.0 - 8.0*l2 - 4.0*l1 - 4.0*H2[6]/9.0;
-
-			// calculate residual
-			F = r + n*l3 - y[0]*H[0] - y[1]*H[1] - y[2]*H[2] - y[3]*H[3] - y[4]*H[4] - y[5]*H[5] - y[6]*H[6];
-			
-			// residual derivatives
-			F1 = - y[0]*H1[0] - y[1]*H1[1] - y[2]*H1[2] - y[3]*H1[3] - y[4]*H1[4] - y[5]*H1[5] - y[6]*H1[6];
-			F2 = - y[0]*H2[0] - y[1]*H2[1] - y[2]*H2[2] - y[3]*H2[3] - y[4]*H2[4] - y[5]*H2[5] - y[6]*H2[6];
-			F3 = n;
-			
-			// set up the tangent matrix
-			A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
-			A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
-			A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
-			
-			// calculate solution increment
-            mat3d Ai = A.inverse();
-			dx = -(Ai*F);
-			
-			// update solution
-			l1 += dx.x;
-			l2 += dx.y;
-			l3 += dx.z;
-			
-			++nn;
-		}
-		while ((dx.norm() > 1e-7) && (nn < maxn));
-        if (nn == maxn) return false;
-
-		// store results
-		rs[0] = l1;
-		rs[1] = l2;
-		g     = l3;
-        vec3d nu2 = F1 ^ F2;
-        nu2.unit();
-        double cosq = n*nu2;
-		if (checkNormal && cosq > 0) return false;
-
-		// see if the point is inside the quad
-		if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0]+rs[1] <= 1+eps)) return true;
-	}
-	
-	return false;
-}
-
-//-----------------------------------------------------------------------------
 void FESurface::Invert()
 {
 	ForEachSurfaceElement([](FESurfaceElement& el) {
 		int tmp;
 		switch (el.Shape())
 		{
-		case ET_TRI3 : tmp = el.m_node[1]; el.m_node[1] = el.m_node[2]; el.m_node[2] = tmp; break;
+		case ET_TRI3: tmp = el.m_node[1]; el.m_node[1] = el.m_node[2]; el.m_node[2] = tmp; break;
 		case ET_QUAD4: tmp = el.m_node[1]; el.m_node[1] = el.m_node[3]; el.m_node[3] = tmp; break;
 		case ET_QUAD8:
 		case ET_QUAD9:
@@ -2263,7 +1648,320 @@ void FESurface::Invert()
 		default:
 			assert(false);
 		}
-	});
+		});
+}
+
+namespace {
+
+	// helper function to project the point r onto the surface element el along the direction n.
+	// The initial guess for the natural coordinates is given by rs[0] and rs[1], and the initial guess for the signed distance along the normal is given by g.
+	// The function will update these values to the projected point on the element's surface. Note that this point may lie outside the element.
+	// It returns true when the Newton method converges to a solution and if the checkNormal test passes, if requested.
+	bool ProjectToElementMapping(FESurfaceElement& el, const vec3d* x, const vec3d& r, const vec3d& n, double rs[2], double& g, bool checkNormal = true)
+	{
+		mat3d A;
+		vec3d dx;
+		vec3d F, F1, F2, F3;
+		const int MN = FESurfaceElement::MAX_SURFACE_NODES;
+		double H[MN], H1[MN], H2[MN];
+
+		double rp = rs[0], sp = rs[1], tp = g;
+
+		// Now, use a Newton-Raphson iteration to find the exact intersection point
+		int nn = el.Nodes();
+		int niter = 0;
+		const int maxiters = 10;
+		constexpr double tol = 1e-7;
+		do
+		{
+			// evaluate shape functions
+			el.shape_fnc(H, rp, sp);
+
+			// shape function derivatives
+			el.shape_deriv(H1, H2, rp, sp);
+
+			// calculate residual
+			F = r + n * tp;
+			for (int i = 0; i < nn; ++i) F -= x[i] * H[i];
+
+			// residual derivatives
+			F1 = F2 = vec3d(0, 0, 0);
+			for (int i = 0; i < nn; ++i)
+			{
+				F1 -= x[i] * H1[i];
+				F2 -= x[i] * H2[i];
+			}
+			F3 = n;
+
+			// set up the tangent matrix
+			A[0][0] = F1.x; A[0][1] = F2.x; A[0][2] = F3.x;
+			A[1][0] = F1.y; A[1][1] = F2.y; A[1][2] = F3.y;
+			A[2][0] = F1.z; A[2][1] = F2.z; A[2][2] = F3.z;
+
+			// calculate solution increment
+			if (A.det() == 0.0) return false;
+			mat3d Ai = A.inverse();
+			dx = -(Ai * F);
+
+			// update solution
+			rp += dx.x;
+			sp += dx.y;
+			tp += dx.z;
+
+			++niter;
+		} while ((dx.norm() > tol) && (niter < maxiters));
+
+		if ((niter == maxiters) && (dx.norm() > tol)) return false;
+
+		if (checkNormal)
+		{
+			// evaluate covariant vectors
+			el.shape_deriv(H1, H2, rp, sp);
+			vec3d dxr, dxs;
+			for (int i = 0; i < nn; ++i)
+			{
+				dxr += x[i] * H1[i];
+				dxs += x[i] * H2[i];
+			}
+			// evaluate normal vector
+			vec3d nu2 = dxr ^ dxs;
+			if (n * nu2 > 0) return false;
+		}
+
+		// store results
+		rs[0] = rp;
+		rs[1] = sp;
+		g = tp;
+
+		return true;
+	}
+
+	// This function calculates the intersection of a ray with a triangle
+	// and returns true if the ray intersects the triangle.
+	bool IntersectTri(const vec3d* y, const vec3d& r, const vec3d& n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		vec3d e[2], E[2];
+		mat2d G;
+
+		// create base vectors on triangle
+		e[0] = y[1] - y[0];
+		e[1] = y[2] - y[0];
+
+		// create triangle normal
+		vec3d m = e[0] ^ e[1]; m.unit();
+
+		double d = n * m;
+		// normals should be pointing opposite to each other for valid contact
+		if (d != 0.0 && (!checkNormal || d < 0.0))
+		{
+			// distance from r to plane of triangle
+			g = m * (y[0] - r) / d;
+
+			// intersection point with plane of triangle
+			vec3d q = r + n * g;
+
+			// next, we decompose q into its components
+			// in the triangle basis
+			// we need to create the dual basis
+			// first, we calculate the metric tensor
+			G[0][0] = e[0] * e[0]; G[0][1] = e[0] * e[1];
+			G[1][0] = e[1] * e[0]; G[1][1] = e[1] * e[1];
+
+			// and its inverse
+			mat2d Gi = G.inverse();
+
+			// build dual basis
+			E[0] = e[0] * Gi[0][0] + e[1] * Gi[0][1];
+			E[1] = e[0] * Gi[1][0] + e[1] * Gi[1][1];
+
+			// get the components
+			rs[0] = E[0] * (q - y[0]);
+			rs[1] = E[1] * (q - y[0]);
+
+			// see if the intersection point is inside the triangle
+			if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0] + rs[1] <= 1 + eps)) return true;
+		}
+
+		return false;
+	}
+
+	//! This function calculates the intersection of a ray with a quad
+	//! and returns true if the ray intersected.
+	bool IntersectQuad(FESurfaceElement& el, const vec3d* y, const vec3d& r, const vec3d& n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		// first we're going to see if the ray intersects the two subtriangles
+		vec3d x1[3], x2[3];
+		x1[0] = y[0]; x2[0] = y[2];
+		x1[1] = y[1]; x2[1] = y[3];
+		x1[2] = y[3]; x2[2] = y[1];
+
+		bool b = false;
+		if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the first triangle
+			b = true;
+			rs[0] = -1.0 + 2.0 * rs[0];
+			rs[1] = -1.0 + 2.0 * rs[1];
+		}
+		else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the second triangle
+			b = true;
+			rs[0] = 1.0 - 2.0 * rs[0];
+			rs[1] = 1.0 - 2.0 * rs[1];
+		}
+
+		// if one of the triangels was intersected,
+		// we calculate a more accurate projection
+		if (b && ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -1 - eps) && (rs[0] <= 1 + eps) &&
+				(rs[1] >= -1 - eps) && (rs[1] <= 1 + eps)) return true;
+		}
+
+		return false;
+	}
+
+	//! This function calculates the intersection of a ray with a quad
+	//! and returns true if the ray intersected.
+	bool IntersectQuad8(FESurfaceElement& el, vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		rs[0] = rs[1] = 0.0;
+		g = 0.0;
+		if (ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -1 - eps) && (rs[0] <= 1 + eps) &&
+				(rs[1] >= -1 - eps) && (rs[1] <= 1 + eps)) return true;
+		}
+		return false;
+	}
+
+	//! This function calculates the intersection of a ray with a quad
+	//! and returns true if the ray intersected.
+	bool IntersectQuad9(FESurfaceElement& el, const vec3d* y, const vec3d& r, const vec3d& n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		rs[0] = rs[1] = 0.0;
+		g = 0.0;
+		if (ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -1 - eps) && (rs[0] <= 1 + eps) &&
+				(rs[1] >= -1 - eps) && (rs[1] <= 1 + eps)) return true;
+		}
+		return false;
+	}
+
+	bool IntersectTri6(FESurfaceElement& el, vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		// first we're going to see if the ray intersects the four subtriangles
+		vec3d x1[3], x2[3], x3[3], x4[3];
+		x1[0] = y[0]; x2[0] = y[3]; x3[0] = y[5]; x4[0] = y[4];
+		x1[1] = y[3]; x2[1] = y[1]; x3[1] = y[4]; x4[1] = y[5];
+		x1[2] = y[5]; x2[2] = y[4]; x3[2] = y[2]; x4[2] = y[3];
+
+		bool b = false;
+		if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the first triangle
+			b = true;
+			rs[0] = rs[0] / 2.0;
+			rs[1] = rs[1] / 2.0;
+		}
+		else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the second triangle
+			b = true;
+			rs[0] = 0.5 + rs[0] / 2.0;
+			rs[1] = rs[1] / 2.0;
+		}
+		else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the third triangle
+			b = true;
+			rs[0] = rs[0] / 2.0;
+			rs[1] = 0.5 + rs[1] / 2.0;
+		}
+		else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the fourth triangle
+			b = true;
+			rs[0] = 0.5 - rs[0] / 2.0;
+			rs[1] = 0.5 - rs[1] / 2.0;
+		}
+
+		// if one of the triangels was intersected,
+		// we calculate a more accurate projection
+		if (b && ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0] + rs[1] <= 1 + eps)) return true;
+		}
+
+		return false;
+	}
+
+	bool IntersectTri7(FESurfaceElement& el, vec3d* y, vec3d r, vec3d n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		// first we're going to see if the ray intersects the four subtriangles
+		vec3d x1[3], x2[3], x3[3], x4[3];
+		x1[0] = y[0]; x2[0] = y[3]; x3[0] = y[5]; x4[0] = y[4];
+		x1[1] = y[3]; x2[1] = y[1]; x3[1] = y[4]; x4[1] = y[5];
+		x1[2] = y[5]; x2[2] = y[4]; x3[2] = y[2]; x4[2] = y[3];
+
+		bool b = false;
+		if (IntersectTri(x1, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the first triangle
+			b = true;
+			rs[0] = rs[0] / 2.0;
+			rs[1] = rs[1] / 2.0;
+		}
+		else if (IntersectTri(x2, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the second triangle
+			b = true;
+			rs[0] = 0.5 + rs[0] / 2.0;
+			rs[1] = rs[1] / 2.0;
+		}
+		else if (IntersectTri(x3, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the third triangle
+			b = true;
+			rs[0] = rs[0] / 2.0;
+			rs[1] = 0.5 + rs[1] / 2.0;
+		}
+		else if (IntersectTri(x4, r, n, rs, g, eps, checkNormal))
+		{
+			// we've intersected the fourth triangle
+			b = true;
+			rs[0] = 0.5 - rs[0] / 2.0;
+			rs[1] = 0.5 - rs[1] / 2.0;
+		}
+
+		// if one of the triangels was intersected,
+		// we calculate a more accurate projection
+		if (b && ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0] + rs[1] <= 1 + eps)) return true;
+		}
+
+		return false;
+	}
+
+	bool IntersectTri10(FESurfaceElement& el, const vec3d* y, const vec3d& r, const vec3d& n, double rs[2], double& g, double eps, bool checkNormal = true)
+	{
+		rs[0] = rs[1] = 1.0 / 3.0;
+		g = 0.0;
+		if (ProjectToElementMapping(el, y, r, n, rs, g, checkNormal))
+		{
+			// see if the point is inside the quad
+			if ((rs[0] >= -eps) && (rs[1] >= -eps) && (rs[0] + rs[1] <= 1 + eps)) return true;
+		}
+		return false;
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -2284,12 +1982,13 @@ bool FESurface::Intersect(FESurfaceElement& el, vec3d r, vec3d n, double rs[2], 
 	// call the correct intersection function
 	switch (N)
 	{
-	case 3: return IntersectTri  (y, r, n, rs, g, eps, checkNormal); break;
-	case 4: return IntersectQuad (y, r, n, rs, g, eps, checkNormal); break;
-	case 6: return IntersectTri6 (y, r, n, rs, g, eps, checkNormal); break;
-	case 7: return IntersectTri7 (y, r, n, rs, g, eps, checkNormal); break;
-	case 8: return IntersectQuad8(y, r, n, rs, g, eps, checkNormal); break;
-	case 9: return IntersectQuad9(y, r, n, rs, g, eps, checkNormal); break;
+	case 3: return IntersectTri   (y, r, n, rs, g, eps, checkNormal); break;
+	case 4: return IntersectQuad  (el, y, r, n, rs, g, eps, checkNormal); break;
+	case 6: return IntersectTri6  (el, y, r, n, rs, g, eps, checkNormal); break;
+	case 7: return IntersectTri7  (el, y, r, n, rs, g, eps, checkNormal); break;
+	case 8: return IntersectQuad8 (el, y, r, n, rs, g, eps, checkNormal); break;
+	case 9: return IntersectQuad9 (el, y, r, n, rs, g, eps, checkNormal); break;
+	case 10: return IntersectTri10(el, y, r, n, rs, g, eps, checkNormal); break;
 	default:
 		assert(false);
 	}
