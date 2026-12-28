@@ -130,6 +130,15 @@ void FEFluidMovingFrameLoad::PrepStep()
 	FEBodyForce::PrepStep();
 }
 
+void FEFluidMovingFrameLoad::Serialize(DumpStream& ar)
+{
+	FEBodyForce::Serialize(ar);
+	ar& m_ap& m_a& m_A;
+	ar& m_wp& m_w& m_Wp& m_W;
+	ar& m_alt& m_alp& m_al& m_Alt& m_Alp& m_Al;
+	ar& m_qt& m_qp& m_q;
+}
+
 vec3d FEFluidMovingFrameLoad::force(FEMaterialPoint& pt)
 {
 	FEFluidMaterialPoint& fp = *pt.ExtractData<FEFluidMaterialPoint>();
