@@ -29,8 +29,7 @@ SOFTWARE.*/
 #include "febiothermofluid_api.h"
 
 //-----------------------------------------------------------------------------
-//! The FEConstraintNormalFlow class implements a fluid surface with zero
-//! tangential velocity as a linear constraint.
+//! Enforce thermo-fluid pressure on a surface.
 
 class FEBIOTHERMOFLUID_API FEThermoFluidPressureLoad : public FESurfaceConstraint
 {
@@ -41,10 +40,10 @@ public:
     //! destructor
     ~FEThermoFluidPressureLoad() {}
     
-    //! calculate traction stiffness (there is none for this load)
+    //! assemble the constraint tangent
     void StiffnessMatrix(FELinearSystem& LS, const FETimeInfo& tp) override;
     
-    //! calculate load vector (there is none for this load)
+    //! assemble the constraint residual
     void LoadVector(FEGlobalVector& R, const FETimeInfo& tp) override;
     
     //! initialize
@@ -72,6 +71,14 @@ protected:
     void UpdateIncrements(std::vector<double>& Ui, const std::vector<double>& ui) override;
     
     void PrepStep() override;
+
+private:
+    bool InitAutoPenalty();
+    void UpdateAutoPenalty();
+    double Penalty() const { return m_autoPenalty ? m_stepPenalty : m_eps; }
+
+    vector<double>  m_nodalVolume;   //!< lumped reference volume of the elements adjoining the surface
+    double          m_stepPenalty = 0.; //!< surface penalty, held constant during each step attempt
     
 protected:
     int             m_dofT;
@@ -87,7 +94,8 @@ public:
     FEParamDouble   m_p;        // prescribed pressure
     int             m_laugon;
     double          m_tol;
-    double          m_eps;
+    double          m_eps;      //!< penalty coefficient, or dimensionless scale in auto mode
+    bool            m_autoPenalty;
     int             m_naugmin;
     int             m_naugmax;
 

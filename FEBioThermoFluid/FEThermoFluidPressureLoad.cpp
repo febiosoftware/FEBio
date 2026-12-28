@@ -29,6 +29,10 @@ SOFTWARE.*/
 #include <FECore/log.h>
 #include <FECore/FEModel.h>
 #include <FECore/FELinearSystem.h>
+#include <FECore/FEException.h>
+#include <algorithm>
+#include <cmath>
+#include <unordered_set>
 
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FEThermoFluidPressureLoad, FESurfaceConstraint)
@@ -37,6 +41,7 @@ BEGIN_FECORE_CLASS(FEThermoFluidPressureLoad, FESurfaceConstraint)
     BEGIN_PARAM_GROUP("Augmentation");
         ADD_PARAMETER(m_tol, "tol")->setLongName("tolerance");
         ADD_PARAMETER(m_eps, "penalty");
+        ADD_PARAMETER(m_autoPenalty, "auto_penalty")->setLongName("automatic pressure penalty");
         ADD_PARAMETER(m_naugmin, "minaug");
         ADD_PARAMETER(m_naugmax, "maxaug");
     END_PARAM_GROUP();
@@ -50,6 +55,7 @@ FEThermoFluidPressureLoad::FEThermoFluidPressureLoad(FEModel* pfem) : FESurfaceC
     m_tol = 0.1;
     m_laugon = FECore::PENALTY_METHOD;
     m_eps = 1.0;
+    m_autoPenalty = false;
     m_naugmin = 0;
     m_naugmax = 10;
     
@@ -62,7 +68,7 @@ bool FEThermoFluidPressureLoad::Init()
 {
     if (FESurfaceConstraint::Init() == false) return false;
     
-    m_surf.Init();
+    if (m_surf.Init() == false || m_surf.Elements() == 0) return false;
     
     // get fluid from first surface element
     // assuming the entire surface bounds the same fluid
@@ -74,6 +80,8 @@ bool FEThermoFluidPressureLoad::Init()
     FEMaterial* pm = GetFEModel()->GetMaterial(pe->GetMatID());
     m_pfluid = pm->ExtractProperty<FEThermoFluid>();
     if (m_pfluid == nullptr) return false;
+
+    if (m_autoPenalty && !InitAutoPenalty()) return false;
     
     switch (m_laugon) {
         case 0:
@@ -96,6 +104,109 @@ bool FEThermoFluidPressureLoad::Init()
     m_surf.ProjectToNodes(m_p, m_pn);
     
     return true;
+}
+
+//-----------------------------------------------------------------------------
+bool FEThermoFluidPressureLoad::InitAutoPenalty()
+{
+    if (m_laugon != FECore::PENALTY_METHOD && m_laugon != FECore::AUGLAG_METHOD)
+    {
+        feLogError("Automatic pressure penalty requires PENALTY or AUGLAG enforcement.");
+        return false;
+    }
+    if (!std::isfinite(m_eps) || m_eps <= 0.)
+    {
+        feLogError("The automatic pressure penalty scale must be finite and positive.");
+        return false;
+    }
+
+    FEMesh& mesh = GetFEModel()->GetMesh();
+    const int nodes = m_surf.Nodes();
+    vector<int> localIndex(mesh.Nodes(), -1);
+    for (int i = 0; i < nodes; ++i) localIndex[m_surf.NodeIndex(i)] = i;
+    m_nodalVolume.assign(nodes, 0.);
+
+    std::unordered_set<FEElement*> elements;
+    for (int i = 0; i < m_surf.Elements(); ++i)
+    {
+        FEElement* element = m_surf.Element(i).m_elem[0].pe;
+        FEMaterial* material = element ? GetFEModel()->GetMaterial(element->GetMatID()) : nullptr;
+        if (material == nullptr || material->ExtractProperty<FEThermoFluid>() != m_pfluid)
+        {
+            feLogError("Automatic pressure penalty requires one thermo-fluid material adjoining the entire surface.");
+            return false;
+        }
+        if (!elements.insert(element).second) continue;
+
+        const double volume = mesh.ElementVolume(*element);
+        if (!std::isfinite(volume) || volume <= 0.)
+        {
+            feLogError("Automatic pressure penalty requires positive reference volume for element %d.", element->GetID());
+            return false;
+        }
+        const double nodalVolume = volume / element->Nodes();
+        for (int j = 0; j < element->Nodes(); ++j)
+        {
+            const int local = localIndex[element->m_node[j]];
+            if (local >= 0) m_nodalVolume[local] += nodalVolume;
+        }
+    }
+
+    for (int i = 0; i < nodes; ++i)
+    {
+        if (!std::isfinite(m_nodalVolume[i]) || m_nodalVolume[i] <= 0.)
+        {
+            feLogError("Automatic pressure penalty has no positive reference volume at node %d.", m_surf.Node(i).GetID());
+            return false;
+        }
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+void FEThermoFluidPressureLoad::UpdateAutoPenalty()
+{
+    const FETimeInfo& tp = GetFEModel()->GetTime();
+    const double stepScale = tp.alphaf * tp.gamma * tp.timeIncrement;
+    if (!std::isfinite(stepScale) || stepScale <= 0. || !std::isfinite(tp.alpham) || tp.alpham <= 0.)
+        throw FEException("Automatic pressure penalty requires a positive time increment and positive integration parameters.");
+
+    // Use one penalty for the whole surface, based on the largest estimate of the penalty
+    // required to match a multiple of the lumped continuity stiffness V*alpha_m/(J*gamma*dt).
+    // A uniform penalty avoids weakening pressure control at finely meshed outlet edges.
+    // The multiplier is calibrated for the low-Mach A73 outlet test at scale 1.
+    constexpr double continuityStiffnessMultiplier = 2e5;
+    FEThermoElasticFluid* elastic = m_pfluid->GetElastic();
+    const double referenceTemperature = GetFEModel()->GetGlobalConstant("T");
+    double surfacePenalty = 0.;
+    for (int i = 0; i < m_surf.Nodes(); ++i)
+    {
+        const FENode& node = m_surf.Node(i);
+        const double ef = tp.alphaf * node.get(m_dofEF) + (1. - tp.alphaf) * node.get_prev(m_dofEF);
+        const double temperature = tp.alphaf * node.get(m_dofT) + (1. - tp.alphaf) * node.get_prev(m_dofT);
+        const double J = 1. + ef;
+        double dpJ = 0.;
+        double penalty = 0.;
+        if (std::isfinite(J) && J > 0. && std::isfinite(temperature) && temperature + referenceTemperature > 0.)
+        {
+            dpJ = elastic->Tangent_Strain(ef, temperature);
+            if (std::isfinite(dpJ) && dpJ < 0.)
+            {
+                penalty = ((m_eps * continuityStiffnessMultiplier * tp.alpham * m_nodalVolume[i])
+                    / (J * stepScale) / dpJ) / dpJ;
+            }
+        }
+        if (!std::isfinite(penalty) || penalty <= 0.)
+        {
+            FEException error;
+            error.what("Automatic pressure penalty failed at node %d (J = %g, relative T = %g, dp/dJ = %g).", node.GetID(), J, temperature, dpJ);
+            throw error;
+        }
+        surfacePenalty = std::max(surfacePenalty, penalty);
+    }
+    m_stepPenalty = surfacePenalty;
+    if (tp.timeStep == 1)
+        feLog("Automatic pressure penalty for %s: %g\n", GetName().c_str(), m_stepPenalty);
 }
 
 //-----------------------------------------------------------------------------
@@ -150,6 +261,7 @@ void FEThermoFluidPressureLoad::Update(const std::vector<double>& Ui, const std:
 void FEThermoFluidPressureLoad::PrepStep()
 {
     m_surf.ProjectToNodes(m_p, m_pn);
+    if (m_autoPenalty) UpdateAutoPenalty();
     if (m_laugon < FECore::LAGMULT_METHOD) return;
     for (int i = 0; i < m_surf.Nodes(); ++i)
     {
@@ -175,6 +287,7 @@ void FEThermoFluidPressureLoad::Serialize(DumpStream& ar)
     if (ar.IsShallow()) return;
     ar & m_pfluid;
     ar & m_dofT & m_dofEF;
+    if (m_autoPenalty) ar & m_nodalVolume & m_stepPenalty;
     if (m_laugon == FECore::AUGLAG_METHOD) ar & m_Lm;
     else if (m_laugon > FECore::AUGLAG_METHOD)
         ar & m_Lm & m_Lmp;
@@ -219,7 +332,7 @@ void FEThermoFluidPressureLoad::LoadVector(FEGlobalVector& R, const FETimeInfo& 
             double dpJ = m_pfluid->GetElastic()->Tangent_Strain(e, T);
             double dpT = m_pfluid->GetElastic()->Tangent_Temperature(e, T);
             double p0 = m_pn[i];
-            double c = m_Lm[i] + m_eps*(p - p0);
+            double c = m_Lm[i] + Penalty()*(p - p0);
             fe[0] = -c*dpJ;
             fe[1] = -c*dpT;
             vector<int> lm;
@@ -283,17 +396,18 @@ void FEThermoFluidPressureLoad::StiffnessMatrix(FELinearSystem& LS, const FETime
             double p0 = m_pn[i];
             double dpJ = m_pfluid->GetElastic()->Tangent_Strain(e, T);
             double dpT = m_pfluid->GetElastic()->Tangent_Temperature(e, T);
-            double c = m_Lm[i] + m_eps*(p - p0);
+            const double penalty = Penalty();
+            double c = m_Lm[i] + penalty*(p - p0);
             double dpJ2 = m_pfluid->GetElastic()->Tangent_Strain_Strain(e, T);
             double dpJT = m_pfluid->GetElastic()->Tangent_Strain_Temperature(e, T);
             double dpT2 = m_pfluid->GetElastic()->Tangent_Temperature_Temperature(e, T);
             
             // the residual is evaluated at the intermediate time, so its derivatives
             // with respect to the current (e, T) carry the factor alpha_f
-            ke(0, 0) += (m_eps*dpJ*dpJ + c*dpJ2)*alpha;
-            ke(0, 1) += (m_eps*dpJ*dpT + c*dpJT)*alpha;
-            ke(1, 0) += (m_eps*dpJ*dpT + c*dpJT)*alpha;
-            ke(1, 1) += (m_eps*dpT*dpT + c*dpT2)*alpha;
+            ke(0, 0) += (penalty*dpJ*dpJ + c*dpJ2)*alpha;
+            ke(0, 1) += (penalty*dpJ*dpT + c*dpJT)*alpha;
+            ke(1, 0) += (penalty*dpJ*dpT + c*dpJT)*alpha;
+            ke(1, 1) += (penalty*dpT*dpT + c*dpT2)*alpha;
 
             // unpack LM
             vector<int> lm;
@@ -320,7 +434,7 @@ bool FEThermoFluidPressureLoad::Augment(int naug, const FETimeInfo& tp)
         double e = node.get(m_dofEF)*alpha + node.get_prev(m_dofEF)*(1-alpha);
         double T = node.get(m_dofT)*alpha + node.get_prev(m_dofT)*(1-alpha);
         double p = m_pfluid->GetElastic()->Pressure(e, T);
-        double lam = m_Lm[i] + m_eps*(p - m_pn[i]);
+        double lam = m_Lm[i] + Penalty()*(p - m_pn[i]);
         L0 += m_Lm[i]*m_Lm[i];
         L1 += lam*lam;
         m_Lmp[i] = lam;
