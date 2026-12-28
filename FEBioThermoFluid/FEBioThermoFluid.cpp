@@ -161,6 +161,9 @@ void FEBioThermoFluid::InitModule()
 	REGISTER_FECORE_CLASS(FEPlotThermoFluidSpecificInternalEnergy, "fluid specific internal energy");
 	REGISTER_FECORE_CLASS(FEPlotThermoFluidSpecificGaugeEnthalpy, "fluid specific gauge enthalpy");
 	REGISTER_FECORE_CLASS(FEPlotThermoFluidSpecificFreeEnthalpy, "fluid specific free enthalpy");
+	REGISTER_FECORE_CLASS(FEPlotThermoFluidSpecificFreeEnergy, "fluid specific free energy");
+	REGISTER_FECORE_CLASS(FEPlotThermoFluidSpecificStrainEnergy, "fluid specific strain energy");
+	REGISTER_FECORE_CLASS(FEPlotThermoFluidPressureTangentStrain, "fluid pressure tangent strain");
     REGISTER_FECORE_CLASS(FEPlotThermoFluidThermalConductivity, "fluid thermal conductivity");
     REGISTER_FECORE_CLASS(FEPlotThermoFluidHeatSupplyDensity, "fluid heat supply density");
     

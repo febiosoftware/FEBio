@@ -219,6 +219,60 @@ bool FEPlotThermoFluidSpecificFreeEnergy::Save(FEDomain& dom, FEDataStream& a)
     return false;
 }
 
+bool FEPlotThermoFluidSpecificStrainEnergy::Save(FEDomain& dom, FEDataStream& a)
+{
+    // First try standard isothermal elastic fluid
+    FEElasticFluid* pef = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
+    if (pef)
+    {
+        writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+            FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+            return pef->SpecificStrainEnergy(mp_noconst);
+        });
+        return true;
+    }
+
+    // If that fails, try thermo-elastic fluid (like FERealGas)
+    FEThermoElasticFluid* ptef = dom.GetMaterial()->ExtractProperty<FEThermoElasticFluid>();
+    if (ptef)
+    {
+        writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+            FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+            return ptef->SpecificStrainEnergy(mp_noconst);
+        });
+        return true;
+    }
+
+    return false;
+}
+
+bool FEPlotThermoFluidPressureTangentStrain::Save(FEDomain& dom, FEDataStream& a)
+{
+    // First try standard isothermal elastic fluid
+    FEElasticFluid* pef = dom.GetMaterial()->ExtractProperty<FEElasticFluid>();
+    if (pef)
+    {
+        writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+            FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+            return pef->Tangent_Strain(mp_noconst);
+        });
+        return true;
+    }
+
+    // If that fails, try thermo-elastic fluid (like FERealGas)
+    FEThermoElasticFluid* ptef = dom.GetMaterial()->ExtractProperty<FEThermoElasticFluid>();
+    if (ptef)
+    {
+        writeAverageElementValue<double>(dom, a, [=](const FEMaterialPoint& mp) {
+            FEMaterialPoint& mp_noconst = const_cast<FEMaterialPoint&>(mp);
+            return ptef->Tangent_Strain(mp_noconst);
+        });
+        return true;
+    }
+
+    return false;
+}
+
 bool FEPlotThermoFluidSpecificEntropy::Save(FEDomain& dom, FEDataStream& a)
 {
 	FEThermoElasticFluid* pThermoFluid = dom.GetMaterial()->ExtractProperty<FEThermoElasticFluid>();
@@ -248,8 +302,8 @@ bool FEPlotThermoFluidHeatSupplyDensity::Save(FEDomain &dom, FEDataStream& a)
         double dpdT = ptf->GetElastic()->Tangent_Temperature(mp_noconst);
         double r = (pThermoFluid->GetViscous()->Stress(mp_noconst)*ppt->m_Lf).trace()
         -T*dpdT*ppt->m_Lf.trace();
-        double rho = pThermoFluid->Density(mp_noconst);
-        return (tfp ? rho*r : 0.0);
+        // r is already a power per unit volume (stress power minus reversible thermoelastic term)
+        return (tfp ? r : 0.0);
     });
     
     return true;

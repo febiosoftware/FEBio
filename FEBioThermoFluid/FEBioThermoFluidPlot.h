@@ -47,7 +47,7 @@ public:
 class FEPlotThermoFluidPressureTangentTemperature : public FEPlotDomainData
 {
 public:
-	FEPlotThermoFluidPressureTangentTemperature(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits(UNIT_SPECIFIC_ENTROPY); }
+	FEPlotThermoFluidPressureTangentTemperature(FEModel* pfem) : FEPlotDomainData(pfem, PLT_FLOAT, FMT_ITEM) { SetUnits("P/T"); }
 	bool Save(FEDomain& dom, FEDataStream& a);
 };
 
@@ -129,6 +129,24 @@ class FEPlotThermoFluidSpecificFreeEnergy : public FEPlotDomainData
 public:
     FEPlotThermoFluidSpecificFreeEnergy(FEModel* fem) : FEPlotDomainData(fem, PLT_FLOAT, FMT_ITEM){
         SetUnits(UNIT_SPECIFIC_ENERGY); }
+    bool Save(FEDomain& dom, FEDataStream& a) override;
+};
+
+//! Specific strain energy
+class FEPlotThermoFluidSpecificStrainEnergy : public FEPlotDomainData
+{
+public:
+    FEPlotThermoFluidSpecificStrainEnergy(FEModel* fem) : FEPlotDomainData(fem, PLT_FLOAT, FMT_ITEM){
+        SetUnits(UNIT_SPECIFIC_ENERGY); }
+    bool Save(FEDomain& dom, FEDataStream& a) override;
+};
+
+//! Pressure tangent with respect to strain
+class FEPlotThermoFluidPressureTangentStrain : public FEPlotDomainData
+{
+public:
+    FEPlotThermoFluidPressureTangentStrain(FEModel* fem) : FEPlotDomainData(fem, PLT_FLOAT, FMT_ITEM){
+        SetUnits(UNIT_PRESSURE); }
     bool Save(FEDomain& dom, FEDataStream& a) override;
 };
 
