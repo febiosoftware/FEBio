@@ -26722,13 +26722,28 @@ fluid pressure
  This dilatation is evaluated once at the beginning of each time step,
  from the temperature at the start of the step,
  and is held fixed during the equilibrium iterations of that step.
- This boundary condition is the recommended way to set the pressure on an open outflow boundary of a thermo-fluid analysis (Section 
+ This boundary condition is suitable for an open outflow boundary where the outlet temperature changes little (Section
+\begin_inset space ~
+\end_inset
+
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:Thermo-Fluid-Analyses"
 plural "false"
 caps "false"
 noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ If the outlet temperature changes appreciably, use the coupled fluid pressure constraint instead (Section
+\begin_inset space ~
+\end_inset
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Pressure-Constraint"
 nolink "false"
 
 \end_inset
@@ -47935,6 +47950,107 @@ laugon
 \emph default
 =1).
  This constraint is not compatible with boundary conditions that prescribe the normal component of the fluid velocity on that same boundary.
+\end_layout
+
+\begin_layout Subsection
+Fluid Pressure Constraint
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Thermo-Fluid-Pressure-Constraint"
+
+\end_inset
+
+\end_layout
+
+\begin_layout Standard
+In a thermo-fluid analysis, this surface constraint enforces a specified gauge pressure using the equation of state evaluated at the current dilatation and temperature. Both quantities enter the constraint tangent. This is useful at an open outlet where the temperature changes during the step, for example when a heated front reaches the outlet. Use the constraint in place of the
+\family typewriter
+ fluid pressure
+\family default
+ boundary condition there. The constraint leaves the dilatation equations active, so also apply
+\family typewriter
+ fluid natural flux
+\family default
+ on the same outlet (Section
+\begin_inset space ~
+\end_inset
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Fluid-Natural-Flux"
+nolink "false"
+
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Standard
+Set
+\family typewriter
+ auto_penalty
+\family default
+ to 1 to enable automatic penalty selection (default 0). This option is available for
+\family typewriter
+ PENALTY
+\family default
+ and
+\family typewriter
+ AUGLAG
+\family default
+ enforcement. With this option enabled,
+\family typewriter
+ penalty
+\family default
+ is a positive, dimensionless scale factor and defaults to 1 if omitted. With the option disabled,
+\family typewriter
+ penalty
+\family default
+ is the penalty coefficient itself, which depends on the model's units.
+\end_layout
+
+\begin_layout Standard
+At the start of each step attempt, FEBio estimates the penalty from the reference volumes of the elements adjoining the surface, the time increment, and the slope of the equation of state with respect to dilatation. It uses the largest nodal estimate for the entire surface, multiplies it by the scale factor, and holds the result fixed during the equilibrium iterations. The surface must adjoin a single thermo-fluid material. Start with scale 1 and check the actual outlet pressure error. A larger scale can reduce that error, but it can also make the equations harder to solve.
+\end_layout
+
+\begin_layout Standard
+For example, add the following to the
+\family typewriter
+ Constraints
+\family default
+ section for a zero-gauge-pressure outlet using the default automatic scale.
+\end_layout
+
+\begin_layout LyX-Code
+<constraint type="fluid pressure constraint" surface="outlet">
+\end_layout
+
+\begin_layout LyX-Code
+  <laugon>PENALTY</laugon>
+\end_layout
+
+\begin_layout LyX-Code
+  <pressure>0</pressure>
+\end_layout
+
+\begin_layout LyX-Code
+  <auto_penalty>1</auto_penalty>
+\end_layout
+
+\begin_layout LyX-Code
+</constraint>
+\end_layout
+
+\begin_layout Standard
+Add the corresponding load to the
+\family typewriter
+ Loads
+\family default
+ section.
+\end_layout
+
+\begin_layout LyX-Code
+<surface_load type="fluid natural flux" surface="outlet"/>
 \end_layout
 
 \begin_layout Subsection
@@ -129468,6 +129584,18 @@ temperature backflow stabilization
  surface load to the same surface.
  The ambient state of the fluid should have zero gauge pressure,
  so that the prescribed pressure on the outlet matches the initial state.
+ If the outlet temperature changes appreciably, use the fluid pressure constraint with the fluid natural flux load on the outlet instead (Section
+\begin_inset space ~
+\end_inset
+
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Pressure-Constraint"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
