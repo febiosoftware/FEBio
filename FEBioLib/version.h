@@ -44,7 +44,7 @@ SOFTWARE.*/
 // It is incremented when the structure of this file is modified.
 //
 
-#define RSTRTVERSION		0x07
+#define RSTRTVERSION		0x08
 
 namespace febio
 {

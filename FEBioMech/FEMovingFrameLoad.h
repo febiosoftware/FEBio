@@ -32,9 +32,13 @@ class FEMovingFrameLoad : public FEBodyForce
 public:
 	FEMovingFrameLoad(FEModel* fem);
 
+	Matrix_Type PreferredMatrixType() override { return Matrix_Type::REAL_UNSYMMETRIC; }
+
 	void Activate() override;
 
 	void PrepStep() override;
+
+	void Serialize(DumpStream& ar) override;
 
 	vec3d force(FEMaterialPoint& pt) override;
 
