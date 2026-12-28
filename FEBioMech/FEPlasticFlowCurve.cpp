@@ -1,16 +1,34 @@
-//
-//  FEPlasticFlowCurve.cpp
-//  FEBioMech
-//
-//  Created by Gerard Ateshian on 9/6/21.
-//  Copyright © 2021 febio.org. All rights reserved.
-//
+/*This file is part of the FEBio source code and is licensed under the MIT license
+ listed below.
 
+ See Copyright-FEBio.txt for details.
+
+ Copyright (c) 2021 University of Utah, The Trustees of Columbia University in
+ the City of New York, and others.
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.*/
 #include "FEPlasticFlowCurve.h"
 #include <cmath>
 #include <cstdio>
 #include <limits>
 #include <FECore/log.h>
+#include <stdexcept>
 
 //-----------------------------------------------------------------------------
 //        F E P L A S T I C F L O W C U R V E M A T E R I A L P O I N T
@@ -31,7 +49,6 @@ void FEPlasticFlowCurveMaterialPoint::Init()
     // parameters at the next evaluation
     m_Ky.clear();
     m_w.clear();
-    m_binit = false;
 
     // don't forget to initialize the base class
     FEMaterialPointData::Init();
@@ -43,7 +60,6 @@ void FEPlasticFlowCurveMaterialPoint::Serialize(DumpStream& ar)
     FEMaterialPointData::Serialize(ar);
     
     ar & m_Ky & m_w;
-    ar & m_binit;
 }
 
 //-----------------------------------------------------------------------------
@@ -118,68 +134,16 @@ bool FEPlasticFlowCurve::ValidateFlowCurve(const vector<double>& Ky, const vecto
 }
 
 //-----------------------------------------------------------------------------
-bool FEPlasticFlowCurve::Init()
-{
-    if (FEMaterialProperty::Init() == false) return false;
-
-    // Init is called again on a model reset: forget a failure of the previous solve
-    m_bfailed = false;
-    m_err.clear();
-    
-    // when the flow curve is the same everywhere, report an invalid one before solving
-    if (ConstantParameters()) {
-        FEMaterialPoint mp(CreateMaterialPointData());
-        FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
-        if (InitFlowCurve(mp) == false) {
-            feLogError("invalid plastic flow curve");
-            return false;
-        }
-        std::string err;
-        if (ValidateFlowCurve(fp.m_Ky, fp.m_w, err) == false) {
-            feLogError("invalid plastic flow curve: %s", err.c_str());
-            return false;
-        }
-    }
-    return true;
-}
-
-//-----------------------------------------------------------------------------
-bool FEPlasticFlowCurve::InitFlowCurveChecked(FEMaterialPoint& mp)
-{
-    FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
-    if (fp.m_binit) return false;
-    
-    // InitFlowCurve returns false here only when it failed
-    std::string err = "the flow curve could not be initialized";
-    bool ok = InitFlowCurve(mp);
-    if (ok) ok = ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
-    if (!ok) {
-        fp.m_Ky.clear();
-        fp.m_w.clear();
-        fp.m_binit = true;
-#pragma omp critical(FEPlasticFlowCurve_failure)
-        {
-            if (!m_bfailed) {
-                m_bfailed = true;
-                m_err = "invalid plastic flow curve: " + err;
-                feLogError("%s", m_err.c_str());
-            }
-        }
-    }
-    return true;
-}
-
-//-----------------------------------------------------------------------------
 //              F E P L A S T I C F L O W C U R V E P A P E R
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPlasticFlowCurvePaper, FEPlasticFlowCurve)
-    ADD_PARAMETER(m_Ymin   , FE_RANGE_GREATER(0.0)         , "Y0"  );
-    ADD_PARAMETER(m_Ymax   , FE_RANGE_GREATER_OR_EQUAL(0.0), "Ymax");
-    ADD_PARAMETER(m_wmin   , FE_RANGE_CLOSED(0.0, 1.0)     , "w0"  );
-    ADD_PARAMETER(m_we     , FE_RANGE_CLOSED(0.0, 1.0)     , "we"  );
+    ADD_PARAMETER(m_Ymin   , FE_RANGE_GREATER(0.0)         , "Y0"  )->MakeVolatile(false);
+    ADD_PARAMETER(m_Ymax   , FE_RANGE_GREATER_OR_EQUAL(0.0), "Ymax")->MakeVolatile(false);
+    ADD_PARAMETER(m_wmin   , FE_RANGE_CLOSED(0.0, 1.0)     , "w0"  )->MakeVolatile(false);
+    ADD_PARAMETER(m_we     , FE_RANGE_CLOSED(0.0, 1.0)     , "we"  )->MakeVolatile(false);
     ADD_PARAMETER(m_n      , FE_RANGE_GREATER(0)           , "nf"  );
-    ADD_PARAMETER(m_bias   , FE_RANGE_LEFT_OPEN(0.0, 1.0)  , "r"   );
+    ADD_PARAMETER(m_bias   , FE_RANGE_LEFT_OPEN(0.0, 1.0)  , "r"   )->MakeVolatile(false);
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------
@@ -205,84 +169,70 @@ static double NextThreshold(double Ky, double dKp, double sw)
 }
 
 //-----------------------------------------------------------------------------
-bool FEPlasticFlowCurvePaper::ConstantParameters()
-{
-    return m_wmin.isConst() && m_wmax.isConst() && m_we.isConst() && m_Ymin.isConst()
-        && m_Ymax.isConst() && m_bias.isConst();
-}
-
-//-----------------------------------------------------------------------------
 //! Initialization.
 bool FEPlasticFlowCurvePaper::InitFlowCurve(FEMaterialPoint& mp)
 {
-    FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
-    
-    if (fp.m_binit == false) {
-        double wmin = m_wmin(mp);
-        double wmax = m_wmax(mp);
-        double we = m_we(mp);
-        double Ymin = m_Ymin(mp);
-        double Ymax = m_Ymax(mp);
-        double bias = m_bias(mp);
-        wmax = 1 - we;
-        if (wmax < wmin) {
-            if (m_n ==1)
-                feLogError("w0 + we = 1 must be satisfied");
-            else
-                feLogError("w0 + we < 1 must be satisfied");
-            return false;
-        }
-        
-        fp.m_Ky.assign(m_n,0);
-        fp.m_w.assign(m_n+1,0);
-        vector<double> Kp(m_n,0);
-        
-        if (m_n == 1) {
-            fp.m_Ky[0] = Ymin;
+	FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+	double wmin = m_wmin(mp);
+	double wmax = m_wmax(mp);
+	double we = m_we(mp);
+	double Ymin = m_Ymin(mp);
+	double Ymax = m_Ymax(mp);
+	double bias = m_bias(mp);
+	wmax = 1 - we;
+	if (wmax < wmin) {
+		if (m_n ==1)
+			feLogError("w0 + we = 1 must be satisfied");
+		else
+			feLogError("w0 + we < 1 must be satisfied");
+		return false;
+	}
+
+	fp.m_Ky.assign(m_n,0);
+	fp.m_w.assign(m_n+1,0);
+	vector<double> Kp(m_n,0);
+
+	if (m_n == 1) {
+		fp.m_Ky[0] = Ymin;
+		fp.m_w[0] = wmin;
+	}
+    else {
+        // use bias r to reduce intervals in Ky and w as they increase proportionally
+        double r = bias;
+        // r= 1 uses uniform intervals
+        if (r == 1) {
             fp.m_w[0] = wmin;
+            Kp[0] = Ymin;
+            fp.m_Ky[0] = Kp[0];
+            double sw = fp.m_w[0];
+            for (int i=1; i<m_n; ++i) {
+                fp.m_w[i] = (wmax - wmin)/(m_n-1);
+                Kp[i] = Ymin + (Ymax - Ymin)*i/(m_n-1);
+                fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
+                sw += fp.m_w[i];
+            }
         }
         else {
-            // use bias r to reduce intervals in Ky and w as they increase proportionally
-            double r = bias;
-            // r= 1 uses uniform intervals
-            if (r == 1) {
-                fp.m_w[0] = wmin;
-                Kp[0] = Ymin;
-                fp.m_Ky[0] = Kp[0];
-                double sw = fp.m_w[0];
-                for (int i=1; i<m_n; ++i) {
-                    fp.m_w[i] = (wmax - wmin)/(m_n-1);
-                    Kp[i] = Ymin + (Ymax - Ymin)*i/(m_n-1);
-                    fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
-                    sw += fp.m_w[i];
-                }
-            }
-            else {
-                double c = (1-r)/(1-pow(r, m_n-1));
-                fp.m_w[0] = wmin;
-                fp.m_w[1] = c*(wmax-wmin);
-                Kp[0] = Ymin;
-                Kp[1] = Kp[0] + c*(Ymax - Ymin);
-                double sw = fp.m_w[0];
-                fp.m_Ky[0] = Kp[0];
-                fp.m_Ky[1] = NextThreshold(fp.m_Ky[0], Kp[1]-Kp[0], sw);
-                sw += fp.m_w[1];
-                for (int i=2; i<m_n; ++i) {
-                    fp.m_w[i] = fp.m_w[i-1]*r;
-                    Kp[i] = Kp[i-1] + (Kp[i-1]-Kp[i-2])*r;
-                    fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
-                    sw += fp.m_w[i];
-                }
+            double c = (1-r)/(1-pow(r, m_n-1));
+            fp.m_w[0] = wmin;
+            fp.m_w[1] = c*(wmax-wmin);
+            Kp[0] = Ymin;
+            Kp[1] = Kp[0] + c*(Ymax - Ymin);
+            double sw = fp.m_w[0];
+            fp.m_Ky[0] = Kp[0];
+            fp.m_Ky[1] = NextThreshold(fp.m_Ky[0], Kp[1]-Kp[0], sw);
+            sw += fp.m_w[1];
+            for (int i=2; i<m_n; ++i) {
+                fp.m_w[i] = fp.m_w[i-1]*r;
+                Kp[i] = Kp[i-1] + (Kp[i-1]-Kp[i-2])*r;
+                fp.m_Ky[i] = NextThreshold(fp.m_Ky[i-1], Kp[i]-Kp[i-1], sw);
+                sw += fp.m_w[i];
             }
         }
-        fp.m_w[m_n] = we;
-        
-        fp.m_binit = true;
-        
-        return true;
     }
+	fp.m_w[m_n] = we;
 
-    return false;
+	return true;
 }
 
 //-----------------------------------------------------------------------------
@@ -305,48 +255,44 @@ FEPlasticFlowCurveUser::FEPlasticFlowCurveUser(FEModel* pfem) : FEPlasticFlowCur
 bool FEPlasticFlowCurveUser::InitFlowCurve(FEMaterialPoint& mp)
 {
     FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
-    
-    if (fp.m_binit == false) {
-        m_Y->Init();
-        
-        // get number of points on flow curve
-        int m_n = m_Y->Points();
-        
-        fp.m_Ky.assign(m_n,0);
-        fp.m_w.assign(m_n+1,0);
-        vector<double> Kp(m_n,0);
-        // get first point on assumption that it represents the yield point
-        // and extract Young's modulus
-        LOADPOINT p = m_Y->LoadPoint(0);
-        if ((p.time <= 0) || (p.value <= 0)) {
-            feLogError("the first point of the plastic flow curve (the yield point) must have positive strain and stress");
-            return false;
-        }
-        double Ey = p.value/p.time;
-        for (int i=0; i<m_n; ++i) {
-            LOADPOINT p = m_Y->LoadPoint(i);
-            Kp[i] = p.value;
-            fp.m_Ky[i] = Ey*p.time;
-        }
-        
-        double sw = 0;
-        if (m_n == 1) {
-            fp.m_w[0] = 1;
-            fp.m_w[m_n] = 0;
-        }
-        else {
-            for (int i=0; i<m_n-1; ++i) {
-                fp.m_w[i] = 1 - (Kp[i+1]-Kp[i])/(fp.m_Ky[i+1]-fp.m_Ky[i]) - sw;
-                sw += fp.m_w[i];
-            }
-            fp.m_w[m_n-1] = 1 - sw;
-            fp.m_w[m_n] = 0;
-        }
-        fp.m_binit = true;
-        return true;
-    }
 
-    return false;
+    // get number of points on flow curve
+    int n = m_Y->Points();
+
+    fp.m_Ky.assign(n,0);
+    fp.m_w.assign(n+1,0);
+	if (n == 0) return false;
+
+    vector<double> Kp(n,0);
+
+	// get first point on assumption that it represents the yield point
+	// and extract Young's modulus
+	LOADPOINT p = m_Y->LoadPoint(0);
+	if ((p.time <= 0) || (p.value <= 0)) {
+		feLogError("the first point of the plastic flow curve (the yield point) must have positive strain and stress");
+		return false;
+	}
+	double Ey = p.value / p.time;
+	for (int i = 0; i < n; ++i) {
+		LOADPOINT p = m_Y->LoadPoint(i);
+		Kp[i] = p.value;
+		fp.m_Ky[i] = Ey * p.time;
+	}
+        
+    double sw = 0;
+    if (n == 1) {
+        fp.m_w[0] = 1;
+        fp.m_w[n] = 0;
+    }
+    else {
+        for (int i=0; i<n-1; ++i) {
+            fp.m_w[i] = 1 - (Kp[i+1]-Kp[i])/(fp.m_Ky[i+1]-fp.m_Ky[i]) - sw;
+            sw += fp.m_w[i];
+        }
+        fp.m_w[n-1] = 1 - sw;
+        fp.m_w[n] = 0;
+    }
+    return true;
 }
 
 //-----------------------------------------------------------------------------
@@ -355,8 +301,8 @@ bool FEPlasticFlowCurveUser::InitFlowCurve(FEMaterialPoint& mp)
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPlasticFlowCurveMath, FEPlasticFlowCurve)
     ADD_PARAMETER(m_n      , FE_RANGE_GREATER(0)           , "nf"  );
-    ADD_PARAMETER(m_emin   , FE_RANGE_GREATER(0)           , "e0"  );
-    ADD_PARAMETER(m_emax   , FE_RANGE_GREATER(0)           , "emax");
+    ADD_PARAMETER(m_emin   , FE_RANGE_GREATER(0)           , "e0"  )->MakeVolatile(false);
+    ADD_PARAMETER(m_emax   , FE_RANGE_GREATER(0)           , "emax")->MakeVolatile(false);
     ADD_PARAMETER(m_Ymath, "plastic_response")->setLongName("plastic flow curve")->setUnits(UNIT_PRESSURE);
 END_FECORE_CLASS();
 
@@ -375,51 +321,45 @@ bool FEPlasticFlowCurveMath::InitFlowCurve(FEMaterialPoint& mp)
 {
     FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
     
-    if (fp.m_binit == false) {
-
-        FEMathFunction Y(GetFEModel());
-        Y.SetMathString(m_Ymath);
-        if (Y.Init() == false) return false;
+    FEMathFunction Y(GetFEModel());
+    Y.SetMathString(m_Ymath);
+    if (Y.Init() == false) return false;
         
-        fp.m_Ky.assign(m_n,0);
-        fp.m_w.assign(m_n+1,0);
-        vector<double> Kp(m_n,0);
-        if (m_n == 1) {
-            fp.m_w[0] = 1;
-            fp.m_w[m_n] = 0;
-            Kp[0] = fp.m_Ky[0] = Y.value(m_emin);
-        }
-        else {
-            // set uniform increments in Kp and find corresponding strains
-            // then evaluate Ky at those strains
-            Kp[0] = fp.m_Ky[0] = Y.value(m_emin);
-            Kp[m_n-1] = Y.value(m_emax);
-            // Extract Young's modulus
-            double Ey = Kp[0]/m_emin;
-            double dKp = (Kp[m_n-1] - Kp[0])/(m_n-1);
-            double e = m_emin;
-            vector<double> enat(m_n,0);
-            enat[0] = m_emin;
-            for (int i=1; i<m_n; ++i) {
-                Kp[i] = Kp[0] + i*dKp;
-                if (Y.invert(Kp[i], e) == false) return false;
-                fp.m_Ky[i] = Ey*e;
-                enat[i] = e;
-            }
-            // evaluate bond mass fractions
-            fp.m_w[0] = (fp.m_Ky[1] - Kp[1])/(fp.m_Ky[1] - Kp[0]);
-            double sw = fp.m_w[0];
-            for (int i=2; i<m_n; ++i) {
-                fp.m_w[i-1] = 1 - sw - (Kp[i] - Kp[i-1])/(fp.m_Ky[i] - fp.m_Ky[i-1]);
-                sw += fp.m_w[i-1];
-            }
-            fp.m_w[m_n-1] = 1 - sw;
-            fp.m_w[m_n] = 0;
-        }
-        
-        fp.m_binit = true;
-        return true;
+    fp.m_Ky.assign(m_n,0);
+    fp.m_w.assign(m_n+1,0);
+    vector<double> Kp(m_n,0);
+    if (m_n == 1) {
+        fp.m_w[0] = 1;
+        fp.m_w[m_n] = 0;
+        Kp[0] = fp.m_Ky[0] = Y.value(m_emin);
     }
-    return false;
-}
+    else {
+        // set uniform increments in Kp and find corresponding strains
+        // then evaluate Ky at those strains
+        Kp[0] = fp.m_Ky[0] = Y.value(m_emin);
+        Kp[m_n-1] = Y.value(m_emax);
+        // Extract Young's modulus
+        double Ey = Kp[0]/m_emin;
+        double dKp = (Kp[m_n-1] - Kp[0])/(m_n-1);
+        double e = m_emin;
+        vector<double> enat(m_n,0);
+        enat[0] = m_emin;
+        for (int i=1; i<m_n; ++i) {
+            Kp[i] = Kp[0] + i*dKp;
+            if (Y.invert(Kp[i], e) == false) return false;
+            fp.m_Ky[i] = Ey*e;
+            enat[i] = e;
+        }
+        // evaluate bond mass fractions
+        fp.m_w[0] = (fp.m_Ky[1] - Kp[1])/(fp.m_Ky[1] - Kp[0]);
+        double sw = fp.m_w[0];
+        for (int i=2; i<m_n; ++i) {
+            fp.m_w[i-1] = 1 - sw - (Kp[i] - Kp[i-1])/(fp.m_Ky[i] - fp.m_Ky[i-1]);
+            sw += fp.m_w[i-1];
+        }
+        fp.m_w[m_n-1] = 1 - sw;
+        fp.m_w[m_n] = 0;
+    }
 
+    return true;
+}

@@ -39,6 +39,12 @@ FEMaterialBase::FEMaterialBase(FEModel* fem) : FEModelComponent(fem)
 //! returns a pointer to a new material point object
 FEMaterialPointData* FEMaterialBase::CreateMaterialPointData() { return nullptr; };
 
+//! initialize material point data
+void FEMaterialBase::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	// do nothing by default
+}
+
 //-----------------------------------------------------------------------------
 //! Update specialized material points at each iteration
 void FEMaterialBase::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)

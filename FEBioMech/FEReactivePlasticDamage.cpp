@@ -23,8 +23,6 @@
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.*/
-
-
 #include "stdafx.h"
 #include "FEReactivePlasticDamage.h"
 #include "FEReactivePlasticReturnMap.h"
@@ -114,6 +112,27 @@ bool FEReactivePlasticDamage::Init()
     return FEElasticMaterial::Init();
 }
 
+void FEReactivePlasticDamage::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	// initialize the base class material point data
+	FEElasticMaterial::InitMaterialPointData(mp);
+
+	// initialize the flow curve at this material point
+	FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+	std::string err = "the flow curve could not be initialized";
+	bool ok = m_pFlow->InitFlowCurve(mp);
+	if (ok) ok = m_pFlow->ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
+	if (!ok) {
+		fp.m_Ky.clear();
+		fp.m_w.clear();
+		throw std::runtime_error(err);
+	}
+
+	// now initialize the plasticity material point data
+	auto& pp = *mp.ExtractData<FEReactivePlasticDamageMaterialPoint>();
+	pp.InitBondFamilies();
+}
+
 //-----------------------------------------------------------------------------
 bool FEReactivePlasticDamage::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd)
 {
@@ -128,9 +147,6 @@ bool FEReactivePlasticDamage::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen
 //! step is rejected, so that the auto time stepper can retry it with a smaller increment.
 bool FEReactivePlasticDamage::CheckReturnMaps()
 {
-    // an invalid flow curve found at a material point aborts the analysis
-    if (m_pFlow->Failed()) throw std::runtime_error(m_pFlow->FailureMessage());
-
     int count = 0, ncap = 0; double phimax = 0, ovsmax = 0;
     ReturnMapFailures<FEReactivePlasticDamageMaterialPoint>(GetFEModel(), this, m_rtol, count, phimax, ncap, ovsmax);
     // the accuracy of the converged solution may depend on the time step size when the
@@ -170,11 +186,6 @@ FEMaterialPointData* FEReactivePlasticDamage::CreateMaterialPointData()
 //! evaluate elastic deformation gradient
 void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 {
-    // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurveChecked(pt)) {
-        FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-        pp.InitBondFamilies();
-    }
     int n = (int)m_pFlow->BondFamilies(pt);
     
     // extract total deformation gradient
@@ -264,12 +275,6 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 // update plastic damage material point at each iteration
 void FEReactivePlasticDamage::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
 {
-    // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurveChecked(pt)) {
-        FEReactivePlasticDamageMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-        pp.InitBondFamilies();
-    }
-    
     // extract total deformation gradient
     FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
     // extract plastic damage material point
@@ -476,7 +481,6 @@ double FEReactivePlasticDamage::StrainEnergyDensity(FEMaterialPoint& pt)
     // of the point, which is that of the stress evaluation. Initialize the flow curve
     // (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
     const RPDTrialState trial(pt);
 
     ElasticDeformationGradient(pt);
@@ -517,7 +521,6 @@ tens4dmm FEReactivePlasticDamage::SecantTangent(FEMaterialPoint& pt, bool mat)
     // the return map; the trial plastic state of the current iterate is restored on exit.
     // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticDamageMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticDamageMaterialPoint>();
-    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
     const RPDTrialState trial(pt);
 
     // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);

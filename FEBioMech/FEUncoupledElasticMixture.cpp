@@ -55,6 +55,20 @@ FEMaterialPointData* FEUncoupledElasticMixture::CreateMaterialPointData()
 	return pt;
 }
 
+void FEUncoupledElasticMixture::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+	for (int i=0; i<Materials(); ++i)
+	{
+		FEMaterialPoint& mpi = *pt.GetPointData(i);
+		mpi.m_elem = mp.m_elem;
+		mpi.m_index = mp.m_index;
+		mpi.m_r0 = mp.m_r0;
+		mpi.m_rt = mp.m_rt;
+		m_pMat[i]->InitMaterialPointData(mpi);
+	}
+}
+
 //-----------------------------------------------------------------------------
 void FEUncoupledElasticMixture::AddMaterial(FEElasticMaterial* pm)
 { 

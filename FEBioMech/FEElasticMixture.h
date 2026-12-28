@@ -79,6 +79,8 @@ public:
 
     //! specialized material points
     void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
     
 public:
     //! data initialization

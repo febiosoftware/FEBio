@@ -47,6 +47,8 @@ public:
 	// returns a pointer to a new material point object
 	FEMaterialPointData* CreateMaterialPointData() override;
 
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
 	// return number of materials
 	int Materials() { return (int)m_pMat.size(); }
 

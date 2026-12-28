@@ -47,6 +47,9 @@ public:
 	//! returns a pointer to a new material point object
 	virtual FEMaterialPointData* CreateMaterialPointData();
 
+	//! initialize material point data
+	virtual void InitMaterialPointData(FEMaterialPoint& mp);
+
 	//! Update specialized material points at each iteration
 	virtual void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp);
 

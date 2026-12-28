@@ -44,6 +44,8 @@ public:
     //! data initialization and checking
     bool Init() override;
 
+	void InitMaterialPointData(FEMaterialPoint& mp);
+
     //! reject a converged solution at which a return map did not converge
     bool CheckReturnMaps();
     static bool CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd);

@@ -71,3 +71,7 @@ FEMaterialPointData* FEScaledElasticMaterial::CreateMaterialPointData()
     return m_pBase->CreateMaterialPointData();
 }
 
+void FEScaledElasticMaterial::InitMaterialPointData(FEMaterialPoint& mp)
+{
+    m_pBase->InitMaterialPointData(mp);
+}

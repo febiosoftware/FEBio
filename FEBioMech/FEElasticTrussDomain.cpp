@@ -122,9 +122,7 @@ bool FEElasticTrussDomain::Init()
 //-----------------------------------------------------------------------------
 void FEElasticTrussDomain::Reset()
 {
-	ForEachMaterialPoint([](FEMaterialPoint& mp) {
-		mp.Init();
-	});
+	InitMaterialPointData();
 }
 
 //-----------------------------------------------------------------------------

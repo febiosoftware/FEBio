@@ -65,27 +65,22 @@ void FEReactivePlasticityMaterialPoint::Init()
 void FEReactivePlasticityMaterialPoint::InitBondFamilies()
 {
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
-
-    // no bond families until the flow curve is initialized
-    {
-        size_t n = (fp.m_binit ? fp.m_Ky.size() : 0);
-        // intialize data
-        m_Fusi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fvsi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fp = mat3dd(1);
-        m_Ku.assign(n, 0);
-        m_Kv.assign(n, 0);
-        m_w.assign(n,0);
-        m_gp.assign(n, 0);
-        m_gpp.assign(n, 0);
-        m_gc.assign(n, 0);
-        m_byld.assign(n,false);
-        m_Rhat = 0;
-    }
+    size_t n = fp.m_Ky.size();
+    m_Fusi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fvsi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fp = mat3dd(1);
+    m_Ku.assign(n, 0);
+    m_Kv.assign(n, 0);
+    m_w.assign(n,0);
+    m_gp.assign(n, 0);
+    m_gpp.assign(n, 0);
+    m_gc.assign(n, 0);
+    m_byld.assign(n,false);
+    m_Rhat = 0;
 }
 
 //-----------------------------------------------------------------------------

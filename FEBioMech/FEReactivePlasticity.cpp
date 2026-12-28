@@ -101,6 +101,26 @@ bool FEReactivePlasticity::Init()
     return FEElasticMaterial::Init();
 }
 
+void FEReactivePlasticity::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	m_pBase->InitMaterialPointData(mp);
+
+	// initialize the flow curve at this material point
+	FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+	std::string err = "the flow curve could not be initialized";
+	bool ok = m_pFlow->InitFlowCurve(mp);
+	if (ok) ok = m_pFlow->ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
+	if (!ok) {
+		fp.m_Ky.clear();
+		fp.m_w.clear();
+		throw std::runtime_error(err);
+	}
+
+	// now initialize the plasticity material point data
+	auto& pp = *mp.ExtractData<FEReactivePlasticityMaterialPoint>();
+	pp.InitBondFamilies();
+}
+
 //-----------------------------------------------------------------------------
 bool FEReactivePlasticity::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd)
 {
@@ -115,9 +135,6 @@ bool FEReactivePlasticity::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, v
 //! step is rejected, so that the auto time stepper can retry it with a smaller increment.
 bool FEReactivePlasticity::CheckReturnMaps()
 {
-    // an invalid flow curve found at a material point aborts the analysis
-    if (m_pFlow->Failed()) throw std::runtime_error(m_pFlow->FailureMessage());
-
     int count = 0, ncap = 0; double phimax = 0, ovsmax = 0;
     ReturnMapFailures<FEReactivePlasticityMaterialPoint>(GetFEModel(), static_cast<const FEElasticMaterial*>(this), m_rtol, count, phimax, ncap, ovsmax);
     // the accuracy of the converged solution may depend on the time step size when the
@@ -158,11 +175,6 @@ FEMaterialPointData* FEReactivePlasticity::CreateMaterialPointData()
 //! evaluate elastic deformation gradient
 void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
 {
-    // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurveChecked(pt)) {
-        FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.InitBondFamilies();
-    }
     int n = (int)m_pFlow->BondFamilies(pt);
     
     // extract total deformation gradient
@@ -371,7 +383,6 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
     // of the point, which is that of the stress evaluation. Initialize the flow curve
     // (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
     const RPTrialState trial(pt);
 
     ElasticDeformationGradient(pt);
@@ -414,7 +425,6 @@ tens4dmm FEReactivePlasticity::SecantTangent(FEMaterialPoint& pt, bool mat)
     // the return map; the trial plastic state of the current iterate is restored on exit.
     // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
     FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-    if (m_pFlow->InitFlowCurveChecked(pt)) ps.InitBondFamilies();
     const RPTrialState trial(pt);
 
     // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);
@@ -548,15 +558,4 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
     
     // return the reactive heat supply
     pp.m_Rhat = Rhat;
-}
-
-//-----------------------------------------------------------------------------
-// update plasticity material point at each iteration
-void FEReactivePlasticity::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
-{
-    // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurveChecked(pt)) {
-        FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.InitBondFamilies();
-    }
 }

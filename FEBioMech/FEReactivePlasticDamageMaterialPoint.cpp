@@ -76,33 +76,30 @@ void FEReactivePlasticDamageMaterialPoint::InitBondFamilies()
 {
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
 
-    // no bond families until the flow curve is initialized
-    {
-        size_t n = (fp.m_binit ? fp.m_Ky.size() : 0);
-        // intialize data
-        m_Fusi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fvsi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fp = mat3dd(1);
-        m_Ku.assign(n, 0);
-        m_Kv.assign(n, 0);
-        m_gp.assign(n, 0);
-        m_gpp.assign(n, 0);
-        m_gc.assign(n, 0);
-        m_Rhat = 0;
-        m_wy.assign(n,0);
-        m_gp.assign(n, 0);
-        m_Eyt.assign(n, 0);
-        m_Eym.assign(n, 0);
-        m_di.assign(n+1, 0);
-        m_dy.assign(n, 0);
-        m_d.assign(n+1, 0);
-        m_byld.assign(n, false);
-        m_byldt.assign(n, false);
-    }
+    size_t n = fp.m_Ky.size();
+    // intialize data
+    m_Fusi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fvsi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fp = mat3dd(1);
+    m_Ku.assign(n, 0);
+    m_Kv.assign(n, 0);
+    m_gp.assign(n, 0);
+    m_gpp.assign(n, 0);
+    m_gc.assign(n, 0);
+    m_Rhat = 0;
+    m_wy.assign(n,0);
+    m_gp.assign(n, 0);
+    m_Eyt.assign(n, 0);
+    m_Eym.assign(n, 0);
+    m_di.assign(n+1, 0);
+    m_dy.assign(n, 0);
+    m_d.assign(n+1, 0);
+    m_byld.assign(n, false);
+    m_byldt.assign(n, false);
 }
 
 //-----------------------------------------------------------------------------

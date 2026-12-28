@@ -48,6 +48,8 @@ public:
     bool CheckReturnMaps();
     static bool CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd);
 
+	void InitMaterialPointData(FEMaterialPoint& mp);
+
     //! serialiation
     void Serialize(DumpStream& ar) override;
     
@@ -89,8 +91,6 @@ public:
 
     // secant tangent, evaluated without changing the trial plastic state of the point
     tens4dmm SecantTangent(FEMaterialPoint& pt, bool mat = false) override;
-    
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp) override;
     
 public:
     FEElasticMaterial*  m_pBase;    // base elastic material

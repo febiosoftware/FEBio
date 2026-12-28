@@ -125,6 +125,14 @@ bool FEReactiveViscoelasticMaterial::Init()
     return FEElasticMaterial::Init();
 }
 
+void FEReactiveViscoelasticMaterial::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEElasticMaterial::InitMaterialPointData(mp);
+
+	FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
+	m_pBase->InitMaterialPointData(sb);
+}
+
 //-----------------------------------------------------------------------------
 //! Create material point data  arrayfor this material
 FEMaterialPointData* FEReactiveViscoelasticMaterial::CreateMaterialPointData()

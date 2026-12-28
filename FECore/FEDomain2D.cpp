@@ -59,9 +59,7 @@ void FEDomain2D::PreSolveUpdate(const FETimeInfo& timeInfo)
 //-----------------------------------------------------------------------------
 void FEDomain2D::Reset()
 {
-	ForEachMaterialPoint([](FEMaterialPoint& mp) {
-		mp.Init();
-	});
+	InitMaterialPointData();
 }
 
 //-----------------------------------------------------------------------------
