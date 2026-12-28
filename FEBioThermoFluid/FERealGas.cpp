@@ -39,6 +39,7 @@ ADD_PARAMETER(m_nva  , FE_RANGE_GREATER_OR_EQUAL(0), "nva")->setLongName("no. of
 ADD_PARAMETER(m_nvc  , FE_RANGE_GREATER_OR_EQUAL(0), "nvc")->setLongName("no. of cv virial coeffs");
 
 ADD_PROPERTY(m_a0  , "a0")->SetLongName("normalized specific free energy 0");
+ADD_PROPERTY(m_Ap0 , "A0", FEProperty::Optional)->SetLongName("0th p virial coeff");
 ADD_PROPERTY(m_A[0], "A1", FEProperty::Optional)->SetLongName("1st p virial coeff");
 ADD_PROPERTY(m_A[1], "A2", FEProperty::Optional)->SetLongName("2nd p virial coeff");
 ADD_PROPERTY(m_A[2], "A3", FEProperty::Optional)->SetLongName("3rd p virial coeff");
@@ -65,7 +66,8 @@ FERealGas::FERealGas(FEModel* pfem) : FEThermoElasticFluid(pfem)
     m_nvc = 1;
     m_R = m_Pr = m_Tr = 0;
     m_a0 = nullptr;
-    m_A[0] = m_A[1] = m_A[2] = m_A[3] = m_A[4] = m_A[5] = m_A[6] = nullptr;
+    m_Ap0 = nullptr;
+    for (int k=0; k<MAX_NVA; ++k) m_A[k] = nullptr;
     m_C[0] = m_C[1] = m_C[2] = m_C[3] = m_C[4] = nullptr;
 }
 
@@ -90,7 +92,18 @@ bool FERealGas::Init()
 		m_A[0]->SetParameter("value", 1.0);
         m_nva = 1;
     }
+    if (m_nva > MAX_NVA) { feLogError("nva cannot exceed %d", MAX_NVA); return false; }
+    if ((m_nvc < 1) || (m_nvc > MAX_NVC)) { feLogError("nvc must be between 1 and %d", MAX_NVC); return false; }
+    for (int k=0; k<m_nvc; ++k)
+        if (m_C[k] == nullptr) { feLogError("cv virial coefficient C%d is missing (nvc = %d)", k, m_nvc); return false; }
+    for (int k=0; k<m_nva; ++k)
+        if (m_A[k] == nullptr) { feLogError("pressure virial coefficient A%d is missing (nva = %d)", k+1, m_nva); return false; }
     m_a0->Init();
+    if (m_Ap0) {
+        m_Ap0->Init();
+        if (fabs(m_Ap0->value(1.0)) > 1e-10)
+            feLogWarning("A0(1) = %lg: the gauge pressure in the referential state is not zero", m_Ap0->value(1.0));
+    }
     for (int k=0; k<m_nva; ++k)
         if (m_A[k]) m_A[k]->Init();
     for (int k=0; k<m_nvc; ++k)
@@ -110,20 +123,49 @@ void FERealGas::Serialize(DumpStream& ar)
 }
 
 //-----------------------------------------------------------------------------
-//! gauge pressure
+// pressure coefficients A_k(That), k = 0..nva (A_0 is the optional property A0)
+double FERealGas::Ak(int k, double That) const
+{
+    if (k == 0) return (m_Ap0 ? m_Ap0->value(That) : 0.0);
+    return m_A[k-1]->value(That);
+}
+double FERealGas::dAk(int k, double That) const
+{
+    if (k == 0) return (m_Ap0 ? m_Ap0->derive(That) : 0.0);
+    return m_A[k-1]->derive(That);
+}
+double FERealGas::d2Ak(int k, double That) const
+{
+    if (k == 0) return (m_Ap0 ? m_Ap0->deriv2(That) : 0.0);
+    return m_A[k-1]->deriv2(That);
+}
+
+//-----------------------------------------------------------------------------
+//! phi_n(x) = int_1^x (u-1)^n/u^2 du, from the binomial expansion of (u-1)^n
+double FERealGas::Phi(int n, double x)
+{
+    double phi = 0, c = 1;  // c = binomial(n,i)
+    for (int i=0; i<=n; ++i) {
+        double s = ((n - i) % 2 == 0) ? c : -c;
+        phi += (i == 1) ? s*log(x) : s*(pow(x, i-1) - 1)/(i-1);
+        c = c*(n - i)/(i + 1);
+    }
+    return phi;
+}
+
+//-----------------------------------------------------------------------------
+//! gauge pressure, p = Pr sum_{k=0}^{nva} A_k(That) y^k, y = That/J - 1
 double FERealGas::Pressure(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
-    double x = That/J;
-    double y = x - 1;
-    double p = 0;
-    for (int k=1; k<=m_nva; ++k)
-        p += m_A[k-1]->value(That)*pow(y,k);
+    double That = (tf.m_T + m_Tr)/m_Tr;
+    double y = That/J - 1;
+    double p = 0, yk = 1;
+    for (int k=0; k<=m_nva; ++k, yk *= y)
+        p += Ak(k, That)*yk;
     
     return p*m_Pr;
 }
@@ -136,15 +178,13 @@ double FERealGas::Tangent_Strain(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
-    double x = That/J;
-    double y = x - 1;
-    double dpJ = m_A[0]->value(That);
-    for (int k=2; k<=m_nva; ++k)
-        dpJ += k*m_A[k-1]->value(That)*pow(y,k-1);
+    double That = (tf.m_T + m_Tr)/m_Tr;
+    double y = That/J - 1;
+    double S1 = 0, yk = 1;      // S1 = sum k A_k y^(k-1)
+    for (int k=1; k<=m_nva; ++k, yk *= y)
+        S1 += k*Ak(k, That)*yk;
 
-    return -dpJ*m_Pr*That/pow(J,2);
+    return -S1*m_Pr*That/pow(J,2);
 }
 
 //-----------------------------------------------------------------------------
@@ -155,15 +195,16 @@ double FERealGas::Tangent_Strain_Strain(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
-    double x = That/J;
-    double y = x - 1;
-    double dpJ2 = 2*m_A[0]->value(That);
-    for (int k=2; k<=m_nva; ++k)
-        dpJ2 += k*m_A[k-1]->value(That)*(2*y+(k-1)*That/J)*pow(y,k-2);
+    double That = (tf.m_T + m_Tr)/m_Tr;
+    double y = That/J - 1;
+    double S1 = 0, S2 = 0, yk = 1;  // S2 = sum k(k-1) A_k y^(k-2)
+    for (int k=1; k<=m_nva; ++k, yk *= y)
+        S1 += k*Ak(k, That)*yk;
+    yk = 1;
+    for (int k=2; k<=m_nva; ++k, yk *= y)
+        S2 += k*(k-1)*Ak(k, That)*yk;
 
-    return dpJ2*m_Pr*That/pow(J,3);
+    return (2*S1 + That/J*S2)*m_Pr*That/pow(J,3);
 }
 
 //-----------------------------------------------------------------------------
@@ -174,12 +215,14 @@ double FERealGas::Tangent_Temperature(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
+    double That = (tf.m_T + m_Tr)/m_Tr;
     double y = That/J - 1;
-    double dpT = 0;
-    for (int k=1; k<=m_nva; ++k)
-        dpT += (m_A[k-1]->derive(That)*y + k/J*m_A[k-1]->value(That))*pow(y,k-1);
+    double dpT = 0, yk = 1;
+    for (int k=0; k<=m_nva; ++k, yk *= y)
+        dpT += dAk(k, That)*yk;
+    yk = 1;
+    for (int k=1; k<=m_nva; ++k, yk *= y)
+        dpT += k/J*Ak(k, That)*yk;
 
     return dpT*m_Pr/m_Tr;
 }
@@ -192,13 +235,17 @@ double FERealGas::Tangent_Temperature_Temperature(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
+    double That = (tf.m_T + m_Tr)/m_Tr;
     double y = That/J - 1;
-    double dpT2 = m_A[0]->deriv2(That)*y + 2/J*m_A[0]->derive(That);
-    for (int k=2; k<=m_nva; ++k)
-        dpT2 += (m_A[k-1]->deriv2(That)*pow(y,2) + 2*k/J*m_A[k-1]->derive(That)*y
-                 + k*(k-1)/pow(J,2)*m_A[k-1]->value(That))*pow(y,k-2);
+    double dpT2 = 0, yk = 1;
+    for (int k=0; k<=m_nva; ++k, yk *= y)
+        dpT2 += d2Ak(k, That)*yk;
+    yk = 1;
+    for (int k=1; k<=m_nva; ++k, yk *= y)
+        dpT2 += 2*k/J*dAk(k, That)*yk;
+    yk = 1;
+    for (int k=2; k<=m_nva; ++k, yk *= y)
+        dpT2 += k*(k-1)/pow(J,2)*Ak(k, That)*yk;
 
     return dpT2*m_Pr/pow(m_Tr,2);
 }
@@ -211,44 +258,35 @@ double FERealGas::Tangent_Strain_Temperature(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
-    double x = That/J;
-    double y = x - 1;
-    double dpJT = m_A[0]->value(That) + That*m_A[0]->derive(That);
-    for (int k=2; k<=m_nva; ++k)
-        dpJT += k*(That*m_A[k-1]->derive(That)*y + m_A[k-1]->value(That)*(k*x-1))*pow(y,k-2);
+    double That = (tf.m_T + m_Tr)/m_Tr;
+    double y = That/J - 1;
+    // dp/dJ = -Pr (That/J^2) S1, S1 = sum k A_k y^(k-1)
+    double S1 = 0, dS1 = 0, yk = 1;
+    for (int k=1; k<=m_nva; ++k, yk *= y) {
+        S1 += k*Ak(k, That)*yk;
+        dS1 += k*dAk(k, That)*yk;
+    }
+    yk = 1;
+    for (int k=2; k<=m_nva; ++k, yk *= y)
+        dS1 += k*(k-1)/J*Ak(k, That)*yk;
 
-    return -dpJT*m_Pr/(m_Tr*pow(J, 2));
+    return -(S1 + That*dS1)*m_Pr/(m_Tr*pow(J, 2));
 }
 
 //-----------------------------------------------------------------------------
 //! specific free energy
+//! a = (Pr/rhor)[a0(That) + A0(That)(That - J) + That sum_{k>=1} A_k(That) phi_k(x)], x = That/J
 double FERealGas::SpecificFreeEnergy(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
+    double That = (tf.m_T + m_Tr)/m_Tr;
     double x = That/J;
-    double y = x - 1;
-    double x2 = x*x, x3 = x2*x, x4 = x3*x, x5 = x4*x, x6 = x5*x;
-    double lnx = log(x);
-    double A[MAX_NVA], f[MAX_NVA];
-    f[0] =  1 + x*(lnx-1);
-    f[1] = -1 + x*(x-2*lnx);
-    f[2] =  1 + x*(1.5+3*lnx) - 3*x2 + x3/2;
-    f[3] = -1 - x*(10./3.+4*lnx) + 6*x2 - 2*x3 + x4/3;
-    f[4] =  1 + x*(65./12.+5*lnx) - 10*x2 + 5*x3 - 5*x4/3 + x5/4;
-    f[5] = -1 - x*(77./10.+6*lnx) + 15*x2 - 10*x3 + 5*x4 - 1.5*x5 + x6/5;
-    f[6] =  1 + x*(203./20.+7*lnx) - 21*x2 + 35*x3/2 - 35*x4/3 + 21*x5/4 - 7*x6/5;
-    for (int k=0; k<m_nva; ++k)
-        A[k] = m_A[k]->value(That);
-    double a = m_a0->value(That);
-    for (int k=0; k<m_nva; ++k)
-        a += A[k]*J*f[k];
+    double a = m_a0->value(That) + Ak(0, That)*(That - J);
+    for (int k=1; k<=m_nva; ++k)
+        a += That*Ak(k, That)*Phi(k, x);
 
     return a*m_Pr/m_rhor;
 }
@@ -261,36 +299,16 @@ double FERealGas::SpecificEntropy(FEMaterialPoint& mp)
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double J = 1 + fp.m_ef;
-    double T = tf.m_T + m_Tr;
-    double That = T/m_Tr;
+    double That = (tf.m_T + m_Tr)/m_Tr;
     double x = That/J;
     double y = x - 1;
-    double x2 = x*x, x3 = x2*x, x4 = x3*x, x5 = x4*x, x6 = x5*x;
-    double lnx = log(x);
-    double A[MAX_NVA], dA[MAX_NVA], f[MAX_NVA], df[MAX_NVA];
-    f[0] =  1 + x*(lnx-1);
-    f[1] = -1 + x*(x-2*lnx);
-    f[2] =  1 + x*(1.5+3*lnx) - 3*x2 + x3/2;
-    f[3] = -1 - x*(10./3.+4*lnx) + 6*x2 - 2*x3 + x4/3;
-    f[4] =  1 + x*(65./12.+5*lnx) - 10*x2 + 5*x3 - 5*x4/3 + x5/4;
-    f[5] = -1 - x*(77./10.+6*lnx) + 15*x2 - 10*x3 + 5*x4 - 1.5*x5 + x6/5;
-    f[6] =  1 + x*(203./20.+7*lnx) - 21*x2 + 35*x3/2 - 35*x4/3 + 21*x5/4 - 7*x6/5;
-    df[0] = lnx;
-    df[1] = 2*(-1 + x - lnx);
-    df[2] = 1.5*(3 - 4*x + x2 + 2*lnx);
-    df[3] = 2./3.*(-11 + 18*x - 9*x2 + 2*x3 - 6*lnx);
-    df[4] = 5./12.*(25 - 48*x + 36*x2 - 16*x3 + 3*x4 + 12*lnx);
-    df[5] = -13.7 + 30*x - 30*x2 + 20*x3 - 7.5*x4 + 1.2*x5 - 6*lnx;
-    df[6] = 7./60.*(147 - 360*x + 450*x2 - 400*x3 + 225*x4 - 72*x5 + 10*x6 + 60*lnx);
-    for (int k=0; k<m_nva; ++k) {
-        A[k] = m_A[k]->value(That);
-        dA[k] = m_A[k]->derive(That);
-    }
-    double s = -m_a0->derive(That);
-    for (int k=0; k<m_nva; ++k)
-        s -= A[k]*df[k] + J*dA[k]*f[k];
+    // da/dThat at constant J, using dphi_k/dx = (x-1)^k/x^2 and dx/dThat = 1/J
+    double dadT = m_a0->derive(That) + dAk(0, That)*(That - J) + Ak(0, That);
+    double yk = y;
+    for (int k=1; k<=m_nva; ++k, yk *= y)
+        dadT += (Ak(k, That) + That*dAk(k, That))*Phi(k, x) + Ak(k, That)*yk/x;
 
-    return s*m_Pr/(m_Tr*m_rhor);
+    return -dadT*m_Pr/(m_Tr*m_rhor);
 }
 
 //-----------------------------------------------------------------------------
@@ -341,7 +359,7 @@ double FERealGas::Tangent_cv_Strain(FEMaterialPoint& mp)
     double y = x - 1;
     double dcvJ = 0;
     for (int k=1; k<m_nvc; ++k)
-        dcvJ -= m_C[k]->value(That)*pow(y,k-1);
+        dcvJ -= k*m_C[k]->value(That)*pow(y,k-1);
     return dcvJ*m_Pr/(m_Tr*m_rhor)*x/J;
 }
 
@@ -367,22 +385,12 @@ double FERealGas::Tangent_cv_Temperature(FEMaterialPoint& mp)
 //! isobaric specific heat capacity
 double FERealGas::IsobaricSpecificHeatCapacity(FEMaterialPoint& mp)
 {
-    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     double cv = IsochoricSpecificHeatCapacity(mp);
-    double p = Pressure(mp);    // current gauge pressure
     double dpT = Tangent_Temperature(mp);
-    // evaluate dpT/dpJ in the reference configuration
-    double efsafe = fp.m_ef;
-    double Tsafe = tf.m_T;
-    fp.m_ef = 0;
-    tf.m_T = 0;
-    double r = Tangent_Temperature(mp)/Tangent_Strain(mp);
-    // restore values before continuing
-    fp.m_ef = efsafe;
-    tf.m_T = Tsafe;
-    // evaluate isobaric specific heat capacity
-    double cp = cv + r/m_rhor*(p - (m_Tr + tf.m_T)*dpT);
+    double dpJ = Tangent_Strain(mp);
+    // exact thermodynamic relation: cp = cv - T (dp/dT)^2/(rhor dp/dJ)
+    double cp = cv - (m_Tr + tf.m_T)*dpT*dpT/(m_rhor*dpJ);
     return cp;
 }
 
@@ -399,49 +407,57 @@ bool FERealGas::Dilatation(const double T, const double p, double& e)
             break;
         case 1:
         {
-            double q = T/m_Tr;
-            double x = p/m_Pr/m_A[0]->value(q);
-            e = (q+1)/(x+1) - 1;
+            double That = 1 + T/m_Tr;
+            double y = (p/m_Pr - Ak(0, That))/Ak(1, That);
+            e = That/(y+1) - 1;
             return true;
         }
             break;
         case 2:
         {
-            double q = T/m_Tr;
-            double A1 = m_A[0]->value(q);
-            double A2 = m_A[1]->value(q);
-            double det = A1*A1 + 4*A2*p/m_Pr;
+            double That = 1 + T/m_Tr;
+            double A1 = Ak(1, That);
+            double A2 = Ak(2, That);
+            double q = p/m_Pr - Ak(0, That);
+            if (A2 == 0) {
+                double y = q/A1;
+                e = That/(y+1) - 1;
+                return true;
+            }
+            double det = A1*A1 + 4*A2*q;
             if (det < 0) return false;
             det = sqrt(det);
             // only one root of this quadratic equation is valid.
-            double x = (-A1+det)/(2*A2);
-            e = (q+1)/(x+1) - 1;
+            double y = (-A1+det)/(2*A2);
+            e = That/(y+1) - 1;
             return true;
         }
             break;
             
         default:
         {
+            // Newton iterations on ln(J), starting from the ideal gas estimate J = That/(1 + p/Pr)
+            double That = 1 + T/m_Tr;
+            double Phat = 1 + p/m_Pr;
+            if ((That <= 0) || (Phat <= 0)) return false;
             FEFluidMaterialPoint* fp = new FEFluidMaterialPoint();
             FEThermoFluidMaterialPoint* ft = new FEThermoFluidMaterialPoint(fp);
             ft->m_T = T;
+            FEMaterialPoint mp(ft);     // takes ownership of ft
+            double lnJ = log(That/Phat);
             bool convgd = false;
-            bool done = false;
-            int iter = 0;
-			FEMaterialPoint mp(ft);
-            do {
-                ++iter;
-                fp->m_ef = e;
+            for (int iter=0; iter<maxiter; ++iter) {
+                double J = exp(lnJ);
+                fp->m_ef = J - 1;
                 double f = Pressure(mp) - p;
-                double df = Tangent_Strain(mp);
-                double de = (df != 0) ? -f/df : 0;
-                e += de;
-                if ((fabs(de) < errrel*fabs(e)) ||
-                    (fabs(f/m_Pr) < errabs)) { convgd = true; done = true; }
-                if (iter > maxiter) done = true;
-            } while (!done);
-            
-            delete ft;
+                double dpJ = Tangent_Strain(mp);
+                if (dpJ >= 0) break;    // mechanically unstable state: no valid solution
+                double dl = -f/(J*dpJ);
+                if (dl > 1) dl = 1; else if (dl < -1) dl = -1;
+                lnJ += dl;
+                if (fabs(dl) < 1e-10) { convgd = true; break; }
+            }
+            e = exp(lnJ) - 1;
             return convgd;
         }
         break;

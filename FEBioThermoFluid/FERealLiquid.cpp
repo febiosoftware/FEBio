@@ -395,7 +395,7 @@ bool FERealLiquid::Dilatation(const double T, const double p, double& e)
                 if (iter > maxiter) done = true;
             } while (!done);
             
-            delete ft;
+            // ft is owned (and deleted) by mp
             return convgd;
         }
             break;
@@ -412,8 +412,7 @@ double FERealLiquid::Pressure(const double ef, const double T)
     FEThermoFluidMaterialPoint* ft = new FEThermoFluidMaterialPoint(fp);
     fp->m_ef = ef;
     ft->m_T = T;
-    FEMaterialPoint tmp(ft);
+    FEMaterialPoint tmp(ft);   // takes ownership of ft
     double p = Pressure(tmp);
-    delete ft;
     return p;
 }

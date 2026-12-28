@@ -268,7 +268,7 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes true
+\tracking_changes false
 \output_changes false
 \change_bars false
 \postpone_fragile_content false
@@ -26726,6 +26726,7 @@ fluid pressure
 \begin_inset space ~
 \end_inset
 
+
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:Thermo-Fluid-Analyses"
@@ -26737,9 +26738,11 @@ nolink "false"
 \end_inset
 
 ).
- If the outlet temperature changes appreciably, use the coupled fluid pressure constraint instead (Section
+ If the outlet temperature changes appreciably,
+ use the coupled fluid pressure constraint instead (Section
 \begin_inset space ~
 \end_inset
+
 
 \begin_inset CommandInset ref
 LatexCommand ref
@@ -47960,20 +47963,29 @@ name "subsec:Thermo-Fluid-Pressure-Constraint"
 
 \end_inset
 
+
 \end_layout
 
 \begin_layout Standard
-In a thermo-fluid analysis, this surface constraint enforces a specified gauge pressure using the equation of state evaluated at the current dilatation and temperature. Both quantities enter the constraint tangent. This is useful at an open outlet where the temperature changes during the step, for example when a heated front reaches the outlet. Use the constraint in place of the
+In a thermo-fluid analysis,
+ this surface constraint enforces a specified gauge pressure using the equation of state evaluated at the current dilatation and temperature.
+ Both quantities enter the constraint tangent.
+ This is useful at an open outlet where the temperature changes during the step,
+ for example when a heated front reaches the outlet.
+ Use the constraint in place of the
 \family typewriter
  fluid pressure
 \family default
- boundary condition there. The constraint leaves the dilatation equations active, so also apply
+ boundary condition there.
+ The constraint leaves the dilatation equations active,
+ so also apply
 \family typewriter
  fluid natural flux
 \family default
  on the same outlet (Section
 \begin_inset space ~
 \end_inset
+
 
 \begin_inset CommandInset ref
 LatexCommand ref
@@ -47990,7 +48002,8 @@ Set
 \family typewriter
  auto_penalty
 \family default
- to 1 to enable automatic penalty selection (default 0). This option is available for
+ to 1 to enable automatic penalty selection (default 0).
+ This option is available for
 \family typewriter
  PENALTY
 \family default
@@ -47998,23 +48011,57 @@ Set
 \family typewriter
  AUGLAG
 \family default
- enforcement. With this option enabled,
+ enforcement.
+ With this option enabled,
+
 \family typewriter
  penalty
 \family default
- is a positive, dimensionless scale factor and defaults to 1 if omitted. With the option disabled,
+ is a positive,
+ dimensionless scale factor and defaults to 1 if omitted.
+ With the option disabled,
+
 \family typewriter
  penalty
 \family default
- is the penalty coefficient itself, which depends on the model's units.
+ is the penalty coefficient itself,
+ which depends on the model's units.
 \end_layout
 
 \begin_layout Standard
-At the start of each step attempt, FEBio estimates the penalty from the reference volumes of the elements adjoining the surface, the time increment, and the slope of the equation of state with respect to dilatation. It uses the largest nodal estimate for the entire surface, multiplies it by the scale factor, and holds the result fixed during the equilibrium iterations. The surface must adjoin a single thermo-fluid material. Start with scale 1 and check the actual outlet pressure error. A larger scale can reduce that error, but it can also make the equations harder to solve.
+At the start of each step attempt,
+ FEBio estimates the penalty from the reference volumes of the elements adjoining the surface,
+ the time increment,
+ and the slope of the equation of state with respect to dilatation.
+ It uses the largest nodal estimate for the entire surface,
+ multiplies it by the scale factor,
+ and holds the result fixed during the equilibrium iterations.
+ The surface must adjoin a single thermo-fluid material.
+ Start with scale 1 and check the actual outlet pressure error.
+ A larger scale can reduce that error,
+ but it can also make the equations harder to solve.
 \end_layout
 
 \begin_layout Standard
-For example, add the following to the
+The appropriate scale depends on the flow regime,
+ in particular on the Mach number,
+ which sets the ratio of the dynamic pressure to the absolute pressure.
+ If the outlet pressure is enforced too weakly,
+ spurious outlet velocities and backflow can develop even before a temperature change reaches the outlet,
+ and the equilibrium iterations may fail.
+ Increasing the scale corrects this.
+ For example,
+ a nitrogen gas flow at a Mach number of about 
+\begin_inset Formula $6\times10^{-4}$
+\end_inset
+
+ required a scale of 16 (the results were nearly the same with scales of 4 and 16),
+ whereas scales below 1 made the outlet unstable.
+\end_layout
+
+\begin_layout Standard
+For example,
+ add the following to the
 \family typewriter
  Constraints
 \family default
@@ -117612,7 +117659,18 @@ ideal gas
 \family typewriter
 real gas
 \family default
- and 
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Gas"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and 
 \family typewriter
 real vapor ln-virial
 \family default
@@ -118311,6 +118369,692 @@ nolink "false"
 
 .
  An ambient temperature of 80 K is then set with an initial relative temperature of 16.849 K.
+\end_layout
+
+\begin_layout Subsection
+Real Gas
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Real-Gas"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+real gas
+\family default
+ describes a gas in thermo-fluid analyses,
+ including a real gas above its critical temperature.
+ It must be the 
+\family typewriter
+<elastic>
+\family default
+ property of a 
+\emph on
+thermo-fluid
+\emph default
+ material.
+ The gauge pressure relative to 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ is expanded in powers of 
+\begin_inset Formula $y=\hat{T}/J-1$
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+p=P_{r}\sum^{n}_{k=0}A_{k}\left(\hat{T}\right)y^{k}\,,\quad y=\frac{\hat{T}}{J}-1\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:UM-real-gas-p}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ are the referential absolute temperature and pressure,
+ given by the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section,
+ 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is the volume ratio relative to the referential state,
+ 
+\begin_inset Formula $n$
+\end_inset
+
+ is the number of pressure coefficients (
+\family typewriter
+nva
+\family default
+),
+ and the 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ are dimensionless functions of the normalized temperature 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+.
+ Since the absolute pressure of an ideal gas is 
+\begin_inset Formula $P_{r}\hat{T}/J=P_{r}\left(1+y\right)$
+\end_inset
+
+,
+ the choice 
+\begin_inset Formula $A_{1}=1$
+\end_inset
+
+ with all other coefficients equal to zero recovers the ideal gas law;
+ this is the model used when 
+\family typewriter
+nva
+\family default
+ is zero.
+ The specific free energy consistent with this pressure is
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[a_{0}\left(\hat{T}\right)+A_{0}\left(\hat{T}\right)\left(\hat{T}-J\right)+\hat{T}\sum^{n}_{k=1}A_{k}\left(\hat{T}\right)\varphi_{k}\left(\frac{\hat{T}}{J}\right)\right]\,,\quad\varphi_{k}\left(x\right)=\int^{x}_{1}\frac{\left(u-1\right)^{k}}{u^{2}}du\,,\label{eq:UM-real-gas-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ is the referential density of the thermo-fluid material and 
+\begin_inset Formula $a_{0}$
+\end_inset
+
+ is the normalized specific free energy along 
+\begin_inset Formula $J=\hat{T}$
+\end_inset
+
+.
+ The entropy and all the pressure derivatives are evaluated analytically (see the section Gases and Vapors of the Theory Manual).
+ The isochoric specific heat capacity is given by a separate expansion,
+\begin_inset Formula 
+\begin{equation}
+c_{v}=\frac{P_{r}}{\rho_{r}T_{r}}\sum^{m-1}_{k=0}C_{k}\left(\hat{T}\right)y^{k}\,,\label{eq:UM-real-gas-cv}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $m$
+\end_inset
+
+ is the number of heat capacity coefficients (
+\family typewriter
+nvc
+\family default
+).
+ This expansion is not derived from the free energy,
+ so its coefficients should be fitted to heat capacity data over the same range as the pressure coefficients.
+ The isobaric specific heat capacity is evaluated from 
+\begin_inset Formula $c_{p}=c_{v}-T\left(\partial p/\partial T\right)^{2}/\left(\rho_{r}\partial p/\partial J\right)$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The gauge pressure vanishes in the referential state (
+\begin_inset Formula $\hat{T}=1$
+\end_inset
+
+,
+ 
+\begin_inset Formula $J=1$
+\end_inset
+
+) when 
+\begin_inset Formula $A_{0}\left(1\right)=0$
+\end_inset
+
+;
+ a warning is issued otherwise.
+ The coefficient 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ is optional.
+ Without it,
+ every term of the pressure expansion vanishes when 
+\begin_inset Formula $J=\hat{T}$
+\end_inset
+
+,
+ which forces the gauge pressure to zero along that path at every temperature.
+ A real gas does not satisfy this constraint,
+ so 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ is needed for an accurate fit to real gas data.
+\end_layout
+
+\begin_layout Standard
+The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="6" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<nva>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+number of pressure coefficients 
+\begin_inset Formula $n$
+\end_inset
+
+ (at most 10;
+ default 0,
+ ideal gas)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<a0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized specific free energy 
+\begin_inset Formula $a_{0}\left(\hat{T}\right)$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<A0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+optional pressure coefficient 
+\begin_inset Formula $A_{0}\left(\hat{T}\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $A_{0}\left(1\right)=0$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<A1>
+\family default
+,
+ ...
+ 
+\family typewriter
+<A10>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+pressure coefficients 
+\begin_inset Formula $A_{k}\left(\hat{T}\right)$
+\end_inset
+
+;
+ 
+\family typewriter
+A1
+\family default
+ through 
+\family typewriter
+A
+\family default
+
+\begin_inset Formula $n$
+\end_inset
+
+ must be defined
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<nvc>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+number of heat capacity coefficients 
+\begin_inset Formula $m$
+\end_inset
+
+ (at most 5;
+ default 1)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C0>
+\family default
+,
+ ...
+ 
+\family typewriter
+<C4>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+heat capacity coefficients 
+\begin_inset Formula $C_{k}\left(\hat{T}\right)$
+\end_inset
+
+;
+ 
+\family typewriter
+C0
+\family default
+ must be defined
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Each coefficient is a function of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ usually a 
+\emph on
+Chebyshev
+\emph default
+ series (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Chebyshev-Series-Functions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ although any function type may be used.
+ Since the coefficients are dimensionless,
+ the same coefficients apply in any consistent system of units,
+ provided that the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section and the density of the material are the temperature,
+ pressure and density of the reference state used in the fit,
+ expressed in the units of the model.
+ The fit is valid only over the range of temperatures and pressures of the data it was fitted to.
+ The volume ratio at a given temperature and pressure,
+ needed for initial conditions and prescribed pressures,
+ is obtained in closed form when 
+\begin_inset Formula $n\le2$
+\end_inset
+
+,
+ and otherwise by Newton iterations on 
+\begin_inset Formula $\ln J$
+\end_inset
+
+ starting from the ideal gas value.
+\end_layout
+
+\begin_layout Standard
+For example,
+ a fit of nitrogen data from NIST between 140 and 300 K and between 0.01 and 3.3 MPa uses the reference state 
+\begin_inset Formula $T_{r}=140$
+\end_inset
+
+ K,
+ 
+\begin_inset Formula $P_{r}=100$
+\end_inset
+
+ kPa and 
+\begin_inset Formula $\rho_{r}=2.42394687126$
+\end_inset
+
+ kg/m
+\begin_inset Formula $^{3}$
+\end_inset
+
+,
+ eight pressure coefficients plus 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+,
+ and five heat capacity coefficients,
+ each a Chebyshev series of degree 20 or 14 on 
+\begin_inset Formula $1\le\hat{T}\le300/140$
+\end_inset
+
+.
+ It reproduces the tabulated pressures within a relative error of 
+\begin_inset Formula $3\times10^{-8}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $c_{v}$
+\end_inset
+
+ within 
+\begin_inset Formula $10^{-5}$
+\end_inset
+
+.
+ The material definition has the form (with the coefficient lists shortened)
+\end_layout
+
+\begin_layout LyX-Code
+<elastic type="real gas">
+\end_layout
+
+\begin_layout LyX-Code
+  <nva>8</nva>
+\end_layout
+
+\begin_layout LyX-Code
+  <nvc>5</nvc>
+\end_layout
+
+\begin_layout LyX-Code
+  <a0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+    <x1>2.142857142857143</x1>
+\end_layout
+
+\begin_layout LyX-Code
+    <coef>-29.446511684350213,-12.61333626713172,...</coef>
+\end_layout
+
+\begin_layout LyX-Code
+  </a0>
+\end_layout
+
+\begin_layout LyX-Code
+  <A0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </A0>
+\end_layout
+
+\begin_layout LyX-Code
+  <A1 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </A1>
+\end_layout
+
+\begin_layout LyX-Code
+  ...
+\end_layout
+
+\begin_layout LyX-Code
+  <A8 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </A8>
+\end_layout
+
+\begin_layout LyX-Code
+  <C0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </C0>
+\end_layout
+
+\begin_layout LyX-Code
+  ...
+\end_layout
+
+\begin_layout LyX-Code
+  <C4 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+  </C4>
+\end_layout
+
+\begin_layout LyX-Code
+</elastic>
+\end_layout
+
+\begin_layout Standard
+with 
+\family typewriter
+<T>140</T>
+\family default
+ and 
+\family typewriter
+<P>1e6</P>
+\family default
+ in the 
+\emph on
+Globals
+\emph default
+ section and 
+\family typewriter
+<density>2.42394687126e-3</density>
+\family default
+ in the thermo-fluid material,
+ in CGS units.
+ An ambient temperature of 200 K is then set with an initial relative temperature of 60 K.
 \end_layout
 
 \begin_layout Section
@@ -124201,13 +124945,16 @@ The multi-data-fit model
 
 \begin_layout Standard
 The multi-data-fit model fits multiple data curves simultaneously.
- Each dataset contains a data source, its measurements, and an optional weight.
+ Each dataset contains a data source,
+ its measurements,
+ and an optional weight.
  The dataset element groups these values.
  Each 
 \emph on
 fnc
 \emph default
- element defines the data source. The data element contains the measurements for that dataset.
+ element defines the data source.
+ The data element contains the measurements for that dataset.
  Each curve can have its own number of data points and its own time (or ordinate) values.
  The optional 
 \emph on
@@ -129584,9 +130331,11 @@ temperature backflow stabilization
  surface load to the same surface.
  The ambient state of the fluid should have zero gauge pressure,
  so that the prescribed pressure on the outlet matches the initial state.
- If the outlet temperature changes appreciably, use the fluid pressure constraint with the fluid natural flux load on the outlet instead (Section
+ If the outlet temperature changes appreciably,
+ use the fluid pressure constraint with the fluid natural flux load on the outlet instead (Section
 \begin_inset space ~
 \end_inset
+
 
 \begin_inset CommandInset ref
 LatexCommand ref

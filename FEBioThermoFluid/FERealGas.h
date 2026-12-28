@@ -102,9 +102,18 @@ public:
     int             m_nvc;          //!< number of virial coefficients for isochoric specific heat capacity
     FEFunction1D*   m_a0;           //!< specific free energy at zero pressure
     FEFunction1D*   m_A[MAX_NVA];   //!< non-dimensional virial coefficients for pressure constitutive relation
+    FEFunction1D*   m_Ap0;          //!< optional zeroth-order pressure coefficient A0 (p = Pr sum_{k=0} A_k y^k), A0(1) = 0
     FEFunction1D*   m_C[MAX_NVC];   //!< non-dimensional virial coefficients for isochoric specific heat capacity
 
     FEThermoFluid*  m_pMat; //!< parent thermo-fluid material
+
+private:
+    //! pressure coefficient A_k at That (k = 0 is the optional A0)
+    double Ak(int k, double That) const;
+    double dAk(int k, double That) const;
+    double d2Ak(int k, double That) const;
+    //! phi_n(x) = int_1^x (u-1)^n/u^2 du
+    static double Phi(int n, double x);
     
     // declare parameter list
     DECLARE_FECORE_CLASS();

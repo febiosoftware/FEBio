@@ -56528,6 +56528,271 @@ real vapor ln-virial
 \end_layout
 
 \begin_layout Subsection
+Pressure Virial Expansion
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Pressure-Virial-Expansion"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+A gas away from its saturation curve,
+ such as a real gas above its critical temperature,
+ may also be described by expanding its gauge pressure in powers of the deviation of 
+\begin_inset Formula $x=\hat{T}/J$
+\end_inset
+
+ from unity,
+\begin_inset Formula 
+\begin{equation}
+p=P_{r}\sum^{n}_{k=0}A_{k}\left(\hat{T}\right)y^{k}\,,\quad y=x-1=\frac{\hat{T}}{J}-1\,,\label{eq:real-gas-p}
+\end{equation}
+
+\end_inset
+
+where the 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ are dimensionless functions of 
+\begin_inset Formula $\hat{T}=T/T_{r}$
+\end_inset
+
+.
+ Since the absolute pressure of an ideal gas is 
+\begin_inset Formula $P_{r}\hat{T}/J=P_{r}\left(1+y\right)$
+\end_inset
+
+,
+ the choice 
+\begin_inset Formula $A_{1}=1$
+\end_inset
+
+ with all other 
+\begin_inset Formula $A_{k}=0$
+\end_inset
+
+ recovers the ideal gas,
+ and the remaining terms represent the departure from it.
+ Without 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+,
+ every term vanishes at 
+\begin_inset Formula $y=0$
+\end_inset
+
+,
+ which forces 
+\begin_inset Formula $p=0$
+\end_inset
+
+ along 
+\begin_inset Formula $J=\hat{T}$
+\end_inset
+
+ at all temperatures.
+ A real gas does not satisfy this constraint,
+ and the 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ term removes it.
+ The gauge pressure vanishes in the referential state when 
+\begin_inset Formula $A_{0}\left(1\right)=0$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+Integrating 
+\begin_inset Formula $p=-\rho_{r}\partial a/\partial J$
+\end_inset
+
+ at constant temperature,
+ with 
+\begin_inset Formula $\partial x/\partial J=-x/J$
+\end_inset
+
+,
+ gives the specific free energy
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[a_{0}\left(\hat{T}\right)+A_{0}\left(\hat{T}\right)\left(\hat{T}-J\right)+\hat{T}\sum^{n}_{k=1}A_{k}\left(\hat{T}\right)\varphi_{k}\left(x\right)\right]\,,\label{eq:real-gas-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $a_{0}$
+\end_inset
+
+ is the normalized specific free energy along 
+\begin_inset Formula $J=\hat{T}$
+\end_inset
+
+,
+ and
+\begin_inset Formula 
+\begin{equation}
+\varphi_{k}\left(x\right)=\int^{x}_{1}\frac{\left(u-1\right)^{k}}{u^{2}}du=\sum^{k}_{i=0}\binom{k}{i}\left(-1\right)^{k-i}\psi_{i}\left(x\right)\,,\quad\psi_{1}=\ln x\,,\quad\psi_{i}=\frac{x^{i-1}-1}{i-1}\,\left(i\neq1\right)\,.\label{eq:real-gas-phi}
+\end{equation}
+
+\end_inset
+
+These functions satisfy 
+\begin_inset Formula $\varphi_{k}\left(1\right)=0$
+\end_inset
+
+ and 
+\begin_inset Formula $d\varphi_{k}/dx=\left(x-1\right)^{k}/x^{2}$
+\end_inset
+
+.
+ The specific entropy is
+\begin_inset Formula 
+\begin{equation}
+s=-\frac{\partial a}{\partial T}=-\frac{P_{r}}{\rho_{r}T_{r}}\left[\frac{da_{0}}{d\hat{T}}+\frac{dA_{0}}{d\hat{T}}\left(\hat{T}-J\right)+A_{0}+\sum^{n}_{k=1}\left(\left(A_{k}+\hat{T}\frac{dA_{k}}{d\hat{T}}\right)\varphi_{k}\left(x\right)+A_{k}\frac{y^{k}}{x}\right)\right]\,.\label{eq:real-gas-s}
+\end{equation}
+
+\end_inset
+
+With the sums 
+\begin_inset Formula $S_{1}=\sum^{n}_{k=1}kA_{k}y^{k-1}$
+\end_inset
+
+ and 
+\begin_inset Formula $S_{2}=\sum^{n}_{k=2}k\left(k-1\right)A_{k}y^{k-2}$
+\end_inset
+
+,
+ and a prime denoting 
+\begin_inset Formula $d/d\hat{T}$
+\end_inset
+
+,
+ the pressure derivatives are
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\frac{\partial p}{\partial J} & =-\frac{P_{r}\hat{T}}{J^{2}}S_{1}\,, & \frac{\partial^{2}p}{\partial J^{2}} & =\frac{P_{r}\hat{T}}{J^{3}}\left(2S_{1}+\frac{\hat{T}}{J}S_{2}\right)\,,\\
+\frac{\partial p}{\partial T} & =\frac{P_{r}}{T_{r}}\sum^{n}_{k=0}\left(A'_{k}y^{k}+\frac{k}{J}A_{k}y^{k-1}\right)\,, & \frac{\partial^{2}p}{\partial J\partial T} & =-\frac{P_{r}}{T_{r}J^{2}}\left(S_{1}+\hat{T}S'_{1}\right)\,,\\
+\frac{\partial^{2}p}{\partial T^{2}} & =\frac{P_{r}}{T^{2}_{r}}\sum^{n}_{k=0}\left(A''_{k}y^{k}+\frac{2k}{J}A'_{k}y^{k-1}+\frac{k\left(k-1\right)}{J^{2}}A_{k}y^{k-2}\right)\,, & S'_{1} & =\sum^{n}_{k=1}kA'_{k}y^{k-1}+\frac{S_{2}}{J}\,.
+\end{aligned}
+\label{eq:real-gas-dp}
+\end{equation}
+
+\end_inset
+
+The isochoric specific heat capacity is represented by a separate expansion,
+\begin_inset Formula 
+\begin{equation}
+c_{v}=\frac{P_{r}}{\rho_{r}T_{r}}\sum^{m-1}_{k=0}C_{k}\left(\hat{T}\right)y^{k}\,,\quad\frac{\partial c_{v}}{\partial J}=-\frac{P_{r}}{\rho_{r}T_{r}}\frac{x}{J}\sum^{m-1}_{k=1}kC_{k}y^{k-1}\,,\quad\frac{\partial c_{v}}{\partial T}=\frac{P_{r}}{\rho_{r}T^{2}_{r}}\sum^{m-1}_{k=0}\left(C'_{k}y^{k}+\frac{k}{J}C_{k}y^{k-1}\right)\,,\label{eq:real-gas-cv}
+\end{equation}
+
+\end_inset
+
+rather than from 
+\begin_inset Formula $c_{v}=-T\partial^{2}a/\partial T^{2}$
+\end_inset
+
+.
+ Thermodynamic consistency therefore requires that the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ be fitted to the heat capacity implied by the free energy,
+ or to heat capacity data over the same range.
+ The isobaric specific heat capacity follows from the exact relation 
+\begin_inset Formula $c_{p}=c_{v}-T\left(\partial p/\partial T\right)^{2}/\left(\rho_{r}\partial p/\partial J\right)$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The volume ratio at a given temperature and pressure is obtained in closed form when 
+\begin_inset Formula $n=1$
+\end_inset
+
+ (linear in 
+\begin_inset Formula $y$
+\end_inset
+
+) and 
+\begin_inset Formula $n=2$
+\end_inset
+
+ (the positive root of a quadratic),
+ after subtracting 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ from 
+\begin_inset Formula $p/P_{r}$
+\end_inset
+
+.
+ For 
+\begin_inset Formula $n>2$
+\end_inset
+
+ it is obtained by Newton iterations on 
+\begin_inset Formula $\ln J$
+\end_inset
+
+,
+ starting from the ideal gas value 
+\begin_inset Formula $J=\hat{T}P_{r}/\left(P_{r}+p\right)$
+\end_inset
+
+;
+ the iterations stop if 
+\begin_inset Formula $\partial p/\partial J\geq0$
+\end_inset
+
+.
+ For nitrogen between 140 and 300 K and between 0.01 and 3.3 MPa,
+ 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $n=8$
+\end_inset
+
+ pressure coefficients,
+ each a Chebyshev series in 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ reproduce tabulated pressures within a relative error of 
+\begin_inset Formula $3\times10^{-8}$
+\end_inset
+
+,
+ whereas the same expansion without 
+\begin_inset Formula $A_{0}$
+\end_inset
+
+ stalls near 
+\begin_inset Formula $10^{-3}$
+\end_inset
+
+.
+ This model is available as the 
+\emph on
+real gas
+\emph default
+ elastic response of thermo-fluid materials.
+\end_layout
+
+\begin_layout Subsection
 Isentropic Real Vapor
 \begin_inset CommandInset label
 LatexCommand label
