@@ -203,15 +203,13 @@ private:
 	}
 	uchar readType()
 	{
-		uchar type;
+		uchar type = TYPE_UNKNOWN;
 		m_bytes_serialized += read(&type, sizeof(type), 1);
 		return type;
 	}
-	bool readType(uchar type)
+	void readType(uchar expectedType)
 	{
-		uchar typeRead = readType();
-		assert(type == typeRead);
-		return (type == typeRead);
+		if (readType() != expectedType) throw ReadError();
 	}
 
 private:
@@ -258,7 +256,9 @@ template <typename T> DumpStream& DumpStream::write_raw(const T& o)
 template <typename T> DumpStream& DumpStream::read_raw(T& o)
 {
 	if (m_btypeInfo) readType(typeInfo<T>::typeId());
-	m_bytes_serialized += read(&o, sizeof(T), 1);
+	size_t nread = read(&o, sizeof(T), 1);
+	if (nread != sizeof(T)) throw ReadError();
+	m_bytes_serialized += nread;
 	return *this;
 }
 
@@ -347,7 +347,7 @@ template <> inline DumpStream& DumpStream::operator << (std::vector<double>& o)
 	if (m_btypeInfo) writeType(TypeID::TYPE_UNKNOWN);
 	int N = (int)o.size();
 	m_bytes_serialized += write(&N, sizeof(int), 1);
-	if (N > 0) write(o.data(), sizeof(double), N);
+	if (N > 0) m_bytes_serialized += write(o.data(), sizeof(double), N);
 	return *this;
 }
 
@@ -356,9 +356,16 @@ template <> inline DumpStream& DumpStream::operator >> (std::vector<double>& o)
 	if (m_btypeInfo) readType(TypeID::TYPE_UNKNOWN);
 	DumpStream& This = *this;
 	int N = 0;
-	m_bytes_serialized += read(&N, sizeof(int), 1);
+	size_t nread = read(&N, sizeof(int), 1);
+	if (nread != sizeof(int)) throw ReadError();
+	m_bytes_serialized += nread;
 	o.resize(N);
-	if (N > 0) read(o.data(), sizeof(double), N);
+	if (N > 0)
+	{
+		nread = read(o.data(), sizeof(double), N);
+		if (nread != sizeof(double) * N) throw ReadError();
+		m_bytes_serialized += nread;
+	}
 	return This;
 }
 

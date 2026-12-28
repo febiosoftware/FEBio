@@ -51,7 +51,6 @@ public: // overloaded from base class
 
 protected:
 	void grow_buffer(size_t l);
-	void set_position(size_t l);
 
 private:
 	char*	m_pb;			//!< pointer to buffer
@@ -60,4 +59,5 @@ private:
 	size_t	m_nreserved;	//!< size of reserved buffer
 	size_t	m_growsize;		//!< size to grow the buffer
 	size_t	m_growcounter;	//!< number of times we had to grow the buffer
+	bool  m_eof;		//!< true if we have reached the end of the stream
 };

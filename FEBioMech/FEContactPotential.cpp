@@ -33,6 +33,7 @@ SOFTWARE.*/
 #include <FECore/FEFacetSet.h>
 #include "GridContactSearch.h"
 #include "BVHContactSearch.h"
+#include <limits>
 
 void FEContactPotential::UpdateSurface(FESurface& surface)
 {
@@ -74,19 +75,15 @@ void FEContactPotentialSurface::InitSurface()
 
 	if (pci && (pci->IntegrationRule() == 1))
 	{
-		FEFacetSet& fs = *m_surf;
 		int elems = Elements();
 		for (int i = 0; i < elems; ++i)
 		{
 			FESurfaceElement& el = Element(i);
-			FEFacetSet::FACET& fi = fs.Face(i);
 
-			if      (fi.ntype == 4) el.SetType(FE_QUAD4G16);
-			else if (fi.ntype == 3) el.SetType(FE_TRI3G7);
-			else assert(false);
-
-			int N = el.Nodes(); assert(N == fi.ntype);
-			for (int j = 0; j < N; ++j) el.m_node[j] = fi.node[j];
+			if      (el.Shape() == ET_QUAD4) el.SetType(FE_QUAD4G16);
+			else if (el.Shape() == ET_TRI3 ) el.SetType(FE_TRI3G7);
+			else
+				throw std::runtime_error("FEContactPotentialSurface::InitSurface: Higher-order rule can only be applied to triangular or quadrilateral faces.");
 		}
 
 		CreateMaterialPointData();
@@ -376,6 +373,9 @@ void FEContactPotential::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 	// don't bother if kc is zero
 	if (m_kc <= 0) return;
 
+	// initialize all primary gaps to infinity
+	constexpr double INF = std::numeric_limits<double>::infinity();
+
 	// clear all contact tractions
 #pragma omp parallel
 	{
@@ -390,6 +390,7 @@ void FEContactPotential::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 					FECPContactPoint& cp = static_cast<FECPContactPoint&>(*el.GetMaterialPoint(n));
 					cp.m_Ln = 0.0;
 					cp.m_tc = vec3d(0, 0, 0);
+					cp.m_gap = INF;
 				}
 			}
 		}
@@ -410,49 +411,55 @@ void FEContactPotential::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 		}
 	}
 
-	if (m_contactPairs.empty()) return;
-
 	// loop over all contact pairs
-	int NCP = (int)m_contactPairs.size();
-#pragma omp parallel for shared(R)
-	for (int i=0; i<NCP; ++i)
+	if (!m_contactPairs.empty())
 	{
-		ContactSearch::ContactPair& cp = m_contactPairs[i];
-		FESurfaceElement& el1 = m_surf1.Element(cp.elem1);
-		FESurfaceElement& el2 = m_surf2.Element(cp.elem2);
-			
-		int na = el1.Nodes();
-		vector<double> fe;
-		vector<int> lm;
-
-		int nb = el2.Nodes();
-
-		// evaluate contribution to force vector
-		fe.assign((na + nb) * ndof, 0.0);
-		ElementForce(el1, el2, fe);
-
-		// setup the lm vector
-		lm.resize(3 * (na + nb));
-		for (int a = 0; a < na; ++a)
+		int NCP = (int)m_contactPairs.size();
+#pragma omp parallel for shared(R)
+		for (int i = 0; i < NCP; ++i)
 		{
-			FENode& node = m_surf1.Node(el1.m_lnode[a]);
-			lm[3 * a + 0] = node.m_ID[0];
-			lm[3 * a + 1] = node.m_ID[1];
-			lm[3 * a + 2] = node.m_ID[2];
-		}
-		for (int b = 0; b < nb; ++b)
-		{
-			FENode& node = m_surf2.Node(el2.m_lnode[b]);
-			lm[3 * na + 3 * b + 0] = node.m_ID[0];
-			lm[3 * na + 3 * b + 1] = node.m_ID[1];
-			lm[3 * na + 3 * b + 2] = node.m_ID[2];
-		}
+			ContactSearch::ContactPair& cp = m_contactPairs[i];
+			FESurfaceElement& el1 = m_surf1.Element(cp.elem1);
+			FESurfaceElement& el2 = m_surf2.Element(cp.elem2);
 
-		// assemble
-		R.Assemble(lm, fe);
+			int na = el1.Nodes();
+			vector<double> fe;
+			vector<int> lm, en;
+
+			int nb = el2.Nodes();
+
+			// evaluate contribution to force vector
+			fe.assign((na + nb) * ndof, 0.0);
+			ElementForce(el1, el2, fe);
+
+			// setup the lm vector
+			lm.resize(3 * (na + nb));
+			for (int a = 0; a < na; ++a)
+			{
+				FENode& node = m_surf1.Node(el1.m_lnode[a]);
+				lm[3 * a + 0] = node.m_ID[0];
+				lm[3 * a + 1] = node.m_ID[1];
+				lm[3 * a + 2] = node.m_ID[2];
+			}
+			for (int b = 0; b < nb; ++b)
+			{
+				FENode& node = m_surf2.Node(el2.m_lnode[b]);
+				lm[3 * na + 3 * b + 0] = node.m_ID[0];
+				lm[3 * na + 3 * b + 1] = node.m_ID[1];
+				lm[3 * na + 3 * b + 2] = node.m_ID[2];
+			}
+
+			// set up the en vector
+			en.resize(na + nb);
+			for (int a = 0; a < na; ++a) en[a] = el1.m_node[a];
+			for (int b = 0; b < nb; ++b) en[na + b] = el2.m_node[b];
+
+			// assemble
+			R.Assemble(en, lm, fe);
+		}
 	}
 
-	// update contact pressures (only needed for plot output)
+	// update contact pressures and gaps (only needed for plot output)
 #pragma omp parallel
 	{
 		#pragma omp for
@@ -465,6 +472,12 @@ void FEContactPotential::LoadVector(FEGlobalVector& R, const FETimeInfo& tp)
 				{
 					FECPContactPoint& cp = static_cast<FECPContactPoint&>(*el.GetMaterialPoint(n));
 					cp.m_Ln = cp.m_tc.norm();
+
+					// if there is not contact, set the gap to zero (for output purposes)
+					if (cp.m_gap == INF)
+					{
+						cp.m_gap = 0.0;
+					}
 				}
 			}
 		}
@@ -492,12 +505,16 @@ void FEContactPotential::ElementForce(FESurfaceElement& el1, FESurfaceElement& e
 	double* w1 = el1.GaussWeights();
 	double* w2 = el2.GaussWeights();
 
+	constexpr double INF = std::numeric_limits<double>::infinity();
+
 	for (int n = 0; n < el1.GaussPoints(); ++n)
 	{
 		const double* H1 = el1.H(n);
 		FECPContactPoint& mp1 = static_cast<FECPContactPoint&>(*el1.GetMaterialPoint(n));
 		double Jw1 = mp1.m_J0*w1[n];
 		vec3d r1 = mp1.m_rt;
+
+		double minGap = INF;
 
 		for (int m = 0; m < el2.GaussPoints(); ++m)
 		{
@@ -521,6 +538,7 @@ void FEContactPotential::ElementForce(FESurfaceElement& el1, FESurfaceElement& e
 			// get the normalized direction vector
 			vec3d e12 = r1 - r2;
 			double r12 = e12.unit();
+			if (r12 == 0.0) continue; // this avoids a singularity in the potential derivative.
 
 			// calculate the potential derivative
 			double df = PotentialDerive(r12);
@@ -563,7 +581,16 @@ void FEContactPotential::ElementForce(FESurfaceElement& el1, FESurfaceElement& e
 					fe[3 * (na + b) + 1] -= F.y * (H2[b] * Jw12);
 					fe[3 * (na + b) + 2] -= F.z * (H2[b] * Jw12);
 				}
+
+				minGap = std::min(minGap, r12);
 			}
+		}
+
+		// record the minimum gap for output purposes. If no contact was found, set the gap to zero.
+		if (minGap != INF)
+		{
+#pragma omp critical
+			mp1.m_gap = std::min(mp1.m_gap, minGap);
 		}
 	}
 }
@@ -656,6 +683,7 @@ void FEContactPotential::ElementStiffness(FESurfaceElement& el1, FESurfaceElemen
 			// get the normalized direction vector
 			vec3d e12 = r1 - r2;
 			double r12 = e12.unit();
+			if (r12 == 0.0) continue; // this avoids a singularity in the potential derivative.
 
 			// calculate the potential's derivatives
 			double df  = PotentialDerive(r12);
