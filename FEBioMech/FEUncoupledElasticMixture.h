@@ -57,7 +57,7 @@ public:
 	void AddMaterial(FEElasticMaterial* pm);
 
     //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
 
 public:
     //! data initialization

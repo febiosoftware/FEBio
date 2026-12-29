@@ -73,7 +73,7 @@ public:
     double StrainEnergyDensity(FEMaterialPoint& pt) override { return StrainEnergy(pt); }
     
     //! update specialize material point data
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
     
 public: // --- remodeling interface ---
 

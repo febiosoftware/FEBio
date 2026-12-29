@@ -222,7 +222,7 @@ double FETransIsoMooneyRivlin::DevStrainEnergyDensity(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 // update force-velocity material point
-void FETransIsoMooneyRivlin::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& timeInfo)
+void FETransIsoMooneyRivlin::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
 	// fiber vector
 	mat3d Q = GetLocalCS(mp);
@@ -234,5 +234,5 @@ void FETransIsoMooneyRivlin::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp
 	vec3d a0 = Q * fiber;
 
     // get the material fiber axis
-    if (m_ac) m_ac->UpdateSpecializedMaterialPoints(mp, timeInfo, a0);
+    if (m_ac) m_ac->UpdateMaterialPointData(mp, a0);
 }

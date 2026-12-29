@@ -102,16 +102,6 @@ bool FEBiphasicSolute::Init()
 }
 
 //-----------------------------------------------------------------------------
-// update specialized material points
-void FEBiphasicSolute::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
-{
-    m_pSolid->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pPerm->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pOsmC->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pSolute->UpdateSpecializedMaterialPoints(mp, tp);
-}
-
-//-----------------------------------------------------------------------------
 void FEBiphasicSolute::Serialize(DumpStream& ar)
 {
 	FEMaterial::Serialize(ar);

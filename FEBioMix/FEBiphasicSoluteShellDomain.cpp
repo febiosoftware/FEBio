@@ -1308,7 +1308,7 @@ void FEBiphasicSoluteShellDomain::UpdateElementStress(int iel)
         m_pMat->PartitionCoefficientFunctions(mp, spt.m_k[0], spt.m_dkdJ[0], spt.m_dkdc[0][0]);
 
         // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, GetFEModel()->GetTime());
+        m_pMat->UpdateMaterialPointData(mp);
         
         // calculate the solid stress at this material point
         ppt.m_ss = m_pMat->GetElasticMaterial()->Stress(mp);

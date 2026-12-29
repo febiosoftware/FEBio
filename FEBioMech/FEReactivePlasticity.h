@@ -76,7 +76,7 @@ public:
 
     bool UseSecantTangent() override { return m_secant_tangent; }
     
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& pt) override;
     
 public:
     FEElasticMaterial*  m_pBase;    // base elastic material

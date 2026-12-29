@@ -634,19 +634,21 @@ void FEUncoupledReactiveViscoelasticMaterial::CullGenerations(FEMaterialPoint& m
 
 //-----------------------------------------------------------------------------
 //! Update specialized material points
-void FEUncoupledReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEUncoupledReactiveViscoelasticMaterial::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
     FEMaterialPoint& wb = *GetBondMaterialPoint(mp);
     
     // start by updating specialized material points of base and bond materials
-    m_pBase->UpdateSpecializedMaterialPoints(sb, tp);
-    m_pBond->UpdateSpecializedMaterialPoints(wb, tp);
+    m_pBase->UpdateMaterialPointData(sb);
+    m_pBond->UpdateMaterialPointData(wb);
+
+    double currentTime = CurrentTime();
     
     // if the this material is a fiber and if the fiber is in compression, skip this update
     if ((dynamic_cast<FEElasticFiberMaterialUC*>(m_pBase)) && (dynamic_cast<FEElasticFiberMaterialUC*>(m_pBond)))
         if ((m_pBase->DevStress(mp)).norm() == 0) return;
-    
+
     // get the reactive viscoelastic point data
     FEReactiveVEMaterialPoint& pt = *wb.ExtractData<FEReactiveVEMaterialPoint>();
     
@@ -657,11 +659,11 @@ void FEUncoupledReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FE
     double Jv = ep.m_J;
 
     // if new generation not already created for current time, check if it should
-    if (pt.m_v.empty() || (pt.m_v.back() < tp.currentTime)) {
+    if (pt.m_v.empty() || (pt.m_v.back() < currentTime)) {
         // check if the current deformation gradient is different from that of
         // the last generation, in which case store the current state
         if (NewGeneration(wb)) {
-            pt.m_v.push_back(tp.currentTime);
+            pt.m_v.push_back(currentTime);
             pt.m_Uv.push_back(Uv);
             pt.m_Jv.push_back(Jv);
             double f = (!pt.m_v.empty()) ? ReformingBondMassFraction(wb) : 1;
@@ -675,7 +677,7 @@ void FEUncoupledReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FE
         }
     }
     // otherwise, if we already have a generation for the current time, update the stored values
-    else if (pt.m_v.back() == tp.currentTime) {
+    else if (pt.m_v.back() == currentTime) {
         pt.m_Uv.back() = Uv;
         pt.m_Jv.back() = Jv;
         if (m_pWCDF) {

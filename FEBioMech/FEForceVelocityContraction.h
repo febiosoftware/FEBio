@@ -77,9 +77,9 @@ public:
     FEMaterialPointData* CreateMaterialPointData() override { return new FEForceVelocityMaterialPoint; }
     
 public:
-    //! update force-velocity material point
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp, const vec3d& a0) override;
-    
+	//! update force-velocity material point
+	void UpdateMaterialPointData(FEMaterialPoint& mp, const vec3d& a0) override;
+
 protected:
     double  m_ascl;             //!< activation scale factor
     double  m_Tmax;             //!< activation scale factor
