@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes true
-\output_changes true
+\tracking_changes false
+\output_changes false
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,7 +104,6 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
-\author 2026122701 "Claude"
 \end_header
 
 \begin_body
@@ -56035,38 +56034,37 @@ In these derivatives,
 \begin_inset Formula $h$
 \end_inset
 
-
-\change_deleted 2026122701 1798560396
- and 
+ is held fixed,
+ while the dependence of 
 \begin_inset Formula $\varepsilon$
 \end_inset
 
- are held fixed.
-\change_inserted 2026122701 1798560396
- is held fixed, while the dependence of 
-\begin_inset Formula $\varepsilon$
-\end_inset
  on 
 \begin_inset Formula $J$
 \end_inset
+
  through 
 \begin_inset Formula $c$
 \end_inset
+
  adds the term 
 \begin_inset Formula $\chi\,\partial\varepsilon/\partial J$
 \end_inset
+
  to 
 \begin_inset Formula $\partial\kappa_{a}/\partial J$
 \end_inset
-, where 
+
+,
+ where 
 \begin_inset Formula $\chi=\partial\kappa_{a}/\partial\varepsilon=\rho\,h\left(C_{q}\,h\,\varepsilon/\left(2r\right)-C_{l}\,c\,s\,\varepsilon/\left(2r^{3}\right)\right)$
 \end_inset
+
  and 
 \begin_inset Formula $\partial\varepsilon/\partial J=\left(0.01/\left(\rho h\right)\right)\left(\partial\left(\rho c\right)/\partial J-c\,\partial\rho/\partial J\right)$
 \end_inset
-.
-\change_unchanged
 
+.
  The artificial bulk viscosity does not stabilize the advective terms of the momentum equation,
  since it vanishes wherever the flow expands;
  the shear viscosity must therefore remain large enough to keep the cell Reynolds number 
@@ -57245,35 +57243,20 @@ nolink "false"
 \begin_inset Formula $\partial^{2}p/\partial J^{2}$
 \end_inset
 
-
-\change_deleted 2026122701 1798560396
 ,
- except that the dependence of the smoothing width 
-\begin_inset Formula $\varepsilon=0.01\,c/h$
-\end_inset
-
- on 
-\begin_inset Formula $J$
-\end_inset
-
- and 
-\begin_inset Formula $T$
-\end_inset
-
- is retained,
-\change_inserted 2026122701 1798560396
-, including the dependence of 
+ including the dependence of 
 \begin_inset Formula $\varepsilon$
 \end_inset
+
  on 
 \begin_inset Formula $J$
 \end_inset
+
  and 
 \begin_inset Formula $T$
 \end_inset
-,
-\change_unchanged
 
+,
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\left.\frac{\partial\kappa_{a}}{\partial J}\right|_{T} & =C_{q}\,h^{2}\varphi\,\frac{\partial\rho}{\partial J}+C_{l}\,h\,w\,\frac{\partial\left(\rho c\right)}{\partial J}+\chi\,\frac{\partial\varepsilon}{\partial J}\,,\quad\frac{\partial\varepsilon}{\partial J}=\frac{0.01}{\rho h}\left(\frac{\partial\left(\rho c\right)}{\partial J}-c\,\frac{\partial\rho}{\partial J}\right)\,,\\
