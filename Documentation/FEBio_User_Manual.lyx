@@ -268,7 +268,7 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes true
+\tracking_changes false
 \output_changes false
 \change_bars false
 \postpone_fragile_content false
@@ -31994,11 +31994,6 @@ P
 lc
 \shape default
  defines a loadcurve for the pressure evolution.
- If 
-\shape italic
-lc
-\shape default
- is not defined a constant pressure is applied.
 \end_layout
 
 \begin_layout Enumerate
@@ -32022,6 +32017,9 @@ nolink "false"
 \end_inset
 
 ).
+ For uniform pressure,
+ the exact assembled pressure stiffness is symmetric on a closed surface or on a surface with a fully prescribed boundary.
+ Free edges or pressure that varies over the surface can make the exact pressure stiffness unsymmetric.
 \end_layout
 
 \begin_layout Enumerate
@@ -32030,8 +32028,7 @@ If the optional
 linear 
 \emph default
 parameter is set to 1,
- a constant,
- deformation independent pressure load is applied.
+ a deformation independent pressure load is applied.
  This is not recommend for large deformations.
 \end_layout
 
@@ -36316,10 +36313,16 @@ v
 
 \begin_layout Standard
 The moving frame is defined by its angular velocity and the linear acceleration of its origin.
- The frame parameter selects the coordinate system for the angular velocity components wx, wy, and wz.
- The default value, fixed, expresses these components in the fixed inertial frame.
+ The frame parameter selects the coordinate system for the angular velocity components wx,
+ wy,
+ and wz.
+ The default value,
+ fixed,
+ expresses these components in the fixed inertial frame.
  The value moving expresses them in the rotating frame.
- The linear acceleration components ax, ay, and az are always given in the fixed inertial frame.
+ The linear acceleration components ax,
+ ay,
+ and az are always given in the fixed inertial frame.
  The components of both vectors may be made time-dependent with load curves.
 \end_layout
 
@@ -36673,7 +36676,6 @@ This example specifies angular velocity along the moving z-axis and constant lin
 \begin_layout LyX-Code
 </Loads>
 \end_layout
-
 
 \begin_layout Subsubsection
 Mass Damping
@@ -117248,13 +117250,16 @@ The multi-data-fit model
 
 \begin_layout Standard
 The multi-data-fit model fits multiple data curves simultaneously.
- Each dataset contains a data source, its measurements, and an optional weight.
+ Each dataset contains a data source,
+ its measurements,
+ and an optional weight.
  The dataset element groups these values.
  Each 
 \emph on
 fnc
 \emph default
- element defines the data source. The data element contains the measurements for that dataset.
+ element defines the data source.
+ The data element contains the measurements for that dataset.
  Each curve can have its own number of data points and its own time (or ordinate) values.
  The optional 
 \emph on
