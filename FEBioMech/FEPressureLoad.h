@@ -43,6 +43,8 @@ public:
 	//! initialization
 	bool Init() override;
 
+	Matrix_Type PreferredMatrixType() override;
+
 public:
 	//! calculate residual
 	void LoadVector(FEGlobalVector& R) override;
