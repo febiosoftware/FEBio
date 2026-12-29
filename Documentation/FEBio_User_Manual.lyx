@@ -37948,6 +37948,8 @@ parabolic
 smooth plug
 \emph default
 .
+ The profile requires a constant velocity (which may be scaled by a load curve);
+ a mapped velocity produces an error.
  The smooth plug profile is nearly uniform over the core of the surface and decreases smoothly to zero over a boundary layer next to the no-slip portions of its boundary curve.
  It is suited to inlets where a uniform (plug) velocity is desired,
  since prescribing a uniform velocity up to a no-slip wall produces a velocity discontinuity at the rim of the surface,
@@ -118529,7 +118531,25 @@ nva
 \family typewriter
 nva
 \family default
- is zero.
+ is zero and no 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ is defined.
+ When 
+\family typewriter
+nva
+\family default
+ is zero but some 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ are defined,
+ 
+\begin_inset Formula $n$
+\end_inset
+
+ is taken as the highest index defined.
  The specific free energy consistent with this pressure is
 \begin_inset Formula 
 \begin{equation}
@@ -118651,7 +118671,12 @@ number of pressure coefficients
 
  (at most 10;
  default 0,
- ideal gas)
+ the highest 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ defined,
+ or the ideal gas)
 \end_layout
 
 \end_inset

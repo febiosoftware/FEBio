@@ -86,11 +86,19 @@ bool FERealGas::Init()
     m_pMat = dynamic_cast<FEThermoFluid*>(GetParent());
     m_rhor = m_pMat->ReferentialDensity();
 
-    // check if we should assume ideal gas
+    // nva = 0: take the number of pressure virial coefficients from those defined;
+    // if none is defined, assume an ideal gas (A1 = 1)
     if (m_nva == 0) {
-		m_A[0] = fecore_alloc(FEConstFunction, GetFEModel());
-		m_A[0]->SetParameter("value", 1.0);
-        m_nva = 1;
+        for (int k=0; k<MAX_NVA; ++k) if (m_A[k]) m_nva = k+1;
+        if (m_nva == 0) {
+            m_A[0] = fecore_alloc(FEConstFunction, GetFEModel());
+            m_A[0]->SetParameter("value", 1.0);
+            m_nva = 1;
+        }
+    }
+    else {
+        for (int k=m_nva; k<MAX_NVA; ++k)
+            if (m_A[k]) feLogWarning("pressure virial coefficient A%d is ignored (nva = %d)", k+1, m_nva);
     }
     if (m_nva > MAX_NVA) { feLogError("nva cannot exceed %d", MAX_NVA); return false; }
     if ((m_nvc < 1) || (m_nvc > MAX_NVC)) { feLogError("nvc must be between 1 and %d", MAX_NVC); return false; }

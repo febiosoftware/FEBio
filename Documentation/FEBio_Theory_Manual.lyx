@@ -12861,7 +12861,7 @@ nolink "false"
 \begin_inset Formula 
 \begin{equation}
 \left[\boldsymbol{\sigma}\right]=-p\left[\mathbf{I}\right]+\left(\kappa-\frac{2}{3}\mu\right)\left(\tr\mathbf{D}\right)\left[\mathbf{I}\right]+2\mu\left[\mathbf{D}\right]=\left[\begin{array}{ccc}
--p+\left(\kappa+\frac{4}{3}\eta\right)\frac{\partial v_{n}}{\partial x_{n}} & \mu\frac{\partial v_{s}}{\partial x_{n}} & 0\\
+-p+\left(\kappa+\frac{4}{3}\mu\right)\frac{\partial v_{n}}{\partial x_{n}} & \mu\frac{\partial v_{s}}{\partial x_{n}} & 0\\
 \mu\frac{\partial v_{s}}{\partial x_{n}} & -p & 0\\
 0 & 0 & -p
 \end{array}\right]\label{eq:wss-stress}
@@ -12943,7 +12943,7 @@ nolink "false"
 where
 \begin_inset Formula 
 \begin{equation}
-\begin{aligned}\sigma_{nn} & =-p+\left(\kappa+\frac{4}{3}\mu\right)\frac{\partial v_{n}}{\partial x_{n}} & \sigma_{sn} & =\mu\frac{\partial v_{s}}{\partial x_{n}}\end{aligned}
+\begin{aligned}\sigma_{nn} & =\left(\kappa+\frac{4}{3}\mu\right)\frac{\partial v_{n}}{\partial x_{n}} & \sigma_{sn} & =\mu\frac{\partial v_{s}}{\partial x_{n}}\end{aligned}
 \label{eq:wss-normal-shear-tractions}
 \end{equation}
 
@@ -12967,7 +12967,7 @@ When the flow is incompressible it follows that
 
 ,
  in which case 
-\begin_inset Formula $\boldsymbol{\sigma}_{nn}=-p$
+\begin_inset Formula $\sigma_{nn}=0$
 \end_inset
 
  according to Eq.
@@ -13029,6 +13029,39 @@ However,
  then the wall velocity components are not necessarily zero or negligible.
  Thus,
  the maximum shear stress is not always equal to the wall shear stress.
+ The surface plot variable 
+\emph on
+fluid wall shear stress
+\emph default
+ does not rely on this approximation:
+ it evaluates the traction 
+\begin_inset Formula $\mathbf{t}=\boldsymbol{\sigma}\cdot\mathbf{n}$
+\end_inset
+
+ from the element-averaged fluid stress and reports the magnitude of its tangential component,
+ 
+\begin_inset Formula $\left|\mathbf{t}-\left(\mathbf{t}\cdot\mathbf{n}\right)\mathbf{n}\right|$
+\end_inset
+
+,
+ which is the wall shear stress also for compressible flows and for porous or slipping walls.
+ The maximum fluid shear stress of eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:wss-max-shear-stress-general"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is available as the log variable 
+\family typewriter
+fmxs
+\family default
+.
 \end_layout
 
 \begin_layout Subsection
@@ -23846,7 +23879,7 @@ D\left(\frac{\partial\mathbf{v}}{dt}\right)_{n+\alpha_{m}}\left[\Delta\mathbf{v}
 
 \begin_inset Formula 
 \begin{equation}
-D\left(\frac{\partial J}{\partial t}\right)_{n+\alpha_{m}}\left[\Delta\mathbf{v}\right]=\frac{\alpha_{m}}{\gamma}\frac{\Delta J}{\Delta t}\,.\label{eq:discretized-J}
+D\left(\frac{\partial J}{\partial t}\right)_{n+\alpha_{m}}\left[\Delta J\right]=\frac{\alpha_{m}}{\gamma}\frac{\Delta J}{\Delta t}\,.\label{eq:discretized-J}
 \end{equation}
 
 \end_inset
@@ -24609,6 +24642,94 @@ D\delta G\left[\Delta\mathbf{v}\right]=\sum_{a}\delta\mathbf{v}_{a}\cdot\sum_{b}
 \end_layout
 
 \begin_layout Standard
+In the implementation,
+ the conditions 
+\begin_inset Formula $v_{n}<0$
+\end_inset
+
+ and 
+\begin_inset Formula $v_{n}\ge0$
+\end_inset
+
+ in eqs.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:BFS-normal-traction"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:BFS-stiffness"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ are evaluated as 
+\begin_inset Formula $\beta v_{n}<0$
+\end_inset
+
+ and 
+\begin_inset Formula $\beta v_{n}\ge0$
+\end_inset
+
+.
+ For 
+\begin_inset Formula $\beta>0$
+\end_inset
+
+ this makes no difference,
+ whereas a negative 
+\begin_inset Formula $\beta$
+\end_inset
+
+ applies the compressive traction 
+\begin_inset Formula $t^{\tau}_{n}=\beta\rho_{r}v^{2}_{n}$
+\end_inset
+
+ where the fluid leaves the domain (
+\begin_inset Formula $v_{n}>0$
+\end_inset
+
+).
+ In the generalized-
+\begin_inset Formula $\alpha$
+\end_inset
+
+ time integration scheme the velocity is evaluated at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+,
+ so the tangent 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:BFS-discretized-tangent"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is multiplied by 
+\begin_inset Formula $\alpha_{f}$
+\end_inset
+
+;
+ the same applies to the tangential flow stabilization of the next section.
+\end_layout
+
+\begin_layout Standard
 A (viscous) tangential traction is implemented as a separate flow stabilization method in the next section,
  applicable to inlet or outlet surfaces,
  without a conditional requirement based on the sign of 
@@ -24747,7 +24868,7 @@ literal "true"
 ,
 \begin_inset Formula 
 \[
-p=RQ\,,\quad Q=\int_{\partial\Omega}v_{n}\,da\,,
+p=RQ+p_{0}\,,\quad Q=\int_{\partial\Omega}v_{n}\,da\,,
 \]
 
 \end_inset
@@ -24757,25 +24878,45 @@ where
 \end_inset
 
  is the resistance.
- Using the pressure-dilatation relation 
+ and 
+\begin_inset Formula $p_{0}$
+\end_inset
+
+ is an optional pressure offset.
+ This pressure is converted to a dilatation 
+\begin_inset Formula $e$
+\end_inset
+
+ by inverting the pressure-dilatation relation of the fluid material (for example 
+\begin_inset Formula $p=-Ke$
+\end_inset
+
+ for the linear fluid of eq.
+ 
 \begin_inset CommandInset ref
 LatexCommand eqref
 reference "eq:ideal-fluid"
+plural "false"
+caps "false"
+noprefix "false"
 nolink "false"
 
 \end_inset
 
-,
- equivalent to 
-\begin_inset Formula $p=-K\cdot e$
-\end_inset
-
-,
- this pressure may be prescribed as an essential boundary condition on the dilatation 
+),
+ evaluated at the referential temperature in a thermo-fluid,
+ and prescribed as an essential boundary condition on 
 \begin_inset Formula $e$
 \end_inset
 
 .
+ The flow rate 
+\begin_inset Formula $Q$
+\end_inset
+
+ is evaluated from the current nodal velocities over the referential surface,
+ and the prescribed dilatation is updated at every iteration;
+ its dependence on the velocity is not included in the stiffness matrix.
 \end_layout
 
 \begin_layout Subsubsection
@@ -27310,7 +27451,28 @@ t^{\tau}_{n}=\begin{cases}
 
 \end_inset
 
-Then,
+As in Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:CFD-Backflow-Stabilization"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ these conditions are evaluated as 
+\begin_inset Formula $\beta w_{n}<0$
+\end_inset
+
+ and 
+\begin_inset Formula $\beta w_{n}\ge0$
+\end_inset
+
+.
+ Then,
  the contribution of this traction to the virtual external work 
 \begin_inset Formula $\delta W_{ext}$
 \end_inset
@@ -27343,8 +27505,8 @@ where
 \begin_inset Formula 
 \begin{equation}
 \mathbf{K}_{n}=\begin{cases}
-2\beta\rho_{r}w_{n}\left(\mathbf{n}\otimes\mathbf{n}\right) & v_{n}<0\\
-\mathbf{0} & v_{n}\ge0
+2\beta\rho_{r}w_{n}\left(\mathbf{n}\otimes\mathbf{n}\right) & w_{n}<0\\
+\mathbf{0} & w_{n}\ge0
 \end{cases}\,.\label{eq:fsi-BFS-stiffness}
 \end{equation}
 
@@ -32117,7 +32279,7 @@ The linearization of
  yielding for the displacement equations
 \begin_inset Formula 
 \begin{align}
-D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}-\alpha_{f}\divg\delta\mathbf{v}\left(\Phi+J\Phi'_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
+D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}-\alpha_{f}\divg\delta\mathbf{v}\left(\Phi+J\Phi^{\prime}_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\gamma}\left(-J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\divg\Delta\mathbf{u}\divg\delta\mathbf{v}+\tilde{\kappa}^{\gamma}\grad^{T}\delta\mathbf{v}:\grad\Delta\mathbf{u}\right)\tilde{c}^{\gamma}R\theta\Phi\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\left(\grad\Delta\mathbf{u}\cdot\boldsymbol{\sigma}^{e}:\grad\delta\mathbf{v}+\grad\delta\mathbf{v}:\boldsymbol{\mathcal{C}}:\grad\Delta\mathbf{u}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)dv\nonumber \\
@@ -32469,11 +32631,11 @@ nolink "false"
  is given by
 \begin_inset Formula 
 \begin{align}
-D\delta W_{int}\left[\Delta J^{f}\right]= & \int_{\Omega^{m}}-\alpha_{f}\phi^{s}\boldsymbol{\tau}'_{J}:\grad\delta\mathbf{v}\Delta J^{f}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\phi^{s}\left(\frac{\phi^{s}}{\phi^{f}}\boldsymbol{\tau}'_{J}\cdot\grad\frac{\phi^{f}}{\phi^{s}}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)\Delta J^{f}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(p''\grad J^{f}\Delta J^{f}+p'\grad\Delta J^{f}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\left(\frac{1}{\phi^{f}}\boldsymbol{\tau}'_{J}\Delta J^{f}\cdot\grad\phi^{f}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\Delta J^{f}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}'_{J}:\grad\delta\mathbf{w}\Delta J^{f}dv\nonumber \\
+D\delta W_{int}\left[\Delta J^{f}\right]= & \int_{\Omega^{m}}-\alpha_{f}\phi^{s}\boldsymbol{\tau}^{\prime}_{J}:\grad\delta\mathbf{v}\Delta J^{f}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\phi^{s}\left(\frac{\phi^{s}}{\phi^{f}}\boldsymbol{\tau}^{\prime}_{J}\cdot\grad\frac{\phi^{f}}{\phi^{s}}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)\Delta J^{f}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(p^{\prime\prime}\grad J^{f}\Delta J^{f}+p^{\prime}\grad\Delta J^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\left(\frac{1}{\phi^{f}}\boldsymbol{\tau}^{\prime}_{J}\Delta J^{f}\cdot\grad\phi^{f}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\Delta J^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}^{\prime}_{J}:\grad\delta\mathbf{w}\Delta J^{f}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta J^{f}\alpha_{f}\frac{1}{J^{f}}\left(\phi^{f}\frac{\alpha_{m}}{\gamma\alpha_{f}\Delta t}-\frac{1}{J^{f}}\left(\phi^{f}\dot{J}^{f}+\grad J^{f}\cdot\mathbf{w}\right)\right)\Delta J^{f}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta J^{f}\alpha_{f}\frac{1}{J^{f}}\grad\Delta J^{f}\cdot\mathbf{w}\,dv\,.\label{eq:E111}
 \end{align}
@@ -32486,11 +32648,11 @@ D\delta W_{int}\left[\Delta J^{f}\right]= & \int_{\Omega^{m}}-\alpha_{f}\phi^{s}
 \begin_layout Standard
 Here,
  
-\begin_inset Formula $\tilde{p}'$
+\begin_inset Formula $\tilde{p}^{\prime}$
 \end_inset
 
  and 
-\begin_inset Formula $\tilde{p}''$
+\begin_inset Formula $\tilde{p}^{\prime\prime}$
 \end_inset
 
  respectively represent the first and second derivatives of 
@@ -32499,7 +32661,7 @@ Here,
 
 .
  We have also defined 
-\begin_inset Formula $\boldsymbol{\tau}'_{J}$
+\begin_inset Formula $\boldsymbol{\tau}^{\prime}_{J}$
 \end_inset
 
  as the tangent of the viscous stress 
@@ -32513,7 +32675,7 @@ Here,
 ,
 \begin_inset Formula 
 \begin{equation}
-\boldsymbol{\tau}'_{J}=\frac{\partial\boldsymbol{\tau}}{\partial J^{f}}\,.\label{eq:E112}
+\boldsymbol{\tau}^{\prime}_{J}=\frac{\partial\boldsymbol{\tau}}{\partial J^{f}}\,.\label{eq:E112}
 \end{equation}
 
 \end_inset
@@ -32533,9 +32695,9 @@ The linearizations of
  for the solid equations are
 \begin_inset Formula 
 \begin{align}
-D\delta W_{int}\left[\Delta\tilde{c}^{\gamma}\right]= & \int_{\Omega^{m}}-\alpha_{f}R\theta\left(\Phi'_{c}c^{\gamma}+\Phi\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\Phi\tilde{\kappa}^{\gamma}\right)\divg\delta\mathbf{v}\Delta\tilde{c}^{\gamma}dv\nonumber \\
+D\delta W_{int}\left[\Delta\tilde{c}^{\gamma}\right]= & \int_{\Omega^{m}}-\alpha_{f}R\theta\left(\Phi^{\prime}_{c}c^{\gamma}+\Phi\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\Phi\tilde{\kappa}^{\gamma}\right)\divg\delta\mathbf{v}\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}R\theta\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\Delta\tilde{c}^{\gamma}\grad\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\grad\Delta\tilde{c}^{\gamma}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}R\theta\sum_{\beta\neq\gamma}\left(\Phi'_{c}c^{\beta}+\Phi\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)\divg\delta\mathbf{v}\Delta\tilde{c}^{\gamma}dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}R\theta\sum_{\beta\neq\gamma}\left(\Phi^{\prime}_{c}c^{\beta}+\Phi\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)\divg\delta\mathbf{v}\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}R\theta\sum_{\beta\neq\gamma}\phi^{f}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\grad\tilde{c}^{\beta}\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}R\theta\sum_{\beta}\left\{ \frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\left(-\phi^{f}\mathbf{I}+\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\right)+\tilde{\kappa}^{\beta}\frac{\partial}{\partial\tilde{c}^{\gamma}}\left(\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\right)\right\} \cdot\grad\tilde{c}^{\beta}\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}R\theta\tilde{\kappa}^{\gamma}\left(-\phi^{f}\mathbf{I}+\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\right)\cdot\grad\Delta\tilde{c}^{\gamma}dv\nonumber \\
@@ -33465,7 +33627,7 @@ nolink "false"
  the element matrices for the displacement equations are
 \begin_inset Formula 
 \begin{align}
-\mathbf{K}^{uu}_{ab}= & \int_{\Omega^{m}}-\alpha_{f}\left(\Phi+J\Phi'_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\left(\grad N_{a}\otimes\grad N_{b}\right)dv\nonumber \\
+\mathbf{K}^{uu}_{ab}= & \int_{\Omega^{m}}-\alpha_{f}\left(\Phi+J\Phi^{\prime}_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\left(\grad N_{a}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\gamma}\left(-J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\grad N_{a}\otimes\grad N_{b}+\tilde{\kappa}^{\gamma}\grad N_{b}\otimes\grad N_{a}\right)\tilde{c}^{\gamma}R\theta\Phi dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\left(\grad N_{b}\cdot\left(\boldsymbol{\sigma}^{e}\cdot\grad N_{a}\right)\mathbf{I}+\grad N_{a}\cdot\boldsymbol{\mathcal{C}}\cdot\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}+\mathbf{M}\right)dv\nonumber \\
@@ -33682,10 +33844,10 @@ D\delta W_{int}\left[\Delta J^{f}\right]= & \sum_{a}\delta\mathbf{v}_{a}\cdot\su
 where
 \begin_inset Formula 
 \begin{align}
-\mathbf{k}^{uJ}_{ab}= & \int_{\Omega^{m}}\alpha_{f}\phi^{s}N_{a}N_{b}\left(\frac{\phi^{s}}{\phi^{f}}\boldsymbol{\tau}'_{J}\cdot\grad\frac{\phi^{f}}{\phi^{s}}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}N_{b}\boldsymbol{\tau}'_{J}\cdot\grad N_{a}\,dv\,,\nonumber \\
-\mathbf{k}^{wJ}_{ab} & =\int_{\Omega^{m}}\alpha_{f}N_{a}\left(N_{b}\left(\tilde{p}''\grad J^{f}-\frac{1}{\phi^{f}}\boldsymbol{\tau}'_{J}\cdot\grad\phi^{f}-\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)+\grad N_{b}\tilde{p}'\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{b}\boldsymbol{\tau}'_{J}\cdot\grad N_{a}\,dv\,,\nonumber \\
+\mathbf{k}^{uJ}_{ab}= & \int_{\Omega^{m}}\alpha_{f}\phi^{s}N_{a}N_{b}\left(\frac{\phi^{s}}{\phi^{f}}\boldsymbol{\tau}^{\prime}_{J}\cdot\grad\frac{\phi^{f}}{\phi^{s}}+\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}N_{b}\boldsymbol{\tau}^{\prime}_{J}\cdot\grad N_{a}\,dv\,,\nonumber \\
+\mathbf{k}^{wJ}_{ab} & =\int_{\Omega^{m}}\alpha_{f}N_{a}\left(N_{b}\left(\tilde{p}^{\prime\prime}\grad J^{f}-\frac{1}{\phi^{f}}\boldsymbol{\tau}^{\prime}_{J}\cdot\grad\phi^{f}-\frac{\rho^{f}_{T}}{J^{f}}\mathbf{a}^{f}\right)+\grad N_{b}\tilde{p}^{\prime}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{b}\boldsymbol{\tau}^{\prime}_{J}\cdot\grad N_{a}\,dv\,,\nonumber \\
 k^{JJ}_{ab} & =\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{J^{f}}\left(\left(\phi^{f}\frac{\alpha_{m}}{\gamma\alpha_{f}\Delta t}-\frac{1}{J^{f}}\left(\phi^{f}\dot{J}^{f}+\grad J^{f}\cdot\mathbf{w}\right)\right)N_{b}+\grad N_{b}\cdot\mathbf{w}\right)dv\,,\nonumber \\
 k^{cJ}_{ab} & =0\,\,\text{(without the continuity-consistent correction of Sec.~\ref{subsec:MFSI-Convective-Form}).}\label{eq:E237}
 \end{align}
@@ -33790,7 +33952,7 @@ nolink "false"
 .
 \begin_inset Formula 
 \begin{align}
-\mathbf{k}^{uc}_{ab}= & \int_{\Omega^{m}}-\alpha_{f}\grad N_{a}N_{b}R\theta\left(\Phi'_{c^{\gamma}}c^{\gamma}+\Phi\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\Phi\tilde{\kappa}^{\gamma}\right)dv\nonumber \\
+\mathbf{k}^{uc}_{ab}= & \int_{\Omega^{m}}-\alpha_{f}\grad N_{a}N_{b}R\theta\left(\Phi^{\prime}_{c^{\gamma}}c^{\gamma}+\Phi\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\Phi\tilde{\kappa}^{\gamma}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}N_{b}\grad\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}N_{b}R\theta\left(\left(\left(\mathbf{d}^{\gamma}\right)^{-1}\underline{\otimes}\left(\mathbf{d}^{\gamma}\right)^{-1}\right):\frac{\partial\mathbf{d}^{\gamma}}{\partial\tilde{c}^{\gamma}}-\frac{1}{\phi^{f}}\frac{\partial_{\gamma}d^{\gamma}_{0}}{\left(d^{\gamma}_{0}\right)^{2}}\mathbf{I}\right)\cdot\mathbf{j}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}R\theta\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\frac{\partial\mathbf{d}^{\gamma}}{\partial\tilde{c}^{\gamma}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
@@ -33800,7 +33962,7 @@ nolink "false"
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\tilde{\kappa}^{\gamma}\left(\mathbf{I}-\frac{1}{\phi^{f}}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\right)\cdot\phi^{f}\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\tilde{\kappa}^{\gamma}\left(\mathbf{I}-\frac{1}{\phi^{f}}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\right)\cdot N_{b}\left(\left(d^{\gamma}_{0}\right)^{-1}-\tilde{c}^{\gamma}\frac{\partial_{\gamma}d^{\gamma}_{0}}{\left(d^{\gamma}_{0}\right)^{2}}\right)\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}R\theta\frac{\phi^{s}}{\phi^{f}}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}+\tilde{\kappa}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}-c^{\gamma}\frac{\partial_{\gamma}d^{\gamma}_{0}}{\left(d^{\gamma}_{0}\right)^{2}}\right)\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}\grad N_{a}N_{b}R\theta\sum_{\beta\neq\gamma}\left(\Phi'_{c^{\gamma}}c^{\beta}+\Phi\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}\grad N_{a}N_{b}R\theta\sum_{\beta\neq\gamma}\left(\Phi^{\prime}_{c^{\gamma}}c^{\beta}+\Phi\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}R\theta\sum_{\beta\neq\gamma}\phi^{f}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\grad\tilde{c}^{\beta}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}N_{b}R\theta\sum_{\beta\neq\gamma}\left(\left(\left(\mathbf{d}^{\beta}\right)^{-1}\underline{\otimes}\left(\mathbf{d}^{\beta}\right)^{-1}\right):\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\gamma}}-\frac{1}{\phi^{f}}\frac{\partial_{\gamma}d^{\beta}_{0}}{\left(d^{\beta}_{0}\right)^{2}}\mathbf{I}\right)\cdot\mathbf{j}^{\beta}dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}R\theta\sum_{\beta\neq\gamma}\left(\mathbf{d}^{\beta}\right)^{-1}\cdot\tilde{\kappa}^{\beta}\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\gamma}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
@@ -55955,11 +56117,25 @@ where
 \end_inset
 
 ,
+ when the sum in eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:flow-element-length"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ vanishes,
+ or when the element is not a solid element,
  
 \begin_inset Formula $h$
 \end_inset
 
- is the cube root of the element volume.
+ is the cube root of the current element volume.
  Since 
 \begin_inset Formula $\kappa_{a}$
 \end_inset
@@ -56436,6 +56612,13 @@ where
 \end_inset
 
 .
+ (a coefficient file requires them;
+ coefficients given in the input file may be any function of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ for which the third derivatives are approximated by central differences of the second derivative).
  Outside the interval of each series,
  the series is continued by its second-order Taylor expansion about the nearest end point.
  This keeps the iterates of the nonlinear solver well behaved,
@@ -56615,6 +56798,35 @@ where the
 
  recovers the ideal gas,
  and the remaining terms represent the departure from it.
+ When the number of pressure coefficients 
+\begin_inset Formula $n$
+\end_inset
+
+ is set to zero,
+ it is taken as the highest index of the 
+\begin_inset Formula $A_{k}$
+\end_inset
+
+ that are defined,
+ or 
+\begin_inset Formula $n=1$
+\end_inset
+
+ with 
+\begin_inset Formula $A_{1}=1$
+\end_inset
+
+ (the ideal gas) if none is defined.
+ The implementation also requires a positive universal gas constant 
+\begin_inset Formula $R$
+\end_inset
+
+ among the global constants,
+ although 
+\begin_inset Formula $R$
+\end_inset
+
+ does not enter these expressions.
  Without 
 \begin_inset Formula $A_{0}$
 \end_inset
@@ -56718,8 +56930,8 @@ With the sums
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\frac{\partial p}{\partial J} & =-\frac{P_{r}\hat{T}}{J^{2}}S_{1}\,, & \frac{\partial^{2}p}{\partial J^{2}} & =\frac{P_{r}\hat{T}}{J^{3}}\left(2S_{1}+\frac{\hat{T}}{J}S_{2}\right)\,,\\
-\frac{\partial p}{\partial T} & =\frac{P_{r}}{T_{r}}\sum^{n}_{k=0}\left(A'_{k}y^{k}+\frac{k}{J}A_{k}y^{k-1}\right)\,, & \frac{\partial^{2}p}{\partial J\partial T} & =-\frac{P_{r}}{T_{r}J^{2}}\left(S_{1}+\hat{T}S'_{1}\right)\,,\\
-\frac{\partial^{2}p}{\partial T^{2}} & =\frac{P_{r}}{T^{2}_{r}}\sum^{n}_{k=0}\left(A''_{k}y^{k}+\frac{2k}{J}A'_{k}y^{k-1}+\frac{k\left(k-1\right)}{J^{2}}A_{k}y^{k-2}\right)\,, & S'_{1} & =\sum^{n}_{k=1}kA'_{k}y^{k-1}+\frac{S_{2}}{J}\,.
+\frac{\partial p}{\partial T} & =\frac{P_{r}}{T_{r}}\sum^{n}_{k=0}\left(A^{\prime}_{k}y^{k}+\frac{k}{J}A_{k}y^{k-1}\right)\,, & \frac{\partial^{2}p}{\partial J\partial T} & =-\frac{P_{r}}{T_{r}J^{2}}\left(S_{1}+\hat{T}S^{\prime}_{1}\right)\,,\\
+\frac{\partial^{2}p}{\partial T^{2}} & =\frac{P_{r}}{T^{2}_{r}}\sum^{n}_{k=0}\left(A^{\prime\prime}_{k}y^{k}+\frac{2k}{J}A^{\prime}_{k}y^{k-1}+\frac{k\left(k-1\right)}{J^{2}}A_{k}y^{k-2}\right)\,, & S^{\prime}_{1} & =\sum^{n}_{k=1}kA^{\prime}_{k}y^{k-1}+\frac{S_{2}}{J}\,.
 \end{aligned}
 \label{eq:real-gas-dp}
 \end{equation}
@@ -56729,7 +56941,7 @@ With the sums
 The isochoric specific heat capacity is represented by a separate expansion,
 \begin_inset Formula 
 \begin{equation}
-c_{v}=\frac{P_{r}}{\rho_{r}T_{r}}\sum^{m-1}_{k=0}C_{k}\left(\hat{T}\right)y^{k}\,,\quad\frac{\partial c_{v}}{\partial J}=-\frac{P_{r}}{\rho_{r}T_{r}}\frac{x}{J}\sum^{m-1}_{k=1}kC_{k}y^{k-1}\,,\quad\frac{\partial c_{v}}{\partial T}=\frac{P_{r}}{\rho_{r}T^{2}_{r}}\sum^{m-1}_{k=0}\left(C'_{k}y^{k}+\frac{k}{J}C_{k}y^{k-1}\right)\,,\label{eq:real-gas-cv}
+c_{v}=\frac{P_{r}}{\rho_{r}T_{r}}\sum^{m-1}_{k=0}C_{k}\left(\hat{T}\right)y^{k}\,,\quad\frac{\partial c_{v}}{\partial J}=-\frac{P_{r}}{\rho_{r}T_{r}}\frac{x}{J}\sum^{m-1}_{k=1}kC_{k}y^{k-1}\,,\quad\frac{\partial c_{v}}{\partial T}=\frac{P_{r}}{\rho_{r}T^{2}_{r}}\sum^{m-1}_{k=0}\left(C^{\prime}_{k}y^{k}+\frac{k}{J}C_{k}y^{k-1}\right)\,,\label{eq:real-gas-cv}
 \end{equation}
 
 \end_inset
@@ -56765,7 +56977,11 @@ The volume ratio at a given temperature and pressure is obtained in closed form 
 \begin_inset Formula $n=2$
 \end_inset
 
- (the positive root of a quadratic),
+ (the root of a quadratic that reduces to the linear solution as 
+\begin_inset Formula $A_{2}\rightarrow0$
+\end_inset
+
+),
  after subtracting 
 \begin_inset Formula $A_{0}$
 \end_inset
@@ -56869,6 +57085,25 @@ where the
 \end_inset
 
  vanishes in the referential state.
+ The coefficients 
+\begin_inset Formula $C_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $C_{1}$
+\end_inset
+
+ are required,
+ with 
+\begin_inset Formula $C_{1}\left(1\right)<0$
+\end_inset
+
+,
+ since 
+\begin_inset Formula $-P_{r}C_{1}\left(1\right)$
+\end_inset
+
+ is the isothermal bulk modulus in the referential state.
  Integrating 
 \begin_inset Formula $p=-\rho_{r}\partial a/\partial J$
 \end_inset
@@ -57059,7 +57294,7 @@ where the
  Its derivatives are
 \begin_inset Formula 
 \begin{equation}
-\frac{\partial\hat{f}}{\partial T}=\frac{1}{T_{r}}\sum^{n}_{k=0}c'_{k}z^{k}\,,\quad\frac{\partial\hat{f}}{\partial J}=\frac{dz}{dJ}\sum^{n}_{k=1}kc_{k}z^{k-1}\,,\quad\frac{dz}{dJ}=\frac{1}{J}\,,\;1\;\textrm{or}\;-\frac{1}{J^{2}}\,.\label{eq:transport-virial-d}
+\frac{\partial\hat{f}}{\partial T}=\frac{1}{T_{r}}\sum^{n}_{k=0}c^{\prime}_{k}z^{k}\,,\quad\frac{\partial\hat{f}}{\partial J}=\frac{dz}{dJ}\sum^{n}_{k=1}kc_{k}z^{k-1}\,,\quad\frac{dz}{dJ}=\frac{1}{J}\,,\;1\;\textrm{or}\;-\frac{1}{J^{2}}\,.\label{eq:transport-virial-d}
 \end{equation}
 
 \end_inset
@@ -57128,6 +57363,109 @@ variable
 \emph default
  selects 
 \begin_inset Formula $z$
+\end_inset
+
+ (
+\family typewriter
+lnJ
+\family default
+,
+ 
+\family typewriter
+J-1
+\family default
+ or 
+\family typewriter
+1/J-1
+\family default
+;
+ the default is 
+\family typewriter
+lnJ
+\family default
+).
+ It accepts at most seven coefficients (
+\begin_inset Formula $n\le6$
+\end_inset
+
+),
+ which must be given without gaps starting with 
+\begin_inset Formula $c_{0}$
+\end_inset
+
+.
+ The 
+\emph on
+temperature dependent
+\emph default
+ property is a normalized function 
+\begin_inset Formula $\hat{f}\left(\hat{T}\right)$
+\end_inset
+
+ alone,
+ with 
+\begin_inset Formula $\partial\hat{f}/\partial T=\hat{f}^{\prime}/T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $\partial\hat{f}/\partial J=0$
+\end_inset
+
+,
+ and the 
+\emph on
+constant
+\emph default
+ property is 
+\begin_inset Formula $\hat{f}=1$
+\end_inset
+
+,
+ which is used when no normalized function is specified.
+\end_layout
+
+\begin_layout Standard
+The heat flux follows Fourier's law,
+ 
+\begin_inset Formula $\mathbf{q}=-K\,\grad T$
+\end_inset
+
+,
+ with the thermal conductivity 
+\begin_inset Formula $K=K_{r}\hat{K}\left(T,J\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $K_{r}$
+\end_inset
+
+ is the referential thermal conductivity and 
+\begin_inset Formula $\hat{K}$
+\end_inset
+
+ is its normalized function of state.
+ The derivatives of 
+\begin_inset Formula $K$
+\end_inset
+
+ with respect to 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ are included in the linearization of the energy balance of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermofluid-Energy-Balance"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
 \end_inset
 
 .

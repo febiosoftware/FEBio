@@ -26,6 +26,7 @@ SOFTWARE.*/
 
 
 
+#include <limits>
 #include "FERealVaporIsentropic.h"
 #include <FECore/FEModel.h>
 #include "FEFluidMaterialPoint.h"
@@ -281,7 +282,7 @@ bool FERealVaporIsentropic::SolveTemperature(double Jv, double& That) const
         Sums(Th, Jv, 2, G);
         double s = -sc*(G[1][0] + G[0][1]/Th);
         double cv = sc*(-Th*G[2][0] - 2*G[1][1] + (G[0][1] - G[0][2])/Th);
-        if (cv <= 0) return false;
+        if (cv <= 0) { That = Th; return false; }
         double dy = -(s - m_s0)/cv;
         if (dy > 0.5) dy = 0.5; else if (dy < -0.5) dy = -0.5;
         y += dy;
@@ -296,7 +297,11 @@ bool FERealVaporIsentropic::IsentropicState(double J, double& T, double& p, doub
 {
     const double Jv = m_c*J;
     double That;
-    if (SolveTemperature(Jv, That) == false) return false;
+    if (SolveTemperature(Jv, That) == false) {
+        // no isentropic state: return NaN so that the solver rejects the iterate and cuts back
+        T = p = dp = d2p = std::numeric_limits<double>::quiet_NaN();
+        return false;
+    }
 
     double G[4][4];
     Sums(That, Jv, 3, G);
@@ -376,7 +381,7 @@ double FERealVaporIsentropic::SpecificFreeEnergy(FEMaterialPoint& mp)
 {
     const double J = FluidJ(mp), Jv = m_c*J;
     double That;
-    SolveTemperature(Jv, That);
+    if (SolveTemperature(Jv, That) == false) return std::numeric_limits<double>::quiet_NaN();
     return InternalEnergy(That, Jv) - m_u0 + (m_P0 - m_Pr)/m_rho0*(J - 1);
 }
 
@@ -391,7 +396,7 @@ double FERealVaporIsentropic::IsochoricSpecificHeatCapacity(FEMaterialPoint& mp)
 {
     const double Jv = m_c*FluidJ(mp);
     double That, G[4][4];
-    SolveTemperature(Jv, That);
+    if (SolveTemperature(Jv, That) == false) return std::numeric_limits<double>::quiet_NaN();
     Sums(That, Jv, 2, G);
     return m_Pr/(m_rhor*m_Tr)*(-That*G[2][0] - 2*G[1][1] + (G[0][1] - G[0][2])/That);
 }
@@ -401,7 +406,7 @@ double FERealVaporIsentropic::IsobaricSpecificHeatCapacity(FEMaterialPoint& mp)
 {
     const double Jv = m_c*FluidJ(mp);
     double That, G[4][4];
-    SolveTemperature(Jv, That);
+    if (SolveTemperature(Jv, That) == false) return std::numeric_limits<double>::quiet_NaN();
     Sums(That, Jv, 2, G);
     double cv = m_Pr/(m_rhor*m_Tr)*(-That*G[2][0] - 2*G[1][1] + (G[0][1] - G[0][2])/That);
     double pT = m_Pr/(Jv*m_Tr)*(G[1][1] + G[0][2]/That);
