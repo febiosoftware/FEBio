@@ -56056,15 +56056,14 @@ In these derivatives,
 \end_inset
 
 ,
- where 
-\begin_inset Formula $\chi=\partial\kappa_{a}/\partial\varepsilon=\rho\,h\left(C_{q}\,h\,\varepsilon/\left(2r\right)-C_{l}\,c\,s\,\varepsilon/\left(2r^{3}\right)\right)$
+ where
+\begin_inset Formula 
+\begin{equation}
+\chi=\frac{\partial\kappa_{a}}{\partial\varepsilon}=\rho\,h\left(C_{q}\,h\,\frac{\varepsilon}{2r}-C_{l}\,c\,\frac{s\,\varepsilon}{2r^{3}}\right)\,,\quad\frac{\partial\varepsilon}{\partial J}=\frac{0.01}{\rho h}\left(\frac{\partial\left(\rho c\right)}{\partial J}-c\,\frac{\partial\rho}{\partial J}\right)\,.\label{eq:artificial-bulk-viscosity-epsilon-derivatives}
+\end{equation}
+
 \end_inset
 
- and 
-\begin_inset Formula $\partial\varepsilon/\partial J=\left(0.01/\left(\rho h\right)\right)\left(\partial\left(\rho c\right)/\partial J-c\,\partial\rho/\partial J\right)$
-\end_inset
-
-.
  The artificial bulk viscosity does not stabilize the advective terms of the momentum equation,
  since it vanishes wherever the flow expands;
  the shear viscosity must therefore remain large enough to keep the cell Reynolds number 
