@@ -64,10 +64,16 @@ public:
     double TangentBulkViscosityTemperature(FEMaterialPoint& mp);
     double TangentBulkViscosityStrain(FEMaterialPoint& mp);
     
+    //! artificial (shock-capturing) bulk viscosity and its derivatives with respect to
+    //! the compression rate s = -tr(D), the volume ratio J and the temperature T
+    double ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk_ds = nullptr, double* dk_dJ = nullptr, double* dk_dT = nullptr);
+    
 public:
     // viscosities
     double              m_kappa;    //!< referential bulk viscosity
     double              m_mu;       //!< referential shear viscosity
+    double              m_Cq;       //!< quadratic (von Neumann-Richtmyer) artificial bulk viscosity coefficient
+    double              m_Cl;       //!< linear (Landshoff) artificial bulk viscosity coefficient
     FEThermoFluidProperty*  m_kappahat; //!< normalized bulk viscosity
     FEThermoFluidProperty*  m_muhat;    //!< normalized shear viscosity
     

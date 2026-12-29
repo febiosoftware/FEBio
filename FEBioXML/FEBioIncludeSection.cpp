@@ -47,5 +47,9 @@ void FEBioIncludeSection::Parse(XMLTag& tag)
 
 	// read the file
 	if (GetFEBioImport()->ReadFile(szin, false) == false)
-		throw XMLReader::InvalidValue(tag);
+	{
+		char szerr[256] = { 0 };
+		GetFEBioImport()->GetErrorMessage(szerr);
+		throw FEFileException("Failed reading included file %s:\n%s", szin, szerr);
+	}
 }

@@ -216,7 +216,9 @@ double FENewtonianFluid::FlowElementLength(FEMaterialPoint& mp)
         }
     }
 
-    double V = GetFEModel()->GetMesh().CurrentElementVolume(*pe);
+    FEMeshPartition* part = pe->GetMeshPartition();
+    FEMesh* mesh = (part ? part->GetMesh() : nullptr);
+    double V = (mesh ? mesh->CurrentElementVolume(*pe) : 0);
     return (V > 0) ? cbrt(V) : 0;
 }
 
@@ -228,7 +230,7 @@ double FENewtonianFluid::FlowElementLength(FEMaterialPoint& mp)
 //! where h is the element length along the local flow direction, c the acoustic
 //! speed, w(s) a smoothed Heaviside step and phi(s) a smoothed max(s,0), so that the
 //! viscosity vanishes in expansion and in uniform flow. The smoothing width is
-//! eps = 0.01*c/h. In the derivative with respect to J, eps is held fixed.
+//! eps = 0.01*c/h; its dependence on J (through c) is included in the tangent.
 double FENewtonianFluid::ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk_ds, double* dk_dJ)
 {
     if (dk_ds) *dk_ds = 0;
@@ -256,11 +258,15 @@ double FENewtonianFluid::ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk
 
     // smoothed switches
     double eps = 0.01*c/h;
-    if (eps <= 0) eps = 1e-12;
+    bool beps = (eps > 0);
+    if (!beps) eps = 1e-12;
     double r = sqrt(s*s + eps*eps);
     double w = 0.5*(1.0 + s/r);     // smoothed Heaviside(s)
     double phi = 0.5*(s + r);       // smoothed max(s,0), phi' = w
     double dw = 0.5*eps*eps/(r*r*r);
+    // derivatives with respect to the smoothing width eps (which depends on J through c)
+    double dphie = beps ? 0.5*eps/r : 0;
+    double dwe = beps ? -0.5*s*eps/(r*r*r) : 0;
 
     double ka = m_Cq*rho*h*h*phi + m_Cl*rhoc*h*w;
 
@@ -268,7 +274,8 @@ double FENewtonianFluid::ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk
     if (dk_dJ) {
         double drho = -rho/J;
         double drhoc = (rhoc > 0) ? -rhor*fluid->Tangent_Pressure_Strain_Strain(mp)/(2*rhoc) : 0;
-        *dk_dJ = m_Cq*h*h*phi*drho + m_Cl*h*w*drhoc;
+        double deps = (rho > 0) ? 0.01*(drhoc - c*drho)/(rho*h) : 0;
+        *dk_dJ = m_Cq*h*h*(phi*drho + rho*dphie*deps) + m_Cl*h*(w*drhoc + rhoc*dwe*deps);
     }
     return ka;
 }

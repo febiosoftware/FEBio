@@ -30,13 +30,19 @@
 #include "febiothermofluid_api.h"
 
 //-----------------------------------------------------------------------------
-//! Base class for the viscous part of the fluid response.
-//! These materials provide the viscous stress and its tangents.
+//! Real liquid, with the gauge pressure given by a virial expansion in the
+//! volumetric strain e = J - 1,
+//!     p(T,J) = Pr * sum_{k=0}^{n} C_k(That) e^k ,   That = (Tr + T)/Tr ,
+//! and the specific free energy
+//!     a(T,J) = (Pr/rhor) * [ a0(That) - sum_{k=0}^{n} C_k(That) e^(k+1)/(k+1) ] ,
+//! from which the entropy, internal energy and heat capacities follow.
+//! All functions are non-dimensional functions of That. C0(1) = 0 ensures that
+//! p = 0 in the reference configuration (T = 0, J = 1).
 //!
 class FEBIOTHERMOFLUID_API FERealLiquid : public FEThermoElasticFluid
 {
 public:
-    enum { MAX_NVC = 3 };
+    enum { MAX_NVC = 10 };
     
 public:
     FERealLiquid(FEModel* pfem);
@@ -92,25 +98,29 @@ public:
     
     //! fluid pressure from state variables
     double Pressure(const double ef, const double T);
-    
+
+private:
+    //! normalized pressure p/Pr and its derivatives with respect to e (n) and That (m)
+    double phat(double That, double e, int n, int m) const;
+
+    //! sum_k C_k^(m)(That) e^(k+1)/(k+1), where ^(m) is the m-th derivative with respect to That
+    double gsum(double That, double e, int m) const;
+
+    //! m-th derivative of a function with respect to That (m <= 3; m = 3 exact for Chebyshev, else central difference)
+    static double deriv(const FEFunction1D* f, double x, int m);
+
 public:
     double      m_R;        //!< universal gas constant
     double      m_Pr;       //!< referential absolute pressure
     double      m_Tr;       //!< referential absolute temperature
     double      m_rhor;     //!< referential mass density
-    FEFunction1D*   m_psat;         //!< normalized gauge pressure on saturation curve (multiply by m_Pr to get actual value)
-    FEFunction1D*   m_asat;         //!< normalized specific free energy on saturation curve (multiply by m_Pr/m_rhor to get actual value)
-    FEFunction1D*   m_ssat;         //!< normalized specific entropy on saturation curve (multiply by m_Pr/m_rhor*m_Tr to get actual value)
-    FEFunction1D*   m_esat;         //!< dilatation on saturation curve
-    FEFunction1D*   m_B[MAX_NVC];   //!< non-dimensional virial coefficients for pressure constitutive relation
-    FEFunction1D*   m_cvsat;        //!< normalized isochoric specific heat capacity on saturation curve (multiply by m_Pr/m_rhor*m_Tr to get actual value)
-    FEFunction1D*   m_C[MAX_NVC];   //!< non-dimensional virial coefficients for isochoric specific heat capacity
+    FEFunction1D*   m_a0;           //!< normalized specific free energy at J = 1 (multiply by m_Pr/m_rhor to get actual value)
+    FEFunction1D*   m_C[MAX_NVC+1]; //!< non-dimensional virial coefficients C0..Cn of the pressure
 
     FEThermoFluid*  m_pMat; //!< parent thermo-fluid material
 
 private:
-    int             m_nvb;          //!< number of virial coefficients for pressure constitutive model
-    int             m_nvc;          //!< number of virial coefficients for cv constitutive model
+    int             m_nvc;          //!< highest power n in the pressure virial expansion
 
     // declare parameter list
     DECLARE_FECORE_CLASS();

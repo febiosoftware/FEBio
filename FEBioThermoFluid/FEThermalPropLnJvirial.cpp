@@ -33,6 +33,7 @@ SOFTWARE.*/
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEThermalPropLnJvirial, FEThermoFluidProperty)
+    ADD_PARAMETER(m_var, "variable")->setLongName("expansion variable")->setEnums("lnJ\0J-1\0001/J-1\0");
     ADD_PROPERTY(m_coef[0] , "c0"   )->SetLongName("0th normalized viscosity coefficient");
     ADD_PROPERTY(m_coef[1] , "c1" , FEProperty::Optional)->SetLongName("1st normalized coefficient");
     ADD_PROPERTY(m_coef[2] , "c2" , FEProperty::Optional)->SetLongName("2nd normalized coefficient");
@@ -47,6 +48,20 @@ END_FECORE_CLASS();
 FEThermalPropLnJvirial::FEThermalPropLnJvirial(FEModel* pfem) : FEThermoFluidProperty(pfem)
 {
     for (int k=0; k<MAX_COEF; ++k) m_coef[k] = nullptr;
+    m_var = LNJ;
+    m_ncoef = 0;
+    m_Tr = m_Pr = 0;
+}
+
+//-----------------------------------------------------------------------------
+//! expansion variable z(J) and its derivative dz/dJ
+void FEThermalPropLnJvirial::Variable(double J, double& z, double& dz) const
+{
+    switch (m_var) {
+        case JM1 : z = J - 1;   dz = 1;          break;
+        case INVJ: z = 1/J - 1; dz = -1/(J*J);   break;     // = rho/rhor - 1
+        default  : z = log(J);  dz = 1/J;        break;
+    }
 }
 
 bool FEThermalPropLnJvirial::Init()
@@ -54,12 +69,12 @@ bool FEThermalPropLnJvirial::Init()
     m_Tr = GetGlobalConstant("T");
     if (m_Tr <= 0) { feLogError("A positive referential absolute temperature T must be defined in Globals section"); return false; }
 
+    // the expansion is c0 + c1 lnJ + ... + cn lnJ^n, with no gaps
     m_ncoef = 0;
-    for (int k=0; k<MAX_COEF; ++k) {
-        if (m_coef[k]) {
-            m_coef[k]->Init();
-            ++m_ncoef;
-        }
+    for (int k=0; k<MAX_COEF; ++k) if (m_coef[k]) m_ncoef = k+1;
+    for (int k=0; k<m_ncoef; ++k) {
+        if (m_coef[k] == nullptr) { feLogError("virial coefficient c%d is missing (highest is c%d)", k, m_ncoef-1); return false; }
+        if (!m_coef[k]->Init()) return false;
     }
     if (m_ncoef < 1) { feLogError("At least one virial coefficient should be provided for the viscosity"); return false; }
     
@@ -67,19 +82,17 @@ bool FEThermalPropLnJvirial::Init()
 }
 
 //-----------------------------------------------------------------------------
-//! normalize viscosity
+//! normalized property
 double FEThermalPropLnJvirial::NormalizedProperty(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
-    double T = tf.m_T + m_Tr;
-    double J = 1 + fp.m_ef;
-    double lnJ = log(J);
-    double C[MAX_COEF];
-    for (int k=0; k<m_ncoef; ++k) C[k] = m_coef[k]->value(T);
-    double eta = C[0];
-    for (int k=1; k<m_ncoef; ++k) eta += C[k]*pow(lnJ,k);
+    double That = (tf.m_T + m_Tr)/m_Tr;   // coefficients are functions of T/Tr
+    double z, dz;
+    Variable(1 + fp.m_ef, z, dz);
+    double eta = 0, zk = 1;
+    for (int k=0; k<m_ncoef; ++k, zk *= z) eta += m_coef[k]->value(That)*zk;
     
     return eta;
 }
@@ -91,15 +104,13 @@ double FEThermalPropLnJvirial::Tangent_NormalizedProperty_Temperature(FEMaterial
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
-    double T = tf.m_T + m_Tr;
-    double J = 1 + fp.m_ef;
-    double lnJ = log(J);
-    double dC[MAX_COEF];
-    for (int k=0; k<m_ncoef; ++k) dC[k] = m_coef[k]->derive(T);
-    double detadT = dC[0];
-    for (int k=1; k<m_ncoef; ++k) detadT += dC[k]*pow(lnJ,k);
+    double That = (tf.m_T + m_Tr)/m_Tr;   // coefficients are functions of T/Tr
+    double z, dz;
+    Variable(1 + fp.m_ef, z, dz);
+    double detadT = 0, zk = 1;
+    for (int k=0; k<m_ncoef; ++k, zk *= z) detadT += m_coef[k]->derive(That)*zk;
     
-    return detadT;
+    return detadT/m_Tr;
 }
 
 //-----------------------------------------------------------------------------
@@ -109,14 +120,11 @@ double FEThermalPropLnJvirial::Tangent_NormalizedProperty_Strain(FEMaterialPoint
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
-    double T = tf.m_T + m_Tr;
-    double J = 1 + fp.m_ef;
-    double lnJ = log(J);
-    double C[MAX_COEF];
-    for (int k=1; k<m_ncoef; ++k) C[k] = m_coef[k]->value(T);
-    double detadJ = 0;
-    for (int k=1; k<m_ncoef; ++k) detadJ += k*C[k]*pow(lnJ,k-1);
-    detadJ /= J;
+    double That = (tf.m_T + m_Tr)/m_Tr;   // coefficients are functions of T/Tr
+    double z, dz;
+    Variable(1 + fp.m_ef, z, dz);
+    double detadz = 0, zk = 1;
+    for (int k=1; k<m_ncoef; ++k, zk *= z) detadz += k*m_coef[k]->value(That)*zk;
     
-    return detadJ;
+    return detadz*dz;
 }

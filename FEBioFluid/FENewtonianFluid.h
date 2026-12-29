@@ -68,7 +68,7 @@ public:
     double ArtificialBulkViscosity(FEMaterialPoint& mp, double* dk_ds = nullptr, double* dk_dJ = nullptr);
 
     //! element length along the local flow direction (used by the artificial bulk viscosity)
-    double FlowElementLength(FEMaterialPoint& mp);
+    static double FlowElementLength(FEMaterialPoint& mp);
 
 public:
     double	m_kappa;	//!< bulk viscosity

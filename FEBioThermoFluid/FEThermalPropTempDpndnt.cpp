@@ -74,7 +74,7 @@ double FEThermalPropTempDpndnt::Tangent_NormalizedProperty_Temperature(FEMateria
     FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
     
     double T = tf.m_T/m_Tr+1;
-    double dpropdT = m_prop->derive(T);
+    double dpropdT = m_prop->derive(T)/m_Tr;   // d/dT = (1/Tr) d/dThat
     
     return dpropdT;
 }

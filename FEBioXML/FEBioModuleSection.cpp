@@ -37,28 +37,40 @@ void FEBioModuleSection::Parse(XMLTag &tag)
 {
 	int nversion = GetFileReader()->GetFileVersion();
 
-	// For version 2.5 and up this tag can only be read in once and we 
-	// determine that by inspecting the m_szmod member.
-	if (nversion >= 0x0205)
-	{
-		std::string moduleName = GetBuilder()->GetModuleName();
-		if (moduleName.empty() == false) throw XMLReader::InvalidTag(tag);
-	}
-
 	// get the type attribute
 	const char* szt = tag.AttributeValue("type");
 
 	// some special case
-	if (strcmp(szt, "explicit-solid") == 0)
+	const char* szsolver = nullptr;
+	if (strcmp(szt, "explicit-solid") == 0) { szt = "solid"; szsolver = "explicit-solid"; }
+	else if (strcmp(szt, "CG-solid"  ) == 0) { szt = "solid"; szsolver = "CG-solid"; }
+
+	// For version 2.5 and up the module can only be defined once. A Module section that
+	// appears again (e.g. in a file read with Include) is accepted only if it agrees with
+	// the module and units already defined, and is otherwise ignored.
+	if (nversion >= 0x0205)
 	{
-		szt = "solid";
-		GetBuilder()->SetDefaultSolver("explicit-solid");
+		std::string moduleName = GetBuilder()->GetModuleName();
+		if (moduleName.empty() == false)
+		{
+			if (moduleName != szt) throw FEFileException("Module type \"%s\" differs from the model's module \"%s\"", szt, moduleName.c_str());
+			if (tag.isempty() || tag.isleaf()) return;
+			++tag;
+			do {
+				if (tag == "units")
+				{
+					const char* szunits = tag.szvalue();
+					const char* szcur = GetFEModel()->GetUnits();
+					if (szunits && szunits[0] && szcur && szcur[0] && (strcmp(szunits, szcur) != 0))
+						throw FEFileException("Module units \"%s\" differ from the model's units \"%s\"", szunits, szcur);
+				}
+				++tag;
+			} while (!tag.isend());
+			return;
+		}
 	}
-	else if (strcmp(szt, "CG-solid") == 0)
-	{
-		szt = "solid";
-		GetBuilder()->SetDefaultSolver("CG-solid");
-	}
+
+	if (szsolver) GetBuilder()->SetDefaultSolver(szsolver);
 
 	GetBuilder()->SetActiveModule(szt);
 

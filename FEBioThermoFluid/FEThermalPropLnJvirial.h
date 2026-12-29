@@ -31,12 +31,15 @@ SOFTWARE.*/
 #include <FECore/FEFunction1D.h>
 
 //-----------------------------------------------------------------------------
-// This class implements a thermofluid property which is a virial expansion in lnJ
+// This class implements a thermofluid property which is a virial expansion in lnJ,
+// prop = sum_k c_k(That) z^k, with the coefficients functions of That = T/Tr (absolute temperatures).
+// The expansion variable z is lnJ (default), J-1, or 1/J-1 (= rho/rhor - 1, a density expansion, suited to gases).
 
 class FEBIOTHERMOFLUID_API FEThermalPropLnJvirial :	public FEThermoFluidProperty
 {
 public:
     enum { MAX_COEF = 7 };
+    enum { LNJ = 0, JM1 = 1, INVJ = 2 };   //!< expansion variable z = lnJ, J-1, 1/J-1
     
 public:
 	//! constructor
@@ -59,7 +62,12 @@ public:
     double          m_Pr;           //!< referential absolute pressure
     double          m_Tr;           //!< referential absolute temperature
 
+    int             m_var;          //!< expansion variable (LNJ, JM1, INVJ)
+
 private:
+    //! expansion variable z(J) and its derivative dz/dJ
+    void Variable(double J, double& z, double& dz) const;
+
     int             m_ncoef;                    //!< number of coefficients in the virial expansion
 		
 	// declare parameter list

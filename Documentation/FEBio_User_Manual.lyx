@@ -8056,6 +8056,30 @@ Mesh
 \end_layout
 
 \begin_layout Standard
+The included file may also begin with a 
+\emph on
+Module
+\emph default
+ section,
+ so that the same file can be read with 
+\emph on
+Include
+\emph default
+,
+ read with the 
+\emph on
+from
+\emph default
+ attribute,
+ or imported into FEBio Studio.
+ The Module section of the included file is ignored if its type and units agree with those of the model;
+ otherwise an error is reported.
+ This prevents,
+ for example,
+ a material defined in CGS units from being included in a model defined in SI units.
+\end_layout
+
+\begin_layout Standard
 Note that the contents of the entire file will be included.
  This is different from the 
 \shape italic
@@ -114030,6 +114054,22 @@ where
 
 .
  These parameters require the Newtonian fluid to be the viscous component of a fluid material.
+ The 
+\family typewriter
+Newtonian thermofluid
+\family default
+ offers the same parameters for thermo-fluid analyses (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
  The total bulk viscosity,
  including 
 \begin_inset Formula $\kappa_{a}$
@@ -117670,6 +117710,22 @@ nolink "false"
 
 \end_inset
 
+),
+ 
+\family typewriter
+real liquid
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Liquid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
 ) and 
 \family typewriter
 real vapor ln-virial
@@ -119055,6 +119111,1635 @@ Globals
  in the thermo-fluid material,
  in CGS units.
  An ambient temperature of 200 K is then set with an initial relative temperature of 60 K.
+\end_layout
+
+\begin_layout Subsection
+Real Liquid
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Real-Liquid"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+real liquid
+\family default
+ describes a compressed liquid in thermo-fluid analyses.
+ It must be the 
+\family typewriter
+<elastic>
+\family default
+ property of a 
+\emph on
+thermo-fluid
+\emph default
+ material.
+ The gauge pressure relative to 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ is expanded in powers of the volumetric strain 
+\begin_inset Formula $e=J-1$
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+p=P_{r}\sum^{n}_{k=0}C_{k}\left(\hat{T}\right)e^{k}\,,\quad e=J-1\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:UM-real-liquid-p}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ are the referential absolute temperature and pressure,
+ given by the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section,
+ 
+\begin_inset Formula $J=1+e_{f}$
+\end_inset
+
+ is the volume ratio relative to the referential state,
+ 
+\begin_inset Formula $n$
+\end_inset
+
+ is the highest power of the expansion,
+ and the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are dimensionless functions of the normalized temperature 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+.
+ The coefficient 
+\begin_inset Formula $C_{0}$
+\end_inset
+
+ is the normalized thermal pressure at 
+\begin_inset Formula $J=1$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $-C_{1}$
+\end_inset
+
+ is the normalized isothermal bulk modulus at 
+\begin_inset Formula $J=1$
+\end_inset
+
+.
+ The specific free energy consistent with this pressure is
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[a_{0}\left(\hat{T}\right)-\sum^{n}_{k=0}C_{k}\left(\hat{T}\right)\frac{e^{k+1}}{k+1}\right]\,,\label{eq:UM-real-liquid-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ is the referential density of the thermo-fluid material and 
+\begin_inset Formula $a_{0}$
+\end_inset
+
+ is the normalized specific free energy at 
+\begin_inset Formula $J=1$
+\end_inset
+
+.
+ The entropy,
+ internal energy and heat capacities all follow from this free energy,
+ so the model is thermodynamically consistent.
+ In particular,
+ with a prime denoting 
+\begin_inset Formula $d/d\hat{T}$
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+c_{v}=\frac{P_{r}}{\rho_{r}T_{r}}\hat{T}\left[-a^{\prime\prime}\left(\hat{T}\right)+\sum^{n}_{k=0}C^{\prime\prime}_{k}\left(\hat{T}\right)\frac{e^{k+1}}{k+1}\right]\,,\label{eq:UM-real-liquid-cv}
+\end{equation}
+
+\end_inset
+
+and 
+\begin_inset Formula $c_{p}=c_{v}-T\left(\partial p/\partial T\right)^{2}/\left(\rho_{r}\partial p/\partial J\right)$
+\end_inset
+
+.
+ Thus 
+\begin_inset Formula $a_{0}$
+\end_inset
+
+ is fitted to the free energy,
+ entropy or heat capacity of the liquid at 
+\begin_inset Formula $J=1$
+\end_inset
+
+,
+ and the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ to its pressure (see the section Gases,
+ Vapors and Liquids of the Theory Manual).
+\end_layout
+
+\begin_layout Standard
+The gauge pressure vanishes in the referential state (
+\begin_inset Formula $\hat{T}=1$
+\end_inset
+
+,
+ 
+\begin_inset Formula $J=1$
+\end_inset
+
+) when 
+\begin_inset Formula $C_{0}\left(1\right)=0$
+\end_inset
+
+;
+ a warning is issued otherwise.
+ 
+\begin_inset Formula $C_{1}\left(1\right)$
+\end_inset
+
+ must be negative.
+ The volume ratio at a given temperature and pressure,
+ needed for initial conditions and prescribed pressures,
+ is exact when 
+\begin_inset Formula $n=1$
+\end_inset
+
+,
+ and is otherwise obtained by Newton iterations starting from the linear solution;
+ the iterations fail if 
+\begin_inset Formula $\partial p/\partial J\geq0$
+\end_inset
+
+,
+ where the liquid is not mechanically stable.
+ The universal gas constant is not used by this model.
+\end_layout
+
+\begin_layout Standard
+The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="4" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<a0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized specific free energy at 
+\begin_inset Formula $J=1$
+\end_inset
+
+,
+ 
+\begin_inset Formula $a_{0}\left(\hat{T}\right)$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C0>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized thermal pressure 
+\begin_inset Formula $C_{0}\left(\hat{T}\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $C_{0}\left(1\right)=0$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C1>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+pressure coefficient 
+\begin_inset Formula $C_{1}\left(\hat{T}\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $C_{1}\left(1\right)<0$
+\end_inset
+
+
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<C2>
+\family default
+,
+ ...
+ 
+\family typewriter
+<C10>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+optional pressure coefficients 
+\begin_inset Formula $C_{k}\left(\hat{T}\right)$
+\end_inset
+
+;
+ the highest one defined sets 
+\begin_inset Formula $n$
+\end_inset
+
+,
+ and all lower ones must be defined
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Each coefficient is a function of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ usually a 
+\emph on
+Chebyshev
+\emph default
+ series (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "sec:Chebyshev-Series-Functions"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ although any function type may be used.
+ Since the coefficients are dimensionless,
+ the same coefficients apply in any consistent system of units,
+ provided that the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section and the density of the material are the temperature,
+ pressure and density of the reference state used in the fit,
+ expressed in the units of the model.
+ The fit is valid only over the range of temperatures and pressures of the data it was fitted to,
+ and the expansion cannot represent the neighborhood of the critical point.
+\end_layout
+
+\begin_layout Standard
+For example,
+ fits of NIST data for liquid water between 273.16 and 573.16 K (
+\begin_inset Formula $n=8$
+\end_inset
+
+,
+ Chebyshev series of degree 20) and for liquid nitrogen between 63.151 and 123.151 K (
+\begin_inset Formula $n=10$
+\end_inset
+
+,
+ degree 14),
+ at pressures from the saturation pressure up to 100 MPa,
+ reproduce the density within maximum relative errors of 
+\begin_inset Formula $2\times10^{-7}$
+\end_inset
+
+ and 
+\begin_inset Formula $5\times10^{-5}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $c_{p}$
+\end_inset
+
+ within 
+\begin_inset Formula $7\times10^{-7}$
+\end_inset
+
+ and 
+\begin_inset Formula $4\times10^{-4}$
+\end_inset
+
+,
+ respectively,
+ on isotherms that were not used in the fit.
+ The reference state of these fits is the triple point:
+ 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ is the triple point temperature,
+ 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ the saturation pressure at that temperature,
+ and 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ the density of the saturated liquid.
+\end_layout
+
+\begin_layout Standard
+A complete thermo-fluid material,
+ including its viscosity and thermal conductivity (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ may be stored in a separate FEBio file that contains 
+\emph on
+Module
+\emph default
+,
+ 
+\emph on
+Globals
+\emph default
+ and 
+\emph on
+Material
+\emph default
+ sections.
+ Such a file can be read with 
+\family typewriter
+<Include>
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Include-Keyword"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ which also sets the constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ required by the coefficients,
+ or with the 
+\emph on
+from
+\emph default
+ attribute of the 
+\emph on
+Material
+\emph default
+ section (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:The-'from'-Attribute"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ in which case the model must define the same constants.
+ For example (with the coefficient lists shortened),
+\end_layout
+
+\begin_layout LyX-Code
+<febio_spec version="4.0">
+\end_layout
+
+\begin_layout LyX-Code
+  <Module type="thermo-fluid"><units>SI</units></Module>
+\end_layout
+
+\begin_layout LyX-Code
+  <Globals>
+\end_layout
+
+\begin_layout LyX-Code
+    <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+      <T>273.16</T>
+\end_layout
+
+\begin_layout LyX-Code
+      <P>611.6543884509999</P>
+\end_layout
+
+\begin_layout LyX-Code
+      <R>8.314462618153</R>
+\end_layout
+
+\begin_layout LyX-Code
+    </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+  </Globals>
+\end_layout
+
+\begin_layout LyX-Code
+  <Material>
+\end_layout
+
+\begin_layout LyX-Code
+    <material id="1" name="water_liquid" type="thermo-fluid">
+\end_layout
+
+\begin_layout LyX-Code
+      <density>999.792520031</density>
+\end_layout
+
+\begin_layout LyX-Code
+      <elastic type="real liquid">
+\end_layout
+
+\begin_layout LyX-Code
+        <a0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+          <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+          <x1>2.098257431541953</x1>
+\end_layout
+
+\begin_layout LyX-Code
+          <coef>...</coef>
+\end_layout
+
+\begin_layout LyX-Code
+        </a0>
+\end_layout
+
+\begin_layout LyX-Code
+        <C0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+          ...
+\end_layout
+
+\begin_layout LyX-Code
+        </C0>
+\end_layout
+
+\begin_layout LyX-Code
+        ...
+\end_layout
+
+\begin_layout LyX-Code
+        <C8 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+          ...
+\end_layout
+
+\begin_layout LyX-Code
+        </C8>
+\end_layout
+
+\begin_layout LyX-Code
+      </elastic>
+\end_layout
+
+\begin_layout LyX-Code
+      <viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+        <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+        <mu>0.00179135785215</mu>
+\end_layout
+
+\begin_layout LyX-Code
+        <muhat type="virial T-lnJ">
+\end_layout
+
+\begin_layout LyX-Code
+          ...
+\end_layout
+
+\begin_layout LyX-Code
+        </muhat>
+\end_layout
+
+\begin_layout LyX-Code
+      </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+      <heat_flux type="Fourier's law">
+\end_layout
+
+\begin_layout LyX-Code
+        <Kr>0.555598539494</Kr>
+\end_layout
+
+\begin_layout LyX-Code
+        <Khat type="virial T-lnJ">
+\end_layout
+
+\begin_layout LyX-Code
+          ...
+\end_layout
+
+\begin_layout LyX-Code
+        </Khat>
+\end_layout
+
+\begin_layout LyX-Code
+      </heat_flux>
+\end_layout
+
+\begin_layout LyX-Code
+    </material>
+\end_layout
+
+\begin_layout LyX-Code
+  </Material>
+\end_layout
+
+\begin_layout LyX-Code
+</febio_spec>
+\end_layout
+
+\begin_layout Standard
+A model in SI units then reads this material with 
+\family typewriter
+<Include>water_liquid_SI.feb</Include>
+\family default
+,
+ where the file name is relative to the folder of the model file,
+ and assigns it to a domain with 
+\family typewriter
+mat="water_liquid"
+\family default
+.
+\end_layout
+
+\begin_layout Subsection
+Viscosity and Thermal Conductivity of Thermo-Fluids
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Thermo-Fluid-Transport"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The viscous response 
+\family typewriter
+Newtonian thermofluid
+\family default
+ defines the shear and bulk viscosities of a thermo-fluid as 
+\begin_inset Formula $\mu=\mu_{r}\hat{\mu}\left(T,J\right)$
+\end_inset
+
+ and 
+\begin_inset Formula $\kappa=\kappa_{r}\hat{\kappa}\left(T,J\right)$
+\end_inset
+
+,
+ and the heat flux 
+\family typewriter
+Fourier's law
+\family default
+ defines its thermal conductivity as 
+\begin_inset Formula $K=K_{r}\hat{K}\left(T,J\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\mu_{r}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\kappa_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $K_{r}$
+\end_inset
+
+ are the referential values.
+ The normalized functions are optional and equal 1 by default.
+ The following parameters are defined:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="6" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<mu>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+referential shear viscosity 
+\begin_inset Formula $\mu_{r}$
+\end_inset
+
+ (
+\family typewriter
+Newtonian thermofluid
+\family default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{P}\cdot\mathbf{t}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<kappa>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+referential bulk viscosity 
+\begin_inset Formula $\kappa_{r}$
+\end_inset
+
+ (
+\family typewriter
+Newtonian thermofluid
+\family default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{P}\cdot\mathbf{t}$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<muhat>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized shear viscosity 
+\begin_inset Formula $\hat{\mu}$
+\end_inset
+
+ (optional)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<kappahat>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized bulk viscosity 
+\begin_inset Formula $\hat{\kappa}$
+\end_inset
+
+ (optional)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Kr>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+referential thermal conductivity 
+\begin_inset Formula $K_{r}$
+\end_inset
+
+ (
+\family typewriter
+Fourier's law
+\family default
+)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[
+\begin_inset Formula $\mathbf{E}/\left(\mathbf{L}\,\mathbf{t}\,\mathbf{T}\right)$
+\end_inset
+
+]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Khat>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+normalized thermal conductivity 
+\begin_inset Formula $\hat{K}$
+\end_inset
+
+ (optional)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Each normalized function is a thermo-fluid property of one of the following types:
+ 
+\family typewriter
+constant
+\family default
+,
+ equal to 1;
+ 
+\family typewriter
+temperature dependent
+\family default
+,
+ whose property 
+\family typewriter
+prophat
+\family default
+ is a function of 
+\begin_inset Formula $\hat{T}=T/T_{r}$
+\end_inset
+
+;
+ and 
+\family typewriter
+virial T-lnJ
+\family default
+,
+\begin_inset Formula 
+\begin{equation}
+\hat{f}\left(T,J\right)=\sum^{n}_{k=0}c_{k}\left(\hat{T}\right)z^{k}\,,\quad z=\ln J\,,\;J-1\;\textrm{or}\;\frac{1}{J}-1\,,\label{eq:UM-virial-T-lnJ}
+\end{equation}
+
+\end_inset
+
+where the coefficients 
+\family typewriter
+c0
+\family default
+ through 
+\family typewriter
+c
+\family default
+
+\begin_inset Formula $n$
+\end_inset
+
+ (
+\begin_inset Formula $n\leq6$
+\end_inset
+
+) are functions of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ usually Chebyshev series,
+ and the parameter 
+\family typewriter
+variable
+\family default
+ selects 
+\begin_inset Formula $z$
+\end_inset
+
+:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="2" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<variable>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+expansion variable:
+ 
+\family typewriter
+lnJ
+\family default
+ (default),
+ 
+\family typewriter
+J-1
+\family default
+ or 
+\family typewriter
+1/J-1
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<c0>
+\family default
+,
+ ...
+ 
+\family typewriter
+<c6>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+coefficients 
+\begin_inset Formula $c_{k}\left(\hat{T}\right)$
+\end_inset
+
+;
+ the highest one defined sets 
+\begin_inset Formula $n$
+\end_inset
+
+,
+ and all lower ones must be defined
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Since 
+\begin_inset Formula $1/J-1=\rho/\rho_{r}-1$
+\end_inset
+
+,
+ the choice 
+\family typewriter
+1/J-1
+\family default
+ is an expansion in density,
+ the natural form for the transport properties of a gas:
+ the property tends smoothly to its dilute-gas value as 
+\begin_inset Formula $J\rightarrow\infty$
+\end_inset
+
+,
+ whereas powers of 
+\begin_inset Formula $\ln J$
+\end_inset
+
+ grow without bound.
+ For nitrogen gas between 140 and 300 K and up to 3.3 MPa,
+ five coefficients in 
+\begin_inset Formula $1/J-1$
+\end_inset
+
+ reproduce the viscosity from NIST within a maximum relative error of 
+\begin_inset Formula $1.5\times10^{-6}$
+\end_inset
+
+ and the conductivity within 
+\begin_inset Formula $1.6\times10^{-4}$
+\end_inset
+
+,
+ whereas seven coefficients in 
+\begin_inset Formula $\ln J$
+\end_inset
+
+ give 
+\begin_inset Formula $1.1\times10^{-3}$
+\end_inset
+
+ and 
+\begin_inset Formula $2.2\times10^{-3}$
+\end_inset
+
+.
+ For liquids,
+ whose volume ratio remains close to 1,
+ the three choices perform similarly;
+ with seven coefficients in 
+\begin_inset Formula $\ln J$
+\end_inset
+
+,
+ the viscosity and conductivity of liquid water between 273 and 573 K and of liquid nitrogen between 63 and 123 K,
+ up to 100 MPa,
+ are reproduced within 
+\begin_inset Formula $4\times10^{-5}$
+\end_inset
+
+ and 
+\begin_inset Formula $3\times10^{-4}$
+\end_inset
+
+.
+ The coefficients of 
+\family typewriter
+virial T-lnJ
+\family default
+ are functions of the normalized temperature 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+;
+ in earlier versions of FEBio they were functions of the absolute temperature 
+\begin_inset Formula $T$
+\end_inset
+
+,
+ so older models that use this type need their coefficient functions rescaled.
+ For example,
+ the viscosity of nitrogen gas in CGS units,
+ with 
+\family typewriter
+<T>140</T>
+\family default
+ and 
+\family typewriter
+<P>1e6</P>
+\family default
+ in the 
+\emph on
+Globals
+\emph default
+ section,
+ is defined as
+\end_layout
+
+\begin_layout LyX-Code
+<viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+  <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+  <mu>9.480197455069999e-05</mu>
+\end_layout
+
+\begin_layout LyX-Code
+  <muhat type="virial T-lnJ">
+\end_layout
+
+\begin_layout LyX-Code
+    <variable>1/J-1</variable>
+\end_layout
+
+\begin_layout LyX-Code
+    <c0 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+      <x0>1</x0>
+\end_layout
+
+\begin_layout LyX-Code
+      <x1>2.142857142857143</x1>
+\end_layout
+
+\begin_layout LyX-Code
+      <coef>...</coef>
+\end_layout
+
+\begin_layout LyX-Code
+    </c0>
+\end_layout
+
+\begin_layout LyX-Code
+    ...
+\end_layout
+
+\begin_layout LyX-Code
+    <c4 type="Chebyshev">
+\end_layout
+
+\begin_layout LyX-Code
+      ...
+\end_layout
+
+\begin_layout LyX-Code
+    </c4>
+\end_layout
+
+\begin_layout LyX-Code
+  </muhat>
+\end_layout
+
+\begin_layout LyX-Code
+</viscous>
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+Newtonian thermofluid
+\family default
+ also accepts the optional parameters 
+\family typewriter
+Cq
+\family default
+ and 
+\family typewriter
+Cl
+\family default
+ of the 
+\family typewriter
+Newtonian fluid
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Newtonian-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ which add an artificial bulk viscosity 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ to 
+\begin_inset Formula $\kappa$
+\end_inset
+
+ for capturing shock waves in compressible thermo-fluid flows:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="2" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Cq>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+quadratic artificial bulk viscosity coefficient 
+\begin_inset Formula $C_{q}$
+\end_inset
+
+ (optional,
+ default 0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<Cl>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+linear artificial bulk viscosity coefficient 
+\begin_inset Formula $C_{l}$
+\end_inset
+
+ (optional,
+ default 0)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+[ ]
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+As in the fluid module,
+ 
+\begin_inset Formula $\kappa_{a}=\rho h\left(C_{q}hs+C_{l}c\right)$
+\end_inset
+
+ when the compression rate 
+\begin_inset Formula $s=-\tr\mathbf{D}$
+\end_inset
+
+ is positive and 
+\begin_inset Formula $\kappa_{a}=0$
+\end_inset
+
+ otherwise (the switch at 
+\begin_inset Formula $s=0$
+\end_inset
+
+ is smoothed),
+ where 
+\begin_inset Formula $\rho$
+\end_inset
+
+ is the density and 
+\begin_inset Formula $h$
+\end_inset
+
+ the length of the element along the local flow direction.
+ The artificial bulk viscosity is not scaled by 
+\begin_inset Formula $\hat{\kappa}$
+\end_inset
+
+.
+ In a thermo-fluid,
+ 
+\begin_inset Formula $c$
+\end_inset
+
+ is the isothermal acoustic speed,
+ obtained from 
+\begin_inset Formula $\rho c=\sqrt{-\rho_{r}\,\partial p/\partial J}$
+\end_inset
+
+ at constant temperature,
+ so that 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ also depends on temperature.
+ For an ideal gas,
+ 
+\begin_inset Formula $c$
+\end_inset
+
+ is smaller than the isentropic acoustic speed by the factor 
+\begin_inset Formula $\sqrt{c_{p}/c_{v}}$
+\end_inset
+
+,
+ which may be compensated with a larger 
+\begin_inset Formula $C_{l}$
+\end_inset
+
+.
+ The mechanical energy dissipated by 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ inside a shock is converted into heat by the energy balance.
+ Since energy is conserved,
+ the states on either side of a captured shock satisfy the Rankine-Hugoniot conditions.
+ The total bulk viscosity may be visualized with the plot variable 
+\family typewriter
+fluid bulk viscosity
+\family default
+.
+\end_layout
+
+\begin_layout Standard
+
+\shape italic
+Example with artificial bulk viscosity:
+\end_layout
+
+\begin_layout LyX-Code
+<viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+  <mu>0.02</mu>
+\end_layout
+
+\begin_layout LyX-Code
+  <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+  <Cq>1.5</Cq>
+\end_layout
+
+\begin_layout LyX-Code
+  <Cl>0.1</Cl>
+\end_layout
+
+\begin_layout LyX-Code
+</viscous>
 \end_layout
 
 \begin_layout Section

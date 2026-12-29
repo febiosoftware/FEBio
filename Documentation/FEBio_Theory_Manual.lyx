@@ -94,8 +94,8 @@ figs-within-sections
 \papersides 2
 \paperpagestyle default
 \tablestyle default
-\tracking_changes false
-\output_changes false
+\tracking_changes true
+\output_changes true
 \change_bars false
 \postpone_fragile_content false
 \html_math_output 0
@@ -104,6 +104,7 @@ figs-within-sections
 \docbook_table_output 0
 \docbook_mathml_prefix 1
 \docbook_mathml_version 0
+\author 2026122701 "Claude"
 \end_header
 
 \begin_body
@@ -56034,11 +56035,38 @@ In these derivatives,
 \begin_inset Formula $h$
 \end_inset
 
+
+\change_deleted 2026122701 1798560396
  and 
 \begin_inset Formula $\varepsilon$
 \end_inset
 
  are held fixed.
+\change_inserted 2026122701 1798560396
+ is held fixed, while the dependence of 
+\begin_inset Formula $\varepsilon$
+\end_inset
+ on 
+\begin_inset Formula $J$
+\end_inset
+ through 
+\begin_inset Formula $c$
+\end_inset
+ adds the term 
+\begin_inset Formula $\chi\,\partial\varepsilon/\partial J$
+\end_inset
+ to 
+\begin_inset Formula $\partial\kappa_{a}/\partial J$
+\end_inset
+, where 
+\begin_inset Formula $\chi=\partial\kappa_{a}/\partial\varepsilon=\rho\,h\left(C_{q}\,h\,\varepsilon/\left(2r\right)-C_{l}\,c\,s\,\varepsilon/\left(2r^{3}\right)\right)$
+\end_inset
+ and 
+\begin_inset Formula $\partial\varepsilon/\partial J=\left(0.01/\left(\rho h\right)\right)\left(\partial\left(\rho c\right)/\partial J-c\,\partial\rho/\partial J\right)$
+\end_inset
+.
+\change_unchanged
+
  The artificial bulk viscosity does not stabilize the advective terms of the momentum equation,
  since it vanishes wherever the flow expands;
  the shear viscosity must therefore remain large enough to keep the cell Reynolds number 
@@ -56051,10 +56079,23 @@ In these derivatives,
 \end_inset
 
  is useful for identifying supersonic regions and shocks.
+ The same artificial bulk viscosity is available in the Newtonian thermofluid (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport-Properties"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Section
-Gases and Vapors
+Gases,
+ Vapors and Liquids
 \begin_inset CommandInset label
 LatexCommand label
 name "sec:Real-Vapors"
@@ -56790,6 +56831,484 @@ The volume ratio at a given temperature and pressure is obtained in closed form 
 real gas
 \emph default
  elastic response of thermo-fluid materials.
+\end_layout
+
+\begin_layout Subsection
+Strain Virial Expansion for Liquids
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Strain-Virial-Expansion"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The pressure of a liquid varies rapidly with its volume ratio and comparatively slowly with temperature.
+ A compressed liquid may be described by expanding its gauge pressure in powers of the volumetric strain,
+\begin_inset Formula 
+\begin{equation}
+p=P_{r}\sum^{n}_{k=0}C_{k}\left(\hat{T}\right)e^{k}\,,\quad e=J-1\,,\quad\hat{T}=\frac{T}{T_{r}}\,,\label{eq:real-liquid-p}
+\end{equation}
+
+\end_inset
+
+where the 
+\begin_inset Formula $C_{k}$
+\end_inset
+
+ are dimensionless functions of 
+\begin_inset Formula $\hat{T}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $C_{0}\left(1\right)=0$
+\end_inset
+
+ so that 
+\begin_inset Formula $p$
+\end_inset
+
+ vanishes in the referential state.
+ Integrating 
+\begin_inset Formula $p=-\rho_{r}\partial a/\partial J$
+\end_inset
+
+ at constant temperature gives the specific free energy
+\begin_inset Formula 
+\begin{equation}
+a\left(T,J\right)=\frac{P_{r}}{\rho_{r}}\left[a_{0}\left(\hat{T}\right)-G_{0}\right]\,,\quad G_{m}=\sum^{n}_{k=0}\frac{d^{m}C_{k}}{d\hat{T}^{m}}\frac{e^{k+1}}{k+1}\,,\label{eq:real-liquid-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $a_{0}$
+\end_inset
+
+ is the normalized specific free energy at 
+\begin_inset Formula $J=1$
+\end_inset
+
+.
+ With a prime denoting 
+\begin_inset Formula $d/d\hat{T}$
+\end_inset
+
+,
+ the specific entropy and isochoric specific heat capacity are
+\begin_inset Formula 
+\begin{equation}
+s=-\frac{\partial a}{\partial T}=\frac{P_{r}}{\rho_{r}T_{r}}\left(-a^{\prime}_{0}+G_{1}\right)\,,\quad c_{v}=T\frac{\partial s}{\partial T}=\frac{P_{r}}{\rho_{r}T_{r}}\hat{T}\left(-a^{\prime\prime}_{0}+G_{2}\right)\,,\label{eq:real-liquid-s-cv}
+\end{equation}
+
+\end_inset
+
+and the derivatives of 
+\begin_inset Formula $c_{v}$
+\end_inset
+
+ are
+\begin_inset Formula 
+\begin{equation}
+\frac{\partial c_{v}}{\partial J}=\frac{T}{\rho_{r}}\frac{\partial^{2}p}{\partial T^{2}}=\frac{P_{r}}{\rho_{r}T_{r}}\hat{T}\sum^{n}_{k=0}C^{\prime\prime}_{k}e^{k}\,,\quad\frac{\partial c_{v}}{\partial T}=\frac{P_{r}}{\rho_{r}T^{2}_{r}}\left[-a^{\prime\prime}_{0}+G_{2}+\hat{T}\left(-a^{\prime\prime\prime}_{0}+G_{3}\right)\right]\,.\label{eq:real-liquid-dcv}
+\end{equation}
+
+\end_inset
+
+The pressure derivatives follow directly from Eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:real-liquid-p"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ for example 
+\begin_inset Formula $\partial p/\partial J=P_{r}\sum^{n}_{k=1}kC_{k}e^{k-1}$
+\end_inset
+
+ and 
+\begin_inset Formula $\partial p/\partial T=\left(P_{r}/T_{r}\right)\sum^{n}_{k=0}C^{\prime}_{k}e^{k}$
+\end_inset
+
+,
+ and the isobaric specific heat capacity follows from the exact relation 
+\begin_inset Formula $c_{p}=c_{v}-T\left(\partial p/\partial T\right)^{2}/\left(\rho_{r}\partial p/\partial J\right)$
+\end_inset
+
+.
+ The third derivatives of Chebyshev series are evaluated exactly;
+ for other functions they are approximated by central differences of the second derivative.
+\end_layout
+
+\begin_layout Standard
+The volume ratio at a given temperature and pressure is exact when 
+\begin_inset Formula $n=1$
+\end_inset
+
+,
+ and is otherwise obtained by Newton iterations starting from the linear solution 
+\begin_inset Formula $e=\left(p/P_{r}-C_{0}\right)/C_{1}$
+\end_inset
+
+;
+ the iterations stop if 
+\begin_inset Formula $\partial p/\partial J\geq0$
+\end_inset
+
+,
+ where the liquid is not mechanically stable.
+\end_layout
+
+\begin_layout Standard
+This form does not require the saturation curve.
+ In fits of NIST data for liquid water and nitrogen at pressures from saturation up to 100 MPa,
+ this expansion about 
+\begin_inset Formula $J=1$
+\end_inset
+
+ was more accurate at higher temperatures,
+ because the saturation curve is itself difficult to represent as its critical point is approached.
+ With 
+\begin_inset Formula $n=8$
+\end_inset
+
+ and Chebyshev series of degree 20,
+ the density of liquid water between 273.16 and 573.16 K is reproduced within a maximum relative error of 
+\begin_inset Formula $2\times10^{-7}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $c_{p}$
+\end_inset
+
+ within 
+\begin_inset Formula $7\times10^{-7}$
+\end_inset
+
+;
+ with 
+\begin_inset Formula $n=10$
+\end_inset
+
+ and degree 14,
+ the density of liquid nitrogen between 63.151 and 123.151 K is reproduced within 
+\begin_inset Formula $5\times10^{-5}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $c_{p}$
+\end_inset
+
+ within 
+\begin_inset Formula $4\times10^{-4}$
+\end_inset
+
+.
+ This form does not represent the neighborhood of the critical point.
+ This model is available as the 
+\emph on
+real liquid
+\emph default
+ elastic response of thermo-fluid materials.
+\end_layout
+
+\begin_layout Subsection
+Transport Properties
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Thermo-Fluid-Transport-Properties"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The shear viscosity,
+ bulk viscosity and thermal conductivity of a thermo-fluid are each written as a referential value multiplied by a normalized function of state,
+ for example 
+\begin_inset Formula $\mu=\mu_{r}\hat{\mu}\left(T,J\right)$
+\end_inset
+
+.
+ A general normalized function is
+\begin_inset Formula 
+\begin{equation}
+\hat{f}\left(T,J\right)=\sum^{n}_{k=0}c_{k}\left(\hat{T}\right)z^{k}\,,\quad z=\ln J\,,\quad z=J-1\,,\quad\textrm{or}\quad z=\frac{1}{J}-1=\frac{\rho}{\rho_{r}}-1\,,\label{eq:transport-virial}
+\end{equation}
+
+\end_inset
+
+where the 
+\begin_inset Formula $c_{k}$
+\end_inset
+
+ are dimensionless functions of 
+\begin_inset Formula $\hat{T}=T/T_{r}$
+\end_inset
+
+.
+ Its derivatives are
+\begin_inset Formula 
+\begin{equation}
+\frac{\partial\hat{f}}{\partial T}=\frac{1}{T_{r}}\sum^{n}_{k=0}c'_{k}z^{k}\,,\quad\frac{\partial\hat{f}}{\partial J}=\frac{dz}{dJ}\sum^{n}_{k=1}kc_{k}z^{k-1}\,,\quad\frac{dz}{dJ}=\frac{1}{J}\,,\;1\;\textrm{or}\;-\frac{1}{J^{2}}\,.\label{eq:transport-virial-d}
+\end{equation}
+
+\end_inset
+
+For gases,
+ kinetic theory expresses the transport properties as power series in density about their dilute-gas values,
+ for example 
+\begin_inset Formula $\mu=\mu_{0}\left(T\right)\left[1+b_{1}\left(T\right)\rho+b_{2}\left(T\right)\rho^{2}+\cdots\right]$
+\end_inset
+
+.
+ The choice 
+\begin_inset Formula $z=1/J-1$
+\end_inset
+
+ reproduces this form exactly,
+ and remains bounded as 
+\begin_inset Formula $J\rightarrow\infty$
+\end_inset
+
+,
+ whereas powers of 
+\begin_inset Formula $\ln J$
+\end_inset
+
+ grow without bound and require many terms to approximate a function of 
+\begin_inset Formula $\rho=\rho_{r}e^{-\ln J}$
+\end_inset
+
+.
+ For nitrogen gas between 140 and 300 K and up to 3.3 MPa,
+ five coefficients in 
+\begin_inset Formula $1/J-1$
+\end_inset
+
+ reproduce the viscosity from NIST within a maximum relative error of 
+\begin_inset Formula $1.5\times10^{-6}$
+\end_inset
+
+,
+ whereas seven coefficients in 
+\begin_inset Formula $\ln J$
+\end_inset
+
+ give 
+\begin_inset Formula $1.1\times10^{-3}$
+\end_inset
+
+;
+ expansions in 
+\begin_inset Formula $J-1$
+\end_inset
+
+ are least accurate.
+ For liquids,
+ whose volume ratio remains close to 1,
+ the three choices perform similarly.
+ This function is available as the 
+\emph on
+virial T-lnJ
+\emph default
+ thermo-fluid property,
+ whose parameter 
+\emph on
+variable
+\emph default
+ selects 
+\begin_inset Formula $z$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The Newtonian thermofluid optionally adds the artificial bulk viscosity 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ of eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:artificial-bulk-viscosity"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Artificial-Bulk-Viscosity"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) to its bulk viscosity,
+ 
+\begin_inset Formula $\kappa=\kappa_{r}\hat{\kappa}+\kappa_{a}$
+\end_inset
+
+.
+ In a thermo-fluid,
+ 
+\begin_inset Formula $p^{\prime}\left(J\right)$
+\end_inset
+
+ in the definition of the acoustic speed is replaced by 
+\begin_inset Formula $\partial p/\partial J$
+\end_inset
+
+ at constant 
+\begin_inset Formula $T$
+\end_inset
+
+,
+ so that 
+\begin_inset Formula $c$
+\end_inset
+
+ is the isothermal acoustic speed and 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ depends on 
+\begin_inset Formula $T$
+\end_inset
+
+ as well as on 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $\tr\mathbf{D}$
+\end_inset
+
+.
+ The tangents with respect to 
+\begin_inset Formula $\tr\mathbf{D}$
+\end_inset
+
+ and 
+\begin_inset Formula $J$
+\end_inset
+
+ are those of eqs.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:artificial-bulk-viscosity-tangents"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:artificial-bulk-viscosity-derivatives"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ with 
+\begin_inset Formula $p^{\prime\prime}\left(J\right)$
+\end_inset
+
+ replaced by 
+\begin_inset Formula $\partial^{2}p/\partial J^{2}$
+\end_inset
+
+
+\change_deleted 2026122701 1798560396
+,
+ except that the dependence of the smoothing width 
+\begin_inset Formula $\varepsilon=0.01\,c/h$
+\end_inset
+
+ on 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ is retained,
+\change_inserted 2026122701 1798560396
+, including the dependence of 
+\begin_inset Formula $\varepsilon$
+\end_inset
+ on 
+\begin_inset Formula $J$
+\end_inset
+ and 
+\begin_inset Formula $T$
+\end_inset
+,
+\change_unchanged
+
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\left.\frac{\partial\kappa_{a}}{\partial J}\right|_{T} & =C_{q}\,h^{2}\varphi\,\frac{\partial\rho}{\partial J}+C_{l}\,h\,w\,\frac{\partial\left(\rho c\right)}{\partial J}+\chi\,\frac{\partial\varepsilon}{\partial J}\,,\quad\frac{\partial\varepsilon}{\partial J}=\frac{0.01}{\rho h}\left(\frac{\partial\left(\rho c\right)}{\partial J}-c\,\frac{\partial\rho}{\partial J}\right)\,,\\
+\frac{\partial\kappa_{a}}{\partial T} & =C_{l}\,h\,w\,\frac{\partial\left(\rho c\right)}{\partial T}+\chi\,\frac{\partial\varepsilon}{\partial T}\,,\quad\frac{\partial\left(\rho c\right)}{\partial T}=-\frac{\rho_{r}}{2\rho c}\frac{\partial^{2}p}{\partial J\partial T}\,,\quad\frac{\partial\varepsilon}{\partial T}=\frac{0.01}{\rho h}\frac{\partial\left(\rho c\right)}{\partial T}\,,\\
+\chi & =\rho\,h\left(C_{q}\,h\,\frac{\varepsilon}{2r}-C_{l}\,c\,\frac{s\,\varepsilon}{2r^{3}}\right)\,,
+\end{aligned}
+\label{eq:thermofluid-artificial-bulk-viscosity-derivatives}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\chi$
+\end_inset
+
+ is the derivative of 
+\begin_inset Formula $\kappa_{a}$
+\end_inset
+
+ with respect to 
+\begin_inset Formula $\varepsilon$
+\end_inset
+
+.
+ The temperature derivative contributes 
+\begin_inset Formula $\left(\partial\kappa_{a}/\partial T\right)\left(\tr\mathbf{D}\right)\mathbf{I}$
+\end_inset
+
+ to the tangent of the viscous stress with respect to temperature.
+ The viscous dissipation 
+\begin_inset Formula $\kappa_{a}\left(\tr\mathbf{D}\right)^{2}$
+\end_inset
+
+ enters the energy balance with the rest of the viscous power,
+ so that the mechanical energy dissipated inside a shock is converted into heat.
 \end_layout
 
 \begin_layout Subsection
