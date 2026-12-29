@@ -172,7 +172,12 @@ bool FEMultiphasicFSI::Init()
         feLogError("A positive Faraday constant Fc must be defined in Globals section");
         return false;
     }
-    
+
+    // solvent and solute supplies are not implemented in the multiphasic-FSI domain
+    if (m_pSupp) feLogWarning("The solvent_supply of a multiphasic-FSI material is not used by the multiphasic-FSI solver; use chemical reactions instead.");
+    for (isol=0; isol<(int)m_pSolute.size(); ++isol)
+        if (m_pSolute[isol]->m_pSupp) feLogWarning("The supply of solute %d of a multiphasic-FSI material is not used by the multiphasic-FSI solver; use chemical reactions instead.", m_pSolute[isol]->GetSoluteID());
+
     return true;
 }
 

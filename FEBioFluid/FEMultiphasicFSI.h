@@ -191,8 +191,9 @@ public:
 
 public: // from FEBiphasicInterface
     double GetActualFluidPressure(const FEMaterialPoint& mp) override {
-        const FEMultiphasicFSIMaterialPoint* pt = (mp.ExtractData<FEMultiphasicFSIMaterialPoint>());
-        return pt->m_pe;
+        // actual pressure p = p~ + R*T*Phi*sum(c) (m_pe of the multiphasic point is the effective pressure)
+        const FEFluidMaterialPoint* pt = (mp.ExtractData<FEFluidMaterialPoint>());
+        return pt->m_pf;
     }
 
 public:

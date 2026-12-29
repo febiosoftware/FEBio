@@ -17361,6 +17361,96 @@ literal "false"
 
  describe the frictional interaction of the solutes with the solid and the solvent,
  and they are responsible for osmotic and electro-osmotic effects.
+ The parameter 
+\family typewriter
+dms
+\family default
+ (default 1) of the multiphasic-FSI material is a factor (0 or 1) that multiplies all the solute terms of eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:MFSI-momentum"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ except the osmotic stress 
+\begin_inset Formula $-R\theta\Phi\sum_{\gamma}c^{\gamma}\mathbf{I}$
+\end_inset
+
+ in 
+\begin_inset Formula $\boldsymbol{\sigma}^{\sigma}$
+\end_inset
+
+:
+ the term 
+\begin_inset Formula $R\theta\sum_{\gamma}\varphi^{f}\tilde{\kappa}^{\gamma}\grad\tilde{c}^{\gamma}$
+\end_inset
+
+,
+ the solute parts of the coefficients of 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+,
+ the terms in 
+\begin_inset Formula $\mathbf{j}^{\gamma}$
+\end_inset
+
+,
+ and the body forces acting on the solutes (which appear in the external virtual work).
+ These terms represent the momentum exchanged between the diffusing solutes and the solid and fluid.
+ With 
+\family typewriter
+dms
+\family default
+=1 they are included;
+ with 
+\family typewriter
+dms
+\family default
+=0 they are neglected,
+ which is a reasonable approximation for dilute solutions,
+ where the solute drag 
+\begin_inset Formula $R\theta c^{\gamma}/d^{\gamma}_{0}$
+\end_inset
+
+ is small compared to the fluid-solid drag 
+\begin_inset Formula $\mathbf{k}^{-1}$
+\end_inset
+
+.
+ In the absence of body forces,
+ these terms vanish at equilibrium (
+\begin_inset Formula $\mathbf{w}=\mathbf{0}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\mathbf{j}^{\gamma}=\mathbf{0}$
+\end_inset
+
+ and uniform 
+\begin_inset Formula $\tilde{c}^{\gamma}$
+\end_inset
+
+),
+ so 
+\family typewriter
+dms
+\family default
+ only affects the response during solute transport;
+ the osmotic stress,
+ and therefore osmotic swelling and Donnan equilibrium,
+ are retained for either value.
+ 
+\family typewriter
+dms
+\family default
+ does not affect the solute mass balances.
  In a fluid domain (
 \begin_inset Formula $\varphi^{s}=0$
 \end_inset
@@ -17561,10 +17651,26 @@ From the solute mass balances,
 \end_inset
 
  For charged solutes the normal component of the effective flux 
-\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
+\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
 \end_inset
 
- is also continuous,
+ (where 
+\begin_inset Formula $\varpi$
+\end_inset
+
+ is the penalty factor of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:MFSI-Gauge"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ 1 by default) is also continuous,
  which follows from eq.
  
 \begin_inset CommandInset ref
@@ -30834,7 +30940,7 @@ nolink "false"
 
 .
  The effective fluxes are 
-\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
+\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
 \end_inset
 
  and,
@@ -30902,7 +31008,7 @@ literal "false"
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\left(-\grad\tilde{p}+\frac{1}{\varphi^{f}}\boldsymbol{\tau}\cdot\grad\varphi^{f}+\rho^{f}_{T}\left(\mathbf{b}^{f}-\mathbf{a}^{f}\right)\right)dv\\
  & -\int_{\Omega^{m}}\delta\mathbf{w}\cdot\mathbf{K}_{w}\cdot\mathbf{w}\,dv\\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\frac{R\theta}{\varphi^{f}}\sum_{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{I}\cdot\mathbf{j}^{\beta}_{d}\,dv\\
- & +\int_{\Omega^{m}}\delta J^{f}\left(\frac{J^{f}}{\varphi^{f}}\left(\divg\mathbf{w}+\frac{\dot{J}^{s}}{J^{s}}-\varphi^{f}\hat{\zeta}\sum_{\gamma}\nu^{\gamma}\frac{M^{\gamma}}{\rho^{\gamma}_{T}}\right)-\frac{D^{f}J^{f}}{Dt}\right)dv\\
+ & +\int_{\Omega^{m}}\delta J^{f}\left(\divg\mathbf{w}+\frac{\dot{J}^{s}}{J^{s}}-\varphi^{f}\hat{\zeta}\sum_{\gamma}\nu^{\gamma}\frac{M^{\gamma}}{\rho^{\gamma}_{T}}-\frac{\varphi^{f}}{J^{f}}\frac{D^{f}J^{f}}{Dt}\right)dv\\
  & +\sum_{\gamma}\int_{\Omega^{m}}\delta\tilde{c}^{\gamma}\left(\divg\tilde{\mathbf{j}}^{\gamma}_{d}+\divg\tilde{\mathbf{j}}^{\gamma}_{c}+\frac{1}{J^{s}}\frac{D^{s}\left(J^{s}\varphi^{f}c^{\gamma}\right)}{Dt}-\varphi^{f}\nu^{\gamma}\hat{\zeta}\right)dv\,.
 \end{aligned}
 \label{eq:MFSI-W-3}
@@ -31041,13 +31147,31 @@ where
 
 ,
  which is not prescribed and therefore belongs to the internal work.
+ In the implementation this boundary integral is assembled only on surfaces where the solute backflow stabilization is applied (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:MFSI-Solute-BC"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ on all other boundaries it is absent,
+ so that a prescribed external flux (or its default value of zero) is then the total effective normal flux 
+\begin_inset Formula $\tilde{j}^{\gamma}_{n}$
+\end_inset
+
+.
  The external part is
 \begin_inset Formula 
 \begin{equation}
 \begin{aligned}\delta W_{ext}= & \int_{\partial\Omega^{m}}\delta\mathbf{w}\cdot\mathbf{t}^{\tau}\,da+\int_{\partial\Omega^{m}}\delta\mathbf{v}\cdot\mathbf{t}^{\sigma}\,da+\int_{\partial\Omega^{m}}\delta J^{f}w_{n}\,da+\sum_{\gamma}\int_{\partial\Omega^{m}}\delta\tilde{c}^{\gamma}\tilde{j}^{\gamma}_{d,n}\,da\\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\left(\varphi^{s}\left(-\rho^{f}_{T}\mathbf{b}^{f}+\rho^{s}_{T}\mathbf{b}^{s}\right)+\sum_{\beta}M^{\beta}c^{\beta}\left(\varphi^{f}\mathbf{I}-\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\right)\cdot\mathbf{b}^{\beta}\right)dv\\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\left(\rho^{f}_{T}\mathbf{b}^{f}+\sum_{\beta}M^{\beta}c^{\beta}\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\cdot\mathbf{b}^{\beta}\right)dv\\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\grad\delta\tilde{c}^{\gamma}\cdot\varphi^{f}\left(\frac{M^{\gamma}}{R\theta}c^{\gamma}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\gamma}+\sum_{\beta}z^{\beta}\frac{M^{\beta}}{R\theta}c^{\beta}\mathbf{d}^{\beta}\cdot\mathbf{b}^{\beta}\right)dv\,.
+ & +\sum_{\gamma}\int_{\Omega^{m}}-\grad\delta\tilde{c}^{\gamma}\cdot\varphi^{f}\left(\frac{M^{\gamma}}{R\theta}c^{\gamma}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\frac{M^{\beta}}{R\theta}c^{\beta}\mathbf{d}^{\beta}\cdot\mathbf{b}^{\beta}\right)dv\,.
 \end{aligned}
 \label{eq:MFSI-W-5}
 \end{equation}
@@ -31189,19 +31313,33 @@ nolink "false"
 
 ,
  which are all consistent with the above jump conditions.
- With this condition,
- the total effective flux is
-\begin_inset Formula $\tilde{j}^{\gamma}_{n}=\tilde{\mathbf{j}}^{\gamma}_{c}\cdot\mathbf{n}=\left(c^{\gamma}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}+\sum_{\beta}z^{\beta}c^{\beta}\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\right)\mathbf{w}\cdot\mathbf{n}$
+ Since the convective boundary integral of eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:MFSI-W-4"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
 \end_inset
 
-.
- Solutes can therefore leave the domain by convection with the fluid.
- (The ultrafiltration condition 
+ is assembled only where the solute backflow stabilization is applied,
+ the last of these conditions holds only on such surfaces,
+ where the total effective flux is 
+\begin_inset Formula $\tilde{j}^{\gamma}_{n}=\tilde{\mathbf{j}}^{\gamma}_{c}\cdot\mathbf{n}=\sum_{\beta}\omega^{\gamma\beta}c^{\beta}\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\mathbf{w}\cdot\mathbf{n}$
+\end_inset
+
+ and solutes leave the domain by convection with the fluid.
+ On any other boundary without a solute boundary condition the natural condition is 
 \begin_inset Formula $\tilde{j}^{\gamma}_{n}=0$
 \end_inset
 
- would instead make the boundary impermeable to solutes,
- including their convective transport.) Essential boundary conditions are prescribed on the solid displacement 
+,
+ which makes the boundary impermeable to solutes,
+ including their convective transport.
+ Essential boundary conditions are prescribed on the solid displacement 
 \begin_inset Formula $\mathbf{u}$
 \end_inset
 
@@ -31550,7 +31688,7 @@ As a result,
 \begin_layout Standard
 In FEBio this boundary condition is called 
 \emph on
-MFSI traction
+multiphasic-FSI traction
 \emph default
 ,
  which the user must explicitly prescribe on free surfaces 
@@ -31579,6 +31717,15 @@ nolink "false"
 \end_inset
 
  in the MFSI solver.
+ Its options 
+\family typewriter
+shell_bottom
+\family default
+ and 
+\family typewriter
+use_tied_elastic_interface
+\family default
+ have the same meaning as for the biphasic-FSI traction.
 \end_layout
 
 \begin_layout Standard
@@ -31706,17 +31853,41 @@ bath
 prescribed fluid dilatation
 \family default
 .
- Following the convention of the biphasic and multiphasic modules,
- a pressure called 
-\emph on
-fluid pressure
-\emph default
- in an initial or boundary condition is the effective pressure 
+ The initial condition 
+\family typewriter
+initial fluid pressure
+\family default
+ prescribes the effective pressure 
 \begin_inset Formula $\tilde{p}$
 \end_inset
 
 ,
- whereas in the plot variables 
+ following the convention of the biphasic and multiphasic modules,
+ whereas the boundary condition 
+\family typewriter
+fluid pressure
+\family default
+ is a deprecated name of 
+\family typewriter
+actual fluid pressure
+\family default
+ and prescribes the actual pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:MFSI-Initial-Pressure"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ In the plot variables 
 \family typewriter
 fluid pressure
 \family default
@@ -31748,8 +31919,14 @@ name "subsec:MFSI-Solute-BC"
 
 \begin_layout Standard
 For the solute concentrations,
- when no boundary conditions are prescribed,
- the solver assumes the natural condition 
+ when no boundary condition or load is prescribed,
+ the residual contains no boundary term for them,
+ so the natural condition is 
+\begin_inset Formula $\tilde{j}^{\gamma}_{n}=0$
+\end_inset
+
+ (zero total effective flux) and the boundary is impermeable to solutes.
+ The condition 
 \begin_inset Formula $\tilde{j}^{\gamma}_{d,n}=0$
 \end_inset
 
@@ -31758,7 +31935,10 @@ For the solute concentrations,
 \begin_inset Formula $\Gamma^{m}$
 \end_inset
 
- only by convection with the fluid.
+ only by convection with the fluid,
+ requires the convective outflow term,
+ which is supplied by the solute backflow stabilization described below;
+ it should therefore be applied on every surface through which fluid may leave the domain.
  Where fluid enters the domain (
 \begin_inset Formula $w_{n}<0$
 \end_inset
@@ -31796,6 +31976,14 @@ nolink "false"
 
  in the current configuration,
  once at the beginning of each time step,
+ and a node is also treated as a backflow node when its normal velocity,
+ extrapolated to the end of the step with its rate of change over the previous step (
+\begin_inset Formula $w_{n}+1.5\,\dot{w}_{n}\Delta t$
+\end_inset
+
+),
+ is negative,
+ so that a flow reversal during the step does not leave an unconstrained inflow node;
  and nodes where 
 \begin_inset Formula $\tilde{c}^{\gamma}$
 \end_inset
@@ -31916,6 +32104,24 @@ nolink "false"
 \end_inset
 
  on the loaded surface.
+ Since the convective boundary integral is present only on surfaces that carry the solute backflow stabilization,
+ the flux prescribed by this load is the total effective normal flux 
+\begin_inset Formula $\tilde{j}^{\gamma}_{n}$
+\end_inset
+
+ on any other surface;
+ it equals 
+\begin_inset Formula $\tilde{j}^{\gamma}_{d,n}$
+\end_inset
+
+ only on a surface that also carries the solute backflow stabilization.
+ The load acts on one solute,
+ selected with 
+\family typewriter
+solute_id
+\family default
+,
+ as does the solute backflow stabilization.
 \end_layout
 
 \begin_layout Standard
@@ -32172,11 +32378,84 @@ and
 \end_layout
 
 \begin_layout Standard
+As noted after eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:MFSI-momentum"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ the factor 
+\family typewriter
+dms
+\family default
+ multiplies the solute terms of the momentum balances other than the osmotic stress.
+ In eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:MFSI-W-4"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ these are the sums over 
+\begin_inset Formula $\beta$
+\end_inset
+
+ in the 
+\begin_inset Formula $\delta\mathbf{v}$
+\end_inset
+
+ and 
+\begin_inset Formula $\delta\mathbf{w}$
+\end_inset
+
+ terms,
+ other than the osmotic stress (including the solute part of 
+\begin_inset Formula $\mathbf{K}_{w}$
+\end_inset
+
+ in eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E1Kw"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and the solute body forces in 
+\begin_inset Formula $\delta W_{ext}$
+\end_inset
+
+;
+ 
+\family typewriter
+dms
+\family default
+ multiplies their linearizations as well.
+\end_layout
+
+\begin_layout Standard
 Thus,
  the conversion of the internal virtual work to the material frame of the solid produces
 \begin_inset Formula 
 \begin{align}
-\delta W_{int}= & \int_{\Omega^{m}}\left(-JR\theta\Phi\sum_{\beta}c^{\beta}\mathbf{I}+\mathbf{F}\cdot\boldsymbol{\sigma}^{e}\cdot\mathbf{F}^{T}-\phi^{s}_{r}\boldsymbol{\tau}\right):\Grad\delta\mathbf{v}\cdot\mathbf{F}^{-1}dV\nonumber \\
+\delta W_{int}= & \int_{\Omega^{m}}\left(-JR\theta\Phi\sum_{\beta}c^{\beta}\mathbf{I}+\mathbf{F}\cdot\mathbf{S}\cdot\mathbf{F}^{T}-\phi^{s}_{r}\boldsymbol{\tau}\right):\Grad\delta\mathbf{v}\cdot\mathbf{F}^{-1}dV\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\phi^{s}_{r}\left(-\rho^{f}_{T}\mathbf{a}^{f}+\rho^{s}_{T}\dot{\mathbf{v}}^{s}\right)dV\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\left(-JR\theta\sum_{\beta}\phi^{f}\tilde{\kappa}^{\beta}\mathbf{F}^{-T}\cdot\Grad\tilde{c}^{\beta}+\phi^{s}_{r}\frac{\phi^{s}}{\phi^{f}}\boldsymbol{\tau}\cdot\mathbf{F}^{-T}\cdot\Grad\frac{\phi^{f}}{\phi^{s}}\right)dV\nonumber \\
  & -\int_{\Omega^{m}}\delta\mathbf{v}\cdot J\mathbf{K}_{w}\cdot\mathbf{w}\,dV\nonumber \\
@@ -32282,22 +32561,22 @@ The linearization of
 D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}-\alpha_{f}\divg\delta\mathbf{v}\left(\Phi+J\Phi^{\prime}_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\gamma}\left(-J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\divg\Delta\mathbf{u}\divg\delta\mathbf{v}+\tilde{\kappa}^{\gamma}\grad^{T}\delta\mathbf{v}:\grad\Delta\mathbf{u}\right)\tilde{c}^{\gamma}R\theta\Phi\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\left(\grad\Delta\mathbf{u}\cdot\boldsymbol{\sigma}^{e}:\grad\delta\mathbf{v}+\grad\delta\mathbf{v}:\boldsymbol{\mathcal{C}}:\grad\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}-\frac{1}{\phi^{f}}\mathbf{L}^{w}\cdot\grad\Delta\mathbf{u}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\frac{1}{\phi^{f2}}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:2\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{w}\otimes\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\frac{1}{\phi^{f2}}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:\mathbf{w}\otimes\left(-\grad^{T}\Delta\mathbf{u}\cdot\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\frac{1}{\phi^{f2}}\grad\delta\mathbf{v}:\boldsymbol{C}_{d}:\mathbf{w}\otimes\left(-\divg\Delta\mathbf{u}\grad\phi^{f}+\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\boldsymbol{\tau}:\grad\delta\mathbf{v}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{I}+\grad\Delta\mathbf{u}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\boldsymbol{\tau}:\grad\delta\mathbf{v}\cdot\grad\Delta\mathbf{u}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\phi^{s}\divg\Delta\mathbf{u}\dot{\mathbf{v}}^{s}+\phi^{f}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f2}}\left[\left(-\frac{1}{\phi^{f}}\frac{\dot{J}}{J}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\grad\mathbf{w}+\frac{\gamma}{\beta\Delta t}\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f2}}\left[\frac{J_{n+1}}{\alpha_{f}J\Delta t}\divg_{n+1}\Delta\mathbf{u}-\left(1+\frac{1}{\phi^{f}}\right)\frac{\dot{J}}{J}\divg\Delta\mathbf{u}\right]\mathbf{w}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\grad\mathbf{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\rho^{f}_{T}\frac{\phi^{s}}{\phi^{f3}}\left[\left(\left(\phi^{s}+1\right)\frac{1}{\phi^{f}}\grad\phi^{f}\divg\Delta\mathbf{u}-\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)\cdot\mathbf{w}\right]\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\mathbf{L}^{f}\cdot\grad\Delta\mathbf{u}\cdot\mathbf{w}+\phi^{s}\divg\Delta\mathbf{u}\mathbf{a}^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\left(\mathbf{L}^{f}-\mathbf{L}^{s}\right)\cdot\grad\Delta\mathbf{u}\cdot\mathbf{w}+\phi^{s}\divg\Delta\mathbf{u}\mathbf{a}^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\rho^{s}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}\Delta\mathbf{u}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}R\theta\sum_{\gamma}\tilde{\kappa}^{\gamma}\grad\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\phi^{f}R\theta\left(-\sum_{\gamma}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\divg\Delta\mathbf{u}\mathbf{I}+\sum_{\gamma}\tilde{\kappa}^{\gamma}\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\tilde{c}^{\gamma}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{I}+\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{I}+\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\frac{1}{\phi^{s}}\grad\left(\divg\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}-\frac{1}{\phi^{f}}\mathbf{L}^{w}\cdot\grad\Delta\mathbf{u}\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\frac{1}{\phi^{f2}}\boldsymbol{C}_{d}:\left(2\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{w}\otimes\grad\phi^{f}\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\frac{1}{\phi^{f2}}\boldsymbol{C}_{d}:\left(\mathbf{w}\otimes\left(-\grad^{T}\Delta\mathbf{u}\cdot\grad\phi^{f}\right)\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot-\alpha_{f}\frac{\phi^{s2}}{\phi^{f}}\frac{1}{\phi^{f2}}\boldsymbol{C}_{d}:\mathbf{w}\otimes\left(-\divg\Delta\mathbf{u}\grad\phi^{f}+\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)\cdot\grad\frac{\phi^{f}}{\phi^{s}}dv\nonumber \\
@@ -32315,21 +32594,21 @@ for the fluid flux equations,
 D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\tilde{p}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{\tau}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\divg\Delta\mathbf{u}\mathbf{I}+\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{\tau}\cdot\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\grad\phi^{f}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}-\frac{1}{\phi^{f}}\mathbf{L}^{w}\cdot\grad\Delta\mathbf{u}\right)\cdot\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{C}_{d}:2\frac{\phi^{s}}{\phi^{f3}}\divg\Delta\mathbf{u}\mathbf{w}\otimes\grad\phi^{f}\cdot\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{C}_{d}:\frac{1}{\phi^{f2}}\mathbf{w}\otimes\left(-\grad^{T}\Delta\mathbf{u}\cdot\grad\phi^{f}\right)\cdot\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{1}{\phi^{f}}\boldsymbol{C}_{d}:\frac{1}{\phi^{f2}}\mathbf{w}\otimes\left(-\divg\Delta\mathbf{u}\grad\phi^{f}+\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)\cdot\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\phi^{s}\dot{\mathbf{v}}^{s}\divg\Delta\mathbf{u}+\phi^{f}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{\rho^{f}_{T}}{\phi^{f}}\frac{\phi^{s}}{\phi^{f}}\left[\left(-\frac{1}{\phi^{f}}\frac{\dot{J}}{J}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\grad\mathbf{w}+\frac{\gamma}{\beta\Delta t}\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot-\alpha_{f}\frac{\rho^{f}_{T}}{\phi^{f}}\frac{\phi^{s}}{\phi^{f}}\left[\frac{J_{n+1}}{\alpha_{f}J\Delta t}\divg_{n+1}\Delta\mathbf{u}-\left(1+\frac{1}{\phi^{f}}\right)\frac{\dot{J}}{J}\divg\Delta\mathbf{u}\right]\mathbf{w}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\grad\mathbf{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\rho^{f}_{T}\frac{1}{\phi^{f3}}\left[\left(\left(\phi^{s}+1\right)\frac{1}{\phi^{f}}\grad\phi^{f}\divg\Delta\mathbf{u}-\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)\cdot\mathbf{w}\right]\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(-\frac{\rho^{f}_{T}}{\phi^{f}}\mathbf{L}^{f}\cdot\grad\Delta\mathbf{u}\cdot\mathbf{w}+\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\divg\Delta\mathbf{u}\rho^{f}_{T}\mathbf{a}^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(-\frac{\rho^{f}_{T}}{\phi^{f}}\left(\mathbf{L}^{f}-\mathbf{L}^{s}\right)\cdot\grad\Delta\mathbf{u}\cdot\mathbf{w}+\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\divg\Delta\mathbf{u}\rho^{f}_{T}\mathbf{a}^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(2\mathbf{k}^{-1}\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}\cdot\mathbf{k}^{-1}\right)\cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\left(-\mathbf{k}^{-1}\cdot\grad\Delta\mathbf{u}-\left(\mathbf{k}^{-1}\underline{\otimes}\mathbf{k}^{-1}\right):\mathsf{k}:\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\sum_{\gamma}R\theta\left\{ \frac{c^{\gamma}}{d^{\gamma}_{0}}\left[\frac{1}{\phi^{f}}\mathbf{I}-\frac{\phi^{s}}{\phi^{f2}}\left(\mathbf{I}-\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\right)\right]\divg\Delta\mathbf{u}+\frac{1}{\phi^{f}}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\frac{\tilde{c}^{\gamma}}{d^{\gamma}_{0}}\left(\mathbf{I}-\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\right)\divg\Delta\mathbf{u}-\frac{1}{\phi^{f}}\frac{c^{\gamma}}{\left(d^{\gamma}_{0}\right)^{2}}\left(\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\gamma}+\mathbf{d}^{\gamma}\cdot\grad^{T}\Delta\mathbf{u}+\mathsf{d}^{\gamma}:\grad\Delta\mathbf{u}\right)\right\} \cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\sum_{\gamma}R\theta\left\{ J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\divg\Delta\mathbf{u}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}+\frac{\tilde{\kappa}^{\gamma}}{d^{\gamma}_{0}}\left(\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\gamma}+\mathbf{d}^{\gamma}\cdot\grad^{T}\Delta\mathbf{u}+\mathsf{d}^{\gamma}:\grad\Delta\mathbf{u}\right)-\tilde{\kappa}^{\gamma}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\cdot\grad^{T}\Delta\mathbf{u}\right\} \cdot\grad\tilde{c}^{\gamma}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}:\grad\delta\mathbf{w}\cdot\left(\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\divg\Delta\mathbf{u}\mathbf{I}-\grad\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\mathbf{w}:\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}:\grad\delta\mathbf{w}\cdot\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad\Delta\mathbf{u}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\mathbf{w}:\boldsymbol{C}_{d}:\left(-\frac{\phi^{s}}{\phi^{f2}}\divg\Delta\mathbf{u}\mathbf{D}^{w}+\mathbf{M}\cdot\grad\Delta\mathbf{u}-\frac{1}{\phi^{f}}\mathbf{L}^{w}\cdot\grad\Delta\mathbf{u}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\mathbf{w}:\boldsymbol{C}_{d}:2\frac{\phi^{s}}{\phi^{f3}}\divg\Delta\mathbf{u}\mathbf{w}\otimes\grad\phi^{f}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\grad\delta\mathbf{w}:\boldsymbol{C}_{d}:\frac{1}{\phi^{f2}}\mathbf{w}\otimes\left(-\grad^{T}\Delta\mathbf{u}\cdot\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\mathbf{w}:\boldsymbol{C}_{d}:\frac{1}{\phi^{f2}}\mathbf{w}\otimes\left(\divg\Delta\mathbf{u}\grad\phi^{f}-\phi^{s}\grad\left(\divg\Delta\mathbf{u}\right)\right)dv\,,\label{eq:E16}
@@ -32342,9 +32621,9 @@ for the dilatation equations
 \begin{align}
 D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}\alpha_{f}\grad\delta J^{f}\cdot\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\delta J^{f}\bar{\mathcal{V}}\left(\hat{\zeta}\divg\Delta\mathbf{u}+J\phi^{f}\frac{1}{J}\mathbf{F}\cdot\frac{\partial\hat{\zeta}}{\partial\mathbf{E}}\cdot\mathbf{F}^{T}:\grad\Delta\mathbf{u}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\delta J^{f}\bar{\mathcal{V}}J\phi^{f}\sum_{\gamma}\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\delta J^{f}\frac{1}{J^{f}}\left(\dot{J}\divg\Delta\mathbf{u}+\grad J^{f}\cdot\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}\delta J^{f}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]dv\,,\label{eq:E17}
+ & +\int_{\Omega^{m}}\alpha_{f}\delta J^{f}\bar{\mathcal{V}}J\phi^{f}\sum_{\gamma}\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\delta J^{f}\frac{1}{J^{f}}\left(\dot{J}^{f}\divg\Delta\mathbf{u}+\grad J^{f}\cdot\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad\Delta\mathbf{u}\right)\cdot\mathbf{w}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}\delta J^{f}\frac{J_{n+1}}{\alpha_{f}J\Delta t}\divg_{n+1}\Delta\mathbf{u}dv\,,\label{eq:E17}
 \end{align}
 
 \end_inset
@@ -32362,7 +32641,7 @@ D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \sum_{\gamma}\int_{\Omega^{m}}\a
  & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\tilde{\kappa}^{\gamma}\divg\Delta\mathbf{u}\mathbf{I}\cdot\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\tilde{\kappa}^{\gamma}\mathsf{d}^{\gamma}:\grad\Delta\mathbf{u}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\grad^{T}\Delta\mathbf{u}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\divg\Delta\mathbf{u}\,dv\nonumber \\
+ & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\divg\Delta\mathbf{u}\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\left(-\phi^{s}\divg\Delta\mathbf{u}\mathbf{I}+\phi^{f}\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\tilde{c}^{\gamma}\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\divg\Delta\mathbf{u}\mathbf{I}\cdot\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
@@ -32371,15 +32650,8 @@ D\delta W_{int}\left[\Delta\mathbf{u}\right]= & \sum_{\gamma}\int_{\Omega^{m}}\a
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta}z^{\beta}J\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\divg\Delta\mathbf{u}\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\mathbf{d}^{\beta}\cdot\left(-\phi^{s}\divg\Delta\mathbf{u}\mathbf{I}+\phi^{f}\grad^{T}\Delta\mathbf{u}\right)\cdot\grad\tilde{c}^{\beta}\,dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\nu^{\gamma}\left(\hat{\zeta}\divg\Delta\mathbf{u}+\phi^{f}\mathbf{F}\cdot\frac{\partial\hat{\zeta}}{\partial\mathbf{E}}\cdot\mathbf{F}^{T}:\grad\Delta\mathbf{u}\right)dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\nu^{\gamma}\phi^{f}J^{s}\sum_{\gamma}\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\left(\frac{1}{J}\phi^{s}\tilde{\kappa}^{\gamma}+\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\right)\dot{J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}c^{\gamma}\phi^{f}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}-\frac{1}{J}\tilde{\kappa}^{\gamma}\right)\phi^{s}\dot{J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}c^{\gamma}\phi^{s}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}+J^{s}\phi^{f}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial J^{2}}\right)\dot{J}\tilde{c}^{\gamma}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}J\phi^{f}\tilde{c}^{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\divg\Delta\mathbf{u}-\grad^{T}\Delta\mathbf{u}:\mathbf{L}^{s}\right]dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\sum_{\beta}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}+J^{s}\phi^{f}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}\partial J}\right)\tilde{c}^{\gamma}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\divg\Delta\mathbf{u}\,dv\nonumber \\
- & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\left(\tilde{\kappa}^{\gamma}+J^{s}\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\right)\frac{D^{s}\tilde{c}^{\gamma}}{Dt}\divg\Delta\mathbf{u}\,dv\nonumber \\
+ & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\nu^{\gamma}\phi^{f}J^{s}\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\tilde{c}^{\beta}\divg\Delta\mathbf{u}\,dv\nonumber \\
+ & +\sum_{\gamma}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\left(c^{\gamma}+J\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\tilde{c}^{\gamma}\right)\frac{1}{\alpha_{f}\Delta t}\divg\Delta\mathbf{u}\,dv\nonumber \\
  & -\sum_{\gamma}\int_{\partial\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\left[\left(\mathbf{A}^{\gamma}\cdot\mathbf{w}\right)\cdot\left(\divg\Delta\mathbf{u}\mathbf{I}-\grad^{T}\Delta\mathbf{u}\right)\cdot\mathbf{n}+\left(\Delta_{\mathbf{u}}\mathbf{A}^{\gamma}\cdot\mathbf{w}\right)\cdot\mathbf{n}\right]da\,,\label{eq:E18}
 \end{align}
 
@@ -32431,10 +32703,10 @@ nolink "false"
 \begin_layout Standard
 Here,
  
-\begin_inset Formula $\mathbf{M}=\frac{\gamma}{\beta\Delta t}\mathbf{I}-\mathbf{L}^{s}$
+\begin_inset Formula $\mathbf{M}\cdot\grad\Delta\mathbf{u}=\frac{1}{\alpha_{f}}\left(\frac{1}{\Delta t}\mathbf{I}-\frac{1}{2}\mathbf{L}^{s}\right)\cdot\grad_{n+1/2}\Delta\mathbf{u}$
 \end_inset
 
-,
+ (see below),
  and 
 \begin_inset Formula $\boldsymbol{\mathcal{C}}$
 \end_inset
@@ -32545,6 +32817,211 @@ LatexCommand citep
 key "Jansen00"
 literal "false"
 
+\end_inset
+
+.
+ The linearizations in eqs.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E15"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+-
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E18"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E116"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E117"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ and the stiffness matrices derived from them below,
+ are the exact directional derivatives of the discretized residual as implemented in the code,
+ where the deformation gradient at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+ is evaluated by incrementally objective interpolation.
+ The rates in this residual are not the generalized-
+\begin_inset Formula $\alpha$
+\end_inset
+
+ (Newmark) rates:
+ the solid velocity gradient is evaluated by the midpoint rule,
+ 
+\begin_inset Formula $\mathbf{L}^{s}=\left(\mathbf{F}_{n+1}-\mathbf{F}_{n}\right)\cdot\mathbf{F}^{-1}_{n+1/2}/\Delta t$
+\end_inset
+
+ with 
+\begin_inset Formula $\mathbf{F}_{n+1/2}=\left(\mathbf{F}_{n}+\mathbf{F}_{n+1}\right)/2$
+\end_inset
+
+;
+ the rate of change of the solid volume ratio by the backward difference 
+\begin_inset Formula $\dot{J}=\left(J_{n+1}-J_{n}\right)/\Delta t$
+\end_inset
+
+;
+ and the rate of change of solute content in the solute mass balances by the conservative difference 
+\begin_inset Formula $\left(J\phi^{f}c^{\gamma}-\left(J\phi^{f}c^{\gamma}\right)_{n}\right)/\left(\alpha_{f}J\Delta t\right)$
+\end_inset
+
+.
+ Accordingly,
+ 
+\begin_inset Formula $\mathbf{M}\cdot\grad\Delta\mathbf{u}$
+\end_inset
+
+ is the linearization of 
+\begin_inset Formula $\mathbf{L}^{s}$
+\end_inset
+
+ divided by 
+\begin_inset Formula $\alpha_{f}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\grad_{n+1/2}$
+\end_inset
+
+ and 
+\begin_inset Formula $\grad_{n+1}$
+\end_inset
+
+ denote gradients in the configurations at 
+\begin_inset Formula $t_{n+1/2}$
+\end_inset
+
+ and 
+\begin_inset Formula $t_{n+1}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\divg_{n+1}$
+\end_inset
+
+ is the divergence at 
+\begin_inset Formula $t_{n+1}$
+\end_inset
+
+,
+ and all other gradients are evaluated at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+;
+ in the stiffness matrices,
+ 
+\begin_inset Formula $\mathbf{M}$
+\end_inset
+
+ multiplies 
+\begin_inset Formula $\grad_{n+1/2}N_{b}$
+\end_inset
+
+.
+ The content-rate terms of the solute mass balances reduce to the single terms proportional to 
+\begin_inset Formula $1/\left(\alpha_{f}\Delta t\right)$
+\end_inset
+
+ in eqs.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E18"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E116"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:E117"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ so that only first derivatives of the partition coefficients are needed.
+ In the stiffness matrices,
+ the fourth-order tangents 
+\begin_inset Formula $\mathsf{k}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathsf{d}^{\gamma}$
+\end_inset
+
+ of the permeability and diffusivity appear through the contraction 
+\begin_inset Formula $\left(\mathsf{a}\star_{b}\mathbf{f}\right)_{ir}=\mathsf{a}_{iqrt}\left(\grad N_{b}\right)_{t}f_{q}$
+\end_inset
+
+,
+ such that 
+\begin_inset Formula $\left(\mathsf{a}\star_{b}\mathbf{f}\right)\cdot\Delta\mathbf{u}_{b}=\left[\mathsf{a}:\left(\Delta\mathbf{u}_{b}\otimes\grad N_{b}\right)\right]\cdot\mathbf{f}$
+\end_inset
+
+.
+ The code omits the strain dependence of the reaction supply 
+\begin_inset Formula $\hat{\zeta}$
+\end_inset
+
+ other than through the partition coefficients,
+ i.e.,
+ the terms in 
+\begin_inset Formula $\partial\hat{\zeta}/\partial\mathbf{E}$
 \end_inset
 
 .
@@ -32763,12 +33240,8 @@ D\delta W_{int}\left[\Delta\tilde{c}^{\gamma}\right]= & \int_{\Omega^{m}}\alpha_
  & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\gamma}z^{\beta}\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{\kappa}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\gamma}z^{\beta}\mathbf{d}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\gamma}z^{\beta}c^{\beta}\frac{\partial d^{\beta}_{0}/\partial\tilde{c}^{\gamma}}{\left(d^{\beta}_{0}\right)^{2}}\mathbf{d}^{\beta}\cdot\mathbf{w}\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\frac{\dot{J}}{J}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{s}\frac{\dot{J}}{J}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\dot{J}+\sum_{\beta}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\tilde{c}^{\gamma}\left(\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial J\partial\tilde{c}^{\gamma}}\dot{J}+\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}+\sum_{\beta}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}\partial\tilde{c}^{\beta}}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
- & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\frac{D^{s}\tilde{c}^{\gamma}}{Dt}+\tilde{\kappa}^{\gamma}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)\Delta\tilde{c}^{\gamma}dv\nonumber \\
+ & +\int_{\Omega^{m}}-\delta\tilde{c}^{\gamma}\alpha_{f}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\right)\frac{1}{\alpha_{f}\Delta t}\Delta\tilde{c}^{\gamma}dv\nonumber \\
  & -\int_{\partial\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\left(\Delta_{\tilde{c}^{\gamma}}\mathbf{A}^{\gamma}\cdot\mathbf{w}\right)\cdot\mathbf{n}\,\Delta\tilde{c}^{\gamma}da\,,\label{eq:E116}
 \end{align}
 
@@ -32797,11 +33270,8 @@ D\delta W_{int}\left[\Delta\tilde{c}^{\iota}\right]= & \sum_{\gamma\neq\iota}\in
  & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\iota}z^{\beta}\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{\kappa}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\Delta\tilde{c}^{\iota}dv\nonumber \\
  & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\iota}z^{\beta}\mathbf{d}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\Delta\tilde{c}^{\iota}dv\nonumber \\
  & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\grad\delta\tilde{c}^{\gamma}\cdot\sum_{\beta\neq\iota}z^{\beta}c^{\beta}\frac{\partial d^{\beta}_{0}/\partial\tilde{c}^{\iota}}{\left(d^{\beta}_{0}\right)^{2}}\mathbf{d}^{\beta}\cdot\mathbf{w}\Delta\tilde{c}^{\iota}dv\nonumber \\
- & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\iota}}\tilde{\kappa}^{\iota}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\iota}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\beta}\right)\Delta\tilde{c}^{\iota}dv\nonumber \\
- & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\frac{\dot{J}}{J}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\gamma}\Delta\tilde{c}^{\iota}dv\nonumber \\
- & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{s}\frac{\dot{J}}{J}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\gamma}\Delta\tilde{c}^{\iota}dv\nonumber \\
- & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\tilde{c}^{\gamma}\left(\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}\partial J}\dot{J}+\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}+\sum_{\iota}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}\partial\tilde{c}^{\iota}}\frac{D^{s}\tilde{c}^{\iota}}{Dt}\right)\Delta\tilde{c}^{\iota}dv\nonumber \\
- & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\frac{D^{s}\tilde{c}^{\gamma}}{Dt}\Delta\tilde{c}^{\iota}dv\nonumber \\
+ & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\iota}}\tilde{\kappa}^{\iota}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\beta}\right)\Delta\tilde{c}^{\iota}dv\nonumber \\
+ & +\sum_{\gamma\neq\iota}\int_{\Omega^{m}}-\alpha_{f}\delta\tilde{c}^{\gamma}\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\gamma}\frac{1}{\alpha_{f}\Delta t}\Delta\tilde{c}^{\iota}dv\nonumber \\
  & -\sum_{\gamma\neq\iota}\int_{\partial\Omega^{m}}\alpha_{f}\delta\tilde{c}^{\gamma}\left(\Delta_{\tilde{c}^{\iota}}\mathbf{A}^{\gamma}\cdot\mathbf{w}\right)\cdot\mathbf{n}\,\Delta\tilde{c}^{\iota}da\,,\label{eq:E117}
 \end{align}
 
@@ -32880,10 +33350,10 @@ For the external work,
 \begin_inset Formula 
 \begin{align}
 D\delta W_{ext}\left[\Delta\mathbf{u}\right]= & \int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\divg\Delta\mathbf{u}\rho^{f}_{T}\mathbf{b}^{f}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}J\sum_{\beta}M^{\beta}\frac{1}{d^{\beta}_{0}}\tilde{c}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\divg\Delta\mathbf{u}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\beta}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}J\sum_{\beta}M^{\beta}\frac{1}{d^{\beta}_{0}}\tilde{c}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\divg\Delta\mathbf{u}\mathbf{d}^{\beta}\cdot\mathbf{b}^{\beta}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\sum_{\beta}M^{\beta}\frac{1}{d^{\beta}_{0}}c^{\beta}\mathsf{d}^{\beta}:\grad\Delta\mathbf{u}\cdot\mathbf{b}^{\beta}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\sum_{\beta}M^{\beta}\frac{1}{d^{\beta}_{0}}c^{\beta}\left(\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\gamma}+\mathbf{d}^{\gamma}\cdot\grad^{T}\Delta\mathbf{u}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
- & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\sum_{\beta}M^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}J\divg\Delta\mathbf{u}\tilde{c}^{\beta}\left(\phi^{f}\mathbf{I}-\frac{1}{d^{\beta}_{0}}\mathbf{d}^{\gamma}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{w}\cdot\alpha_{f}\sum_{\beta}M^{\beta}\frac{1}{d^{\beta}_{0}}c^{\beta}\left(\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\beta}+\mathbf{d}^{\beta}\cdot\grad^{T}\Delta\mathbf{u}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
+ & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\sum_{\beta}M^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}J\divg\Delta\mathbf{u}\tilde{c}^{\beta}\left(\phi^{f}\mathbf{I}-\frac{1}{d^{\beta}_{0}}\mathbf{d}^{\beta}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\sum_{\beta}M^{\beta}c^{\beta}\left(\divg\Delta\mathbf{u}\mathbf{I}-\frac{1}{d^{\beta}_{0}}\grad\Delta\mathbf{u}\cdot\mathbf{d}^{\beta}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
  & +\int_{\Omega^{m}}\delta\mathbf{v}\cdot\alpha_{f}\sum_{\beta}-M^{\beta}c^{\beta}\frac{1}{d^{\beta}_{0}}\left(\mathsf{d}^{\beta}:\grad\Delta\mathbf{u}+\mathbf{d}^{\beta}\cdot\grad^{T}\Delta\mathbf{u}\right)\cdot\mathbf{b}^{\beta}dv\nonumber \\
  & +\sum_{\gamma}\int_{\Omega^{m}}\alpha_{f}\grad^{T}\Delta\mathbf{u}\cdot\grad\delta\tilde{c}^{\gamma}\cdot\phi^{f}\frac{M^{\gamma}}{R\theta}c^{\gamma}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\gamma}dv\nonumber \\
@@ -33539,11 +34009,12 @@ nolink "false"
 \end_inset
 
 .
- Only the area-element part of 
+ The displacement column 
 \begin_inset Formula $\mathbf{k}^{cu}_{ab}$
 \end_inset
 
- (the first two terms in the bracket) and the 
+ is not assembled (the surface load has no displacement degrees of freedom),
+ and only the 
 \begin_inset Formula $\tilde{\kappa}^{\beta}\left(\tilde{c}^{\iota}\right)$
 \end_inset
 
@@ -33630,43 +34101,44 @@ nolink "false"
 \mathbf{K}^{uu}_{ab}= & \int_{\Omega^{m}}-\alpha_{f}\left(\Phi+J\Phi^{\prime}_{J_{s}}\right)R\theta\sum_{\gamma}c^{\gamma}\left(\grad N_{a}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\gamma}\left(-J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\grad N_{a}\otimes\grad N_{b}+\tilde{\kappa}^{\gamma}\grad N_{b}\otimes\grad N_{a}\right)\tilde{c}^{\gamma}R\theta\Phi dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\left(\grad N_{b}\cdot\left(\boldsymbol{\sigma}^{e}\cdot\grad N_{a}\right)\mathbf{I}+\grad N_{a}\cdot\boldsymbol{\mathcal{C}}\cdot\grad N_{b}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}+\mathbf{M}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}\phi^{s}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}-\frac{1}{\phi^{f}}\mathbf{L}^{w}+\mathbf{M}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\frac{\phi^{s}}{\phi^{f2}}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\frac{\phi^{s}}{\phi^{f2}}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(-\grad\phi^{f}\otimes\grad N_{b}+\phi^{s}\grad\grad N_{b}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\boldsymbol{\tau}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\grad N_{a}\otimes\grad N_{b}+\grad N_{b}\otimes\grad N_{a}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\phi^{s}\boldsymbol{\tau}\cdot\left(\grad N_{b}\otimes\grad N_{a}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\phi^{s}\dot{\mathbf{v}}^{s}\otimes\grad N_{b}+\phi^{f}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}N_{b}\mathbf{I}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f2}}\left[\left(-\frac{1}{\phi^{f}}\frac{\dot{J}}{J}+\frac{\gamma}{\beta\Delta t}\right)\mathbf{w}\otimes\grad N_{b}-\mathbf{w}\otimes\left(\mathbf{L}^{sT}\cdot\grad N_{b}\right)\right]dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f3}}\left(\mathbf{L}^{w}\cdot\mathbf{w}\right)\otimes\grad N_{b}+\frac{\gamma}{\beta\Delta t}\left(\grad N_{b}\cdot\mathbf{w}\right)\mathbf{I}dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f2}}\mathbf{w}\otimes\left[\frac{J_{n+1}}{\alpha_{f}J\Delta t}\grad_{n+1}N_{b}-\left(1+\frac{1}{\phi^{f}}\right)\frac{\dot{J}}{J}\grad N_{b}\right]dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s2}}{\phi^{f3}}\left(\mathbf{L}^{w}\cdot\mathbf{w}\right)\otimes\grad N_{b}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\grad_{n+1/2}N_{b}\cdot\mathbf{w}\right)\mathbf{M}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s}}{\phi^{f3}}\left(\phi^{s}+1\right)\frac{1}{\phi^{f}}\left(\grad\phi^{f}\cdot\mathbf{w}\right)\mathbf{w}\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s}}{\phi^{f3}}\phi^{s}\mathbf{w}\otimes\left(\grad\grad^{T}N_{b}\cdot\mathbf{w}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\mathbf{L}^{f}\left(\grad N_{b}\cdot\mathbf{w}\right)+\phi^{s}\mathbf{a}^{f}\otimes\grad N_{b}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\phi^{s}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\left(\mathbf{L}^{f}-\mathbf{L}^{s}\right)\left(\grad N_{b}\cdot\mathbf{w}\right)+\phi^{s}\mathbf{a}^{f}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\rho^{s}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}N_{b}\mathbf{I}dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\tilde{\kappa}^{\gamma}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\phi^{f}R\theta\left(-\sum_{\gamma}J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}+\sum_{\gamma}\tilde{\kappa}^{\gamma}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\frac{\phi^{f}}{\phi^{s}}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\frac{\phi^{f}}{\phi^{s}}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\phi^{f}R\theta\left(-\sum_{\gamma}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}+\sum_{\gamma}\tilde{\kappa}^{\gamma}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\grad\frac{\phi^{f}}{\phi^{s}}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\frac{\phi^{f}}{\phi^{s}}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f}}\boldsymbol{\tau}\cdot\frac{1}{\phi^{s}}\grad\grad N_{b}dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f}}\grad\frac{\phi^{f}}{\phi^{s}}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}+\mathbf{M}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f}}\grad\frac{\phi^{f}}{\phi^{s}}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}-\frac{1}{\phi^{f}}\mathbf{L}^{w}+\mathbf{M}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f3}}\grad\frac{\phi^{f}}{\phi^{s}}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f3}}\grad\frac{\phi^{f}}{\phi^{s}}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{\phi^{s2}}{\phi^{f3}}\grad\frac{\phi^{f}}{\phi^{s}}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(-\grad\phi^{f}\otimes\grad N_{b}+\phi^{s}\grad\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(-2\left(\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\mathbf{j}^{\gamma}\right)\otimes\grad N_{b}+\grad N_{b}\otimes\left(\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\mathbf{j}^{\gamma}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\left(\grad N_{b}\cdot\mathbf{j}^{\gamma}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\left(\mathbf{d}^{\gamma}\right)^{-1}\underline{\otimes}\left(\mathbf{d}^{\gamma}\right)^{-1}\right):\mathsf{d}^{\gamma}:\mathbf{I}\left(\grad N_{b}\cdot\mathbf{j}^{\gamma}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\left(\mathsf{d}^{\gamma}\star_{b}\left(\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\mathbf{j}^{\gamma}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\grad N_{b}\cdot\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\mathbf{I}dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\otimes\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\mathsf{d}^{\gamma}:\mathbf{I}\left(\grad N_{b}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\left(\mathsf{d}^{\gamma}\star_{b}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\left(\mathbf{d}^{\gamma}\right)^{-1}\cdot\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\grad N_{b}\otimes\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\otimes\grad N_{b}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\tilde{\kappa}^{\gamma}\left(-\phi^{s}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}+\phi^{f}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(\frac{1}{\phi^{f}}-\frac{\phi^{s}}{\phi^{f2}}\right)R\theta\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{j}^{\gamma}\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathbf{I}\,\grad N_{b}\cdot\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathsf{d}^{\gamma}:\mathbf{I}\,\grad N_{b}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\left(\mathsf{d}^{\gamma}\star_{b}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\grad N_{b}\otimes\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\left(\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\left(\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}R\theta\sum_{\gamma}\frac{1}{\phi^{f}}\tilde{\kappa}^{\gamma}\frac{\mathbf{d}^{\gamma}}{d^{\gamma}_{0}}\cdot\left(-\phi^{s}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}+\phi^{f}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(-2\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\otimes\grad N_{b}+\grad N_{b}\otimes\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(\mathbf{k}^{-1}\left(\grad N_{b}\cdot\mathbf{w}\right)+\left(\mathbf{k}^{-1}\underline{\otimes}\mathbf{k}^{-1}\right):\mathsf{k}:\mathbf{I}\left(\grad N_{b}\cdot\mathbf{w}\right)\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(\mathbf{k}^{-1}\left(\grad N_{b}\cdot\mathbf{w}\right)+\mathbf{k}^{-1}\cdot\left(\mathsf{k}\star_{b}\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\sum_{\gamma}\left(\frac{\phi^{s}}{\phi^{f}}\tilde{\kappa}^{\gamma}-J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\right)\frac{\phi^{s}}{\phi^{f}}R\theta\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\left(\mathbf{w}\otimes\grad N_{b}\right)dv\,,\label{eq:E227}
 \end{align}
 
@@ -33676,31 +34148,31 @@ for the fluid flux equations,
 \begin_inset Formula 
 \begin{align}
 \mathbf{K}^{wu}_{ab}= & \int_{\Omega^{m}}\alpha_{f}N_{a}\left(\grad\tilde{p}\otimes\grad N_{b}-\grad N_{b}\otimes\grad\tilde{p}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{\phi^{f}}\boldsymbol{\tau}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{\phi^{f}}\boldsymbol{\tau}\cdot\left(\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{1}{\phi^{f}}\boldsymbol{\tau}\cdot\phi^{s}\grad\grad N_{b}dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{1}{\phi^{f}}\grad\phi^{f}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}+\mathbf{M}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{1}{\phi^{f}}\grad\phi^{f}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}-\frac{1}{\phi^{f}}\mathbf{L}^{w}+\mathbf{M}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{1}{\phi^{f3}}\grad\phi^{f}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{1}{\phi^{f3}}\grad\phi^{f}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{\phi^{f3}}\grad\phi^{f}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(-\grad\phi^{f}\otimes\grad N_{b}+\phi^{s}\grad\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f}}\left(\phi^{s}\dot{\mathbf{v}}^{s}\otimes\grad N_{b}+\phi^{f}\frac{\alpha_{m}}{\alpha_{f}\beta\Delta t^{2}}N_{b}\mathbf{I}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f}}\frac{\phi^{s}}{\phi^{f}}\left[\left(-\frac{1}{\phi^{f}}\frac{\dot{J}}{J}+\frac{\gamma}{\beta\Delta t}\right)\mathbf{w}\otimes\grad N_{b}-\mathbf{w}\otimes\left(\mathbf{L}^{sT}\cdot\grad N_{b}\right)\right]dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\left(\mathbf{L}^{w}\cdot\mathbf{w}\right)\otimes\grad N_{b}+\frac{\gamma}{\beta\Delta t}\left(\grad N_{b}\cdot\mathbf{w}\right)\mathbf{I}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f}}\frac{\phi^{s}}{\phi^{f}}\mathbf{w}\otimes\left[\frac{J_{n+1}}{\alpha_{f}J\Delta t}\grad_{n+1}N_{b}-\left(1+\frac{1}{\phi^{f}}\right)\frac{\dot{J}}{J}\grad N_{b}\right]dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f}}\left(-\frac{\phi^{s}}{\phi^{f2}}\left(\mathbf{L}^{w}\cdot\mathbf{w}\right)\otimes\grad N_{b}+\left(\grad_{n+1/2}N_{b}\cdot\mathbf{w}\right)\mathbf{M}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{\rho^{f}_{T}}{\phi^{f4}}\left(\phi^{s}+1\right)\left(\grad\phi^{f}\cdot\mathbf{w}\right)\mathbf{w}\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\rho^{f}_{T}\frac{\phi^{s}}{\phi^{f3}}\mathbf{w}\otimes\left(\grad\grad^{T}N_{b}\cdot\mathbf{w}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(-\frac{\rho^{f}_{T}}{\phi^{f}}\mathbf{L}^{f}\left(\grad N_{b}\cdot\mathbf{w}\right)+\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\rho^{f}_{T}\mathbf{a}^{f}\otimes\grad N_{b}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(-\frac{\rho^{f}_{T}}{\phi^{f}}\left(\mathbf{L}^{f}-\mathbf{L}^{s}\right)\left(\grad N_{b}\cdot\mathbf{w}\right)+\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\rho^{f}_{T}\mathbf{a}^{f}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(2\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\otimes\grad N_{b}-\grad N_{b}\otimes\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left(\mathbf{k}^{-1}\left(\grad N_{b}\cdot\mathbf{w}\right)+\left(\mathbf{k}^{-1}\underline{\otimes}\mathbf{k}^{-1}\right):\mathsf{k}:\left(\grad N_{b}\cdot\mathbf{w}\right)\mathbf{I}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left(\mathbf{k}^{-1}\left(\grad N_{b}\cdot\mathbf{w}\right)+\mathbf{k}^{-1}\cdot\left(\mathsf{k}\star_{b}\left(\mathbf{k}^{-1}\cdot\mathbf{w}\right)\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\left(\frac{1}{\phi^{f}}-\frac{\phi^{s}}{\phi^{f2}}\right)R\theta\sum_{\gamma}c^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\left(\mathbf{w}\otimes\grad N_{b}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{\phi^{f}}JR\theta\sum_{\gamma}\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\left(\mathbf{w}\otimes\grad N_{b}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{\phi^{f}}JR\theta\sum_{\gamma}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\left(\mathbf{w}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left(\frac{1}{\phi^{f}}-\frac{\phi^{s}}{\phi^{f2}}\right)R\theta\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\left(\mathbf{j}^{\gamma}\otimes\grad N_{b}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathbf{I}\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\cdot\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathsf{d}^{\gamma}:\left(\grad N_{b}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\mathbf{I}dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\left(\mathsf{d}^{\gamma}\star_{b}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\left(\mathbf{d}^{\gamma}\cdot\grad N_{b}\right)\otimes\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\otimes\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{R\theta}{\phi^{f}}\sum_{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\tilde{\kappa}^{\gamma}\mathbf{d}^{\gamma}\cdot\left(-\phi^{s}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}+\phi^{f}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}\cdot\left(\left(1-\frac{\phi^{s}}{\phi^{f}}\right)\grad N_{a}\otimes\grad N_{b}-\grad N_{b}\otimes\grad N_{a}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}+\mathbf{M}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\boldsymbol{\tau}\cdot\left(\grad N_{a}\otimes\grad N_{b}-\grad N_{b}\otimes\grad N_{a}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\grad N_{b}\cdot\left(-\frac{\phi^{s}}{\phi^{f2}}\mathbf{D}^{w}-\frac{1}{\phi^{f}}\mathbf{L}^{w}+\mathbf{M}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\frac{1}{\phi^{f2}}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(2\frac{\phi^{s}}{\phi^{f}}\grad\phi^{f}\otimes\grad N_{b}+\grad N_{b}\otimes\grad\phi^{f}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\frac{1}{\phi^{f2}}\grad N_{a}\cdot\boldsymbol{C}_{d}\cdot\mathbf{w}\cdot\left(-\grad\phi^{f}\otimes\grad N_{b}+\phi^{s}\grad\grad N_{b}\right)dv\,,\label{eq:E228}
 \end{align}
@@ -33716,7 +34188,7 @@ for the dilatation equations,
 \mathbf{k}^{Ju}_{ab}= & \int_{\Omega^{m}}\alpha_{f}\left(\grad N_{b}\otimes\mathbf{w}-\mathbf{I}\left(\mathbf{w}\cdot\grad N_{b}\right)\right)\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\bar{\mathcal{V}}\left(\hat{\zeta}\mathbf{I}+\phi^{f}\mathbf{F}\cdot\frac{\partial\hat{\zeta}}{\partial\mathbf{E}}\cdot\mathbf{F}^{T}+J\phi^{f}\sum_{\gamma}\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\tilde{c}^{\gamma}\mathbf{I}\right)\cdot\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\frac{1}{J^{f}}\left(\dot{J}^{f}\grad N_{b}+\left(\grad N_{b}\otimes\mathbf{w}-\mathbf{I}\left(\mathbf{w}\cdot\grad N_{b}\right)\right)\cdot\grad J^{f}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\mathbf{I}-\mathbf{L}^{sT}\right]\cdot\grad N_{b}\,dv\,,\label{eq:E229}
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\frac{J_{n+1}}{\alpha_{f}J\Delta t}\grad_{n+1}N_{b}\,dv\,,\label{eq:E229}
 \end{align}
 
 \end_inset
@@ -33727,19 +34199,18 @@ and for solute equations,
 \mathbf{k}^{cu}_{ab}= & \int_{\Omega^{m}}\alpha_{f}\left(\grad N_{b}\otimes\left(\mathbf{j}^{\gamma}+\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}\right)-\mathbf{I}\left(\mathbf{j}^{\gamma}+\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}\right)\cdot\grad N_{b}\right)\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\tilde{\kappa}^{\gamma}\mathbf{I}\,\grad N_{b}\cdot\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\tilde{\kappa}^{\gamma}\grad N_{b}\otimes\left(\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\cdot\grad N_{a}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\tilde{\kappa}^{\gamma}\left(\mathsf{d}^{\gamma}:\mathbf{I}\,\grad N_{b}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)^{T}\cdot\grad N_{a}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\tilde{\kappa}^{\gamma}\left(\mathsf{d}^{\gamma}\star_{b}\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)^{T}\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\tilde{\kappa}^{\gamma}\left(\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\otimes\grad N_{b}\cdot\mathbf{d}^{\gamma}\right)\cdot\grad N_{a}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}J\frac{\partial\tilde{\kappa}^{\alpha}}{\partial J}\left(\grad N_{a}\cdot\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\grad N_{b}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}J\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\left(\grad N_{a}\cdot\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad\tilde{c}^{\gamma}+\tilde{c}^{\gamma}\left(d^{\gamma}_{0}\right)^{-1}\mathbf{w}\right)\right)\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\tilde{\kappa}^{\gamma}\left(-\phi^{s}\grad N_{b}\otimes\grad\tilde{c}^{\gamma}+\phi^{f}\grad\tilde{c}^{\gamma}\otimes\grad N_{b}\right)\cdot\mathbf{d}^{\gamma}\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\mathbf{I}\,\grad N_{b}\cdot\left(\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\right)\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\grad N_{b}\otimes\left(\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\right)\cdot\grad N_{a}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\left(\mathsf{d}^{\beta}:\mathbf{I}\,\grad N_{b}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\right)^{T}\cdot\grad N_{a}\,dv\nonumber \\
+ & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\left(\mathsf{d}^{\beta}\star_{b}\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\right)^{T}\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\left(\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\otimes\grad N_{b}\right)\cdot\mathbf{d}^{\beta T}\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}J\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\left(\grad N_{a}\cdot\mathbf{d}^{\beta}\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\right)\grad N_{b}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\sum_{\beta}z^{\beta}\tilde{\kappa}^{\beta}\left(-\phi^{s}\grad N_{b}\otimes\grad\tilde{c}^{\beta}+\phi^{f}\grad\tilde{c}^{\beta}\otimes\grad N_{b}\right)\cdot\mathbf{d}^{\beta T}\cdot\grad N_{a}\,dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{a}\nu^{\gamma}\left(\hat{\zeta}\mathbf{I}+\phi^{f}J^{s}\left(\frac{1}{J}\mathbf{F}\cdot\frac{\partial\hat{\zeta}}{\partial\mathbf{E}}\cdot\mathbf{F}^{T}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial J}\tilde{c}^{\beta}\mathbf{I}\right)\right)\cdot\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left(2\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\dot{J}\tilde{c}^{\gamma}\mathbf{I}+c^{\gamma}\left[\left(\divg\mathbf{v}^{s}+\frac{\gamma}{\beta\Delta t}\right)\mathbf{I}-\mathbf{L}^{sT}\right]\right)\cdot\grad N_{b}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}J^{s}\phi^{f}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial J^{2}}\dot{J}\tilde{c}^{\gamma}\grad N_{b}\,dv\,.\label{eq:E230}
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}\left(c^{\gamma}+J\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\tilde{c}^{\gamma}\right)\frac{1}{\alpha_{f}\Delta t}\grad N_{b}\,dv\,.\label{eq:E230}
 \end{align}
 
 \end_inset
@@ -33996,7 +34467,7 @@ nolink "false"
 
 \begin_inset Formula 
 \begin{equation}
-k^{Jc}_{ab}=\int_{\Omega^{m}}\alpha^{f}N_{a}N_{b}\phi^{f}\bar{\mathcal{V}}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\,,\label{eq:E241}
+k^{Jc}_{ab}=\int_{\Omega^{m}}\alpha_{f}N_{a}N_{b}\phi^{f}\bar{\mathcal{V}}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\,,\label{eq:E241}
 \end{equation}
 
 \end_inset
@@ -34010,11 +34481,8 @@ k^{cc}_{ab}= & \int_{\Omega^{m}}\alpha_{f}N_{b}\grad N_{a}\cdot\left(\tilde{\kap
  & +\int_{\Omega^{m}}\alpha_{f}z^{\gamma}\tilde{\kappa}^{\gamma}\grad N_{a}\cdot\mathbf{d}^{\gamma}\cdot\left(-\phi^{f}\grad N_{b}+N_{b}\left(\left(d^{\gamma}_{0}\right)^{-1}-\tilde{c}^{\gamma}\frac{\partial_{\gamma}d^{\gamma}_{0}}{\left(d^{\gamma}_{0}\right)^{2}}\right)\mathbf{w}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}N_{b}\grad N_{a}\cdot\sum_{\beta\neq\gamma}z^{\beta}\left(\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{\kappa}^{\beta}+\mathbf{d}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\right)\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}N_{b}\grad N_{a}\cdot\sum_{\beta\neq\gamma}z^{\beta}c^{\beta}\frac{\partial_{\gamma}d^{\beta}_{0}}{\left(d^{\beta}_{0}\right)^{2}}\mathbf{d}^{\beta}\cdot\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha^{f}N_{a}N_{b}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\frac{\dot{J}}{J}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial J}\dot{J}+\sum_{\beta}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\tilde{c}^{\gamma}\left(\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial J\partial\tilde{c}^{\gamma}}\dot{J}+\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}+\sum_{\beta}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}\partial\tilde{c}^{\beta}}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\frac{D^{s}\tilde{c}^{\gamma}}{Dt}+\tilde{\kappa}^{\gamma}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}\right)dv\,,\label{eq:E242}
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}N_{b}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\gamma}}\tilde{\kappa}^{\gamma}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\beta}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\left(\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\gamma}}\tilde{c}^{\gamma}+\tilde{\kappa}^{\gamma}\right)\frac{1}{\alpha_{f}\Delta t}dv\,,\label{eq:E242}
 \end{align}
 
 \end_inset
@@ -34033,10 +34501,8 @@ k^{cc}_{ab}= & \int_{\Omega^{m}}\alpha_{f}\grad N_{a}N_{b}\cdot\left(\frac{\part
  & +\int_{\Omega^{m}}\alpha_{f}\grad N_{a}\cdot z^{\iota}\tilde{\kappa}^{\iota}\mathbf{d}^{\iota}\cdot\left(-\phi^{f}\grad N_{b}+N_{b}\left(\left(d^{\iota}_{0}\right)^{-1}-\tilde{c}^{\iota}\frac{\partial_{\iota}d^{\iota}_{0}}{\left(d^{\iota}_{0}\right)^{2}}\right)\mathbf{w}\right)dv\nonumber \\
  & +\int_{\Omega^{m}}\alpha_{f}\grad N_{a}N_{b}\cdot\sum_{\beta\neq\iota}z^{\beta}\left(\frac{\partial\mathbf{d}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{\kappa}^{\beta}+\mathbf{d}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\right)\cdot\left(-\phi^{f}\grad\tilde{c}^{\beta}+\tilde{c}^{\beta}\left(d^{\beta}_{0}\right)^{-1}\mathbf{w}\right)\,dv\nonumber \\
  & +\int_{\Omega^{m}}-\alpha_{f}\grad N_{a}N_{b}\cdot\sum_{\beta\neq\iota}z^{\beta}c^{\beta}\frac{\partial_{\iota}d^{\beta}_{0}}{\left(d^{\beta}_{0}\right)^{2}}\mathbf{d}^{\beta}\cdot\mathbf{w}\,dv\nonumber \\
- & +\int_{\Omega^{m}}\alpha^{f}N_{a}N_{b}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\iota}}\tilde{\kappa}^{\iota}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\beta}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\frac{\dot{J}}{J}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\gamma}\,dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\tilde{c}^{\gamma}\left(\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}\partial J}\dot{J}+\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\frac{\alpha_{m}}{\alpha_{f}\gamma\Delta t}+\sum_{\beta}\frac{\partial^{2}\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\beta}\partial\tilde{c}^{\iota}}\frac{D^{s}\tilde{c}^{\beta}}{Dt}\right)dv\nonumber \\
- & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\frac{D^{s}\tilde{c}^{\gamma}}{Dt}dv\,.\label{eq:E243}
+ & +\int_{\Omega^{m}}\alpha_{f}N_{a}N_{b}\phi^{f}\nu^{\gamma}\left(\frac{\partial\hat{\zeta}}{\partial c^{\iota}}\tilde{\kappa}^{\iota}+\sum_{\beta}\frac{\partial\hat{\zeta}}{\partial c^{\beta}}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\beta}\right)dv\nonumber \\
+ & +\int_{\Omega^{m}}-\alpha_{f}N_{a}N_{b}\phi^{f}\frac{\partial\tilde{\kappa}^{\gamma}}{\partial\tilde{c}^{\iota}}\tilde{c}^{\gamma}\frac{1}{\alpha_{f}\Delta t}dv\,.\label{eq:E243}
 \end{align}
 
 \end_inset
@@ -34067,14 +34533,27 @@ For the external virtual work the discretized equations are
 
 \end_inset
 
-where
+where (in the code,
+ the solute terms of 
+\begin_inset Formula $\mathbf{f}^{u}_{a,ext}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mathbf{f}^{w}_{a,ext}$
+\end_inset
+
+ are multiplied by the material parameter 
+\family typewriter
+dms
+\family default
+)
 \begin_inset Formula 
 \begin{align}
 \mathbf{f}^{u}_{a,ext}= & \int_{\partial\Omega^{m}}N_{a}\mathbf{t}^{\sigma}da\nonumber \\
  & +\int_{\Omega^{m}}N_{a}\left(\phi^{s}\left(-\rho^{f}_{T}\mathbf{b}^{f}+\rho^{s}_{T}\mathbf{b}^{s}\right)+\sum_{\beta}M^{\beta}c^{\beta}\left(\phi^{f}\mathbf{I}-\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\right)\cdot\mathbf{b}^{\beta}\right)dv\,,\nonumber \\
 \mathbf{f}^{w}_{a,ext} & =\int_{\partial\Omega^{m}}N_{a}\mathbf{t}^{\tau}da+\int_{\Omega^{m}}N_{a}\left(\rho^{f}_{T}\mathbf{b}^{f}+\sum_{\beta}M^{\beta}c^{\beta}\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\cdot\mathbf{b}^{\beta}\right)dv\,,\nonumber \\
 f^{J}_{a,ext} & =\int_{\partial\Omega^{m}}N_{a}w_{n}da\,,\nonumber \\
-f^{c\gamma}_{a,ext} & =\int_{\partial\Omega^{m}}N_{a}\tilde{j}^{\gamma}_{n}da+\int_{\Omega^{m}}-\grad N_{a}\cdot\phi^{f}\left(\frac{M^{\gamma}}{R\theta}c^{\gamma}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\gamma}+\sum_{\beta}z^{\beta}\frac{M^{\beta}}{R\theta}c^{\beta}\mathbf{d}^{\beta}\cdot\mathbf{b}^{\beta}\right)dv\,.\label{eq:E245}
+f^{c\gamma}_{a,ext} & =\int_{\partial\Omega^{m}}N_{a}\tilde{j}^{\gamma}_{n}da+\int_{\Omega^{m}}-\grad N_{a}\cdot\phi^{f}\left(\frac{M^{\gamma}}{R\theta}c^{\gamma}\mathbf{d}^{\gamma}\cdot\mathbf{b}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\frac{M^{\beta}}{R\theta}c^{\beta}\mathbf{d}^{\beta}\cdot\mathbf{b}^{\beta}\right)dv\,.\label{eq:E245}
 \end{align}
 
 \end_inset
@@ -34294,7 +34773,7 @@ nolink "false"
  which vanishes when continuity is satisfied:
 \begin_inset Formula 
 \begin{equation}
-f^{c}_{a}\leftarrow f^{c}_{a}+\int_{\Omega^{m}}\alpha_{f}N_{a}\,\bar{A}^{\gamma}\left(\divg\mathbf{w}-Q\right)dv\,,\qquad\bar{A}^{\gamma}=\sum_{\beta}\omega^{\gamma\beta}\,c^{\beta}\,\frac{\tr\mathbf{d}^{\beta}}{3\,d^{\beta}_{0}}\,,\label{eq:E41}
+f^{c}_{a}\leftarrow f^{c}_{a}+\int_{\Omega^{m}}N_{a}\,\bar{A}^{\gamma}\left(\divg\mathbf{w}-Q\right)dv\,,\qquad\bar{A}^{\gamma}=\sum_{\beta}\omega^{\gamma\beta}\,c^{\beta}\,\frac{\tr\mathbf{d}^{\beta}}{3\,d^{\beta}_{0}}\,,\label{eq:E41}
 \end{equation}
 
 \end_inset
@@ -34357,11 +34836,17 @@ nolink "false"
 \end_inset
 
 .
- The factor 
+ As for the other solute terms,
+ the residual is integrated over the current configuration at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+ without a factor 
 \begin_inset Formula $\alpha_{f}$
 \end_inset
 
- and the integration over the current configuration follow the other solute terms.
+,
+ which enters only the tangent.
  In the code the correction can be switched off.
  Its tangent contributions are
 \begin_inset Formula 
@@ -34486,7 +34971,7 @@ c^{\beta}=\tilde{\kappa}^{\beta}\left(\tilde{c}^{1},\ldots,\tilde{c}^{N}\right)\
 The outlet term in the solute rows is then
 \begin_inset Formula 
 \begin{equation}
-R^{c}_{a}\mathrel{+}=\int_{\partial\Omega^{m}}N_{a}\sum_{\beta}\omega^{\gamma\beta}\,c^{\beta}\,\left(\mathbf{w}\cdot\mathbf{n}\right)\,\frac{\left(\mathbf{d}^{\beta}\mathbf{n}\right)\cdot\mathbf{n}}{d^{\beta}_{0}}\,da\,,\label{eq:E52}
+R^{c}_{a}\mathrel{+}=\int_{\partial\Omega^{m}}N_{a}\sum_{\beta}\omega^{\gamma\beta}\,c^{\beta}\,\mathbf{w}\cdot\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\mathbf{n}\,da\,,\label{eq:E52}
 \end{equation}
 
 \end_inset
@@ -34495,19 +34980,37 @@ R^{c}_{a}\mathrel{+}=\int_{\partial\Omega^{m}}N_{a}\sum_{\beta}\omega^{\gamma\be
 \begin_inset Formula $\mathbf{d}^{\beta}/d^{\beta}_{0}$
 \end_inset
 
- is the element average over the underlying solid element),
+ is the element average over the underlying solid element,
+ and 
+\begin_inset Formula $\mathbf{w}$
+\end_inset
+
+ and 
+\begin_inset Formula $\tilde{c}^{\beta}$
+\end_inset
+
+ are evaluated at 
+\begin_inset Formula $t_{n+\alpha_{f}}$
+\end_inset
+
+;
+ for an anisotropic diffusivity the flux is not aligned with 
+\begin_inset Formula $\mathbf{n}$
+\end_inset
+
+),
  and its tangent consists of the 
 \begin_inset Formula $\mathbf{w}$
 \end_inset
 
  column 
-\begin_inset Formula $-\int N_{a}\sum_{\beta}\omega^{\gamma\beta}c^{\beta}\,\mathbf{n}\cdot\left(\mathbf{d}^{\beta}/d^{\beta}_{0}\right)\mathbf{n}\,N_{b}\,da$
+\begin_inset Formula $-\alpha_{f}\int N_{a}\sum_{\beta}\omega^{\gamma\beta}c^{\beta}\,\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\mathbf{n}\,N_{b}\,da$
 \end_inset
 
  and the concentration columns
 \begin_inset Formula 
 \begin{equation}
-k^{cc}_{ab}=-\alpha_{f}\int_{\partial\Omega^{m}}N_{a}N_{b}\sum_{\beta}\omega^{\gamma\beta}\frac{\partial c^{\beta}}{\partial\tilde{c}^{\iota}}\left(\mathbf{w}\cdot\mathbf{n}\right)\frac{\left(\mathbf{d}^{\beta}\mathbf{n}\right)\cdot\mathbf{n}}{d^{\beta}_{0}}\,da\,,\qquad\frac{\partial c^{\beta}}{\partial\tilde{c}^{\iota}}=\tilde{\kappa}^{\beta}\delta^{\beta\iota}+\tilde{c}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\,.\label{eq:E53}
+k^{cc}_{ab}=-\alpha_{f}\int_{\partial\Omega^{m}}N_{a}N_{b}\sum_{\beta}\omega^{\gamma\beta}\frac{\partial c^{\beta}}{\partial\tilde{c}^{\iota}}\mathbf{w}\cdot\frac{\mathbf{d}^{\beta}}{d^{\beta}_{0}}\mathbf{n}\,da\,,\qquad\frac{\partial c^{\beta}}{\partial\tilde{c}^{\iota}}=\tilde{\kappa}^{\beta}\delta^{\beta\iota}+\tilde{c}^{\beta}\frac{\partial\tilde{\kappa}^{\beta}}{\partial\tilde{c}^{\iota}}\,.\label{eq:E53}
 \end{equation}
 
 \end_inset
@@ -34580,7 +35083,7 @@ Under electroneutrality the actual concentrations are
 
 .
  It is controlled only through the effective flux 
-\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\varpi z^{\gamma}\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
+\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
 \end_inset
 
 .
@@ -34681,7 +35184,7 @@ nolink "false"
 \end_inset
 
 ,
- using the nodal initial 
+ The initial condition uses the nodal initial 
 \begin_inset Formula $\tilde{c}^{\beta}$
 \end_inset
 
@@ -34689,12 +35192,36 @@ nolink "false"
 \begin_inset Formula $\tilde{\kappa}^{\beta}$
 \end_inset
 
- at the node;
- for a bath condition 
+ evaluated at the node (with the element-averaged dilatation).
+ The boundary condition uses the current nodal 
+\begin_inset Formula $\tilde{c}^{\beta}$
+\end_inset
+
+ together with the partition coefficients 
+\begin_inset Formula $\tilde{\kappa}^{\beta}$
+\end_inset
+
+ and osmotic coefficient 
+\begin_inset Formula $\Phi$
+\end_inset
+
+ averaged over the integration points of the adjoining element.
+ For a bath condition 
 \begin_inset Formula $\tilde{\kappa}^{\beta}=1$
 \end_inset
 
- is used.
+ is used,
+ and the boundary condition's 
+\family typewriter
+bath_osmotic_coefficient
+\family default
+,
+ when set to a non-negative value,
+ replaces 
+\begin_inset Formula $\Phi$
+\end_inset
+
+.
  As in the other FEBio modules,
  the initial condition initial fluid pressure prescribes the effective pressure 
 \begin_inset Formula $\tilde{p}$

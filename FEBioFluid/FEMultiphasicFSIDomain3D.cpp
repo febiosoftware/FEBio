@@ -1207,7 +1207,7 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                     
                     for(int jsol=0; jsol<nsol; ++jsol)
                     {
-                        kcw += D[jsol]*gradN[i]/d0[jsol]*mt.m_k[jsol]*mt.m_c[jsol]*z[jsol]*H[j]*detJ;
+                        kcw += D[jsol]*gradN[i]/d0[jsol]*mt.m_k[jsol]*mt.m_c[jsol]*z[jsol]*penalty*H[j]*detJ;
                         
                         
                         
@@ -1217,7 +1217,7 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                         {
                             kwc += (fpt.m_w*H[i]*H[j]*R*T/phif*(mt.m_dkdc[isol][isol]*mt.m_c[isol]/d0[isol] + mt.m_k[isol]/d0[isol] - mt.m_k[isol]*mt.m_c[isol]*d0p[isol][isol]/(d0[isol]*d0[isol])) + mt.m_j[isol]*H[i]*H[j]*R*T/phif*d0p[isol][isol]/(d0[isol]*d0[isol]) - (dDdc[isol][isol]*mt.m_k[isol] + D[isol]*mt.m_dkdc[isol][isol])*flux[isol]*H[i]*H[j]*R*T/phif/d0[isol] - D[isol]*(-gradN[j]*phif + fpt.m_w*(1.0/d0[isol] - mt.m_c[isol]*d0p[isol][isol]/(d0[isol]*d0[isol]))*H[j])*H[i]*R*T/phif/d0[isol]*mt.m_k[isol])*detJ*dms;
                             
-                            // osmotic stress (not affected by dms)
+                            // osmotic stress -R*T*Phi*sum(c)*I (this line only; not affected by dms, unlike the solute momentum terms below)
                             kuc += -gradN[i]*(H[j]*R*T*(dodc[isol]*mt.m_k[isol]*mt.m_c[isol] + osmc*mt.m_dkdc[isol][isol]*mt.m_c[isol] + osmc*mt.m_k[isol])*detJ);
                             kuc += (-(mt.m_gradc[isol]*mt.m_dkdc[isol][isol]*H[j] + gradN[j]*mt.m_k[isol])*H[i]*R*T*phif + (Dm1Dm1[isol].dot(dDdc[isol][isol]) - mat3dd(d0p[isol][isol]/phif/d0[isol]/d0[isol]))*mt.m_j[isol]*H[i]*H[j]*R*T - (Dm1[isol] - mat3dd(1.0/phif/d0[isol]))*(dDdc[isol][isol]*mt.m_k[isol] + D[isol]*mt.m_dkdc[isol][isol])*flux[isol]*H[i]*H[j]*R*T - (mat3dd(1.0) - D[isol]/d0[isol]/phif)*(-gradN[j]*phif + fpt.m_w*H[j]*(1.0/d0[isol] - mt.m_c[isol]*d0p[isol][isol]/(d0[isol]*d0[isol])))*H[i]*R*T*mt.m_k[isol] - fpt.m_w*H[i]*H[j]*R*T*phis/phif*(mt.m_dkdc[isol][isol]*mt.m_c[isol]/d0[isol] + mt.m_k[isol]/d0[isol] - mt.m_k[isol]*mt.m_c[isol]*d0p[isol][isol]/(d0[isol]*d0[isol])))*detJ*dms;
                             
@@ -1239,7 +1239,7 @@ void FEMultiphasicFSIDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
                         {
                             kwc += (fpt.m_w*H[i]*H[j]*R*T/phif*(mt.m_dkdc[jsol][isol]*mt.m_c[jsol]/d0[jsol] - mt.m_k[jsol]*mt.m_c[jsol]*d0p[jsol][isol]/(d0[jsol]*d0[jsol])) + mt.m_j[jsol]*H[i]*H[j]*R*T/phif*d0p[jsol][isol]/(d0[jsol]*d0[jsol]) - (dDdc[jsol][isol]*mt.m_k[jsol] + D[jsol]*mt.m_dkdc[jsol][isol])*flux[jsol]*H[i]*H[j]*R*T/phif/d0[jsol] + D[jsol]*fpt.m_w*mt.m_k[jsol]*mt.m_c[jsol]*d0p[jsol][isol]/(d0[jsol]*d0[jsol]*d0[jsol])*H[j]*H[i]*R*T/phif)*detJ*dms;
                             
-                            // osmotic stress (not affected by dms)
+                            // osmotic stress -R*T*Phi*sum(c)*I (this line only; not affected by dms, unlike the solute momentum terms below)
                             kuc += -gradN[i]*(H[j]*R*T*(dodc[isol]*mt.m_k[jsol]*mt.m_c[jsol] + osmc*mt.m_dkdc[jsol][isol]*mt.m_c[jsol])*detJ);
                             kuc += (-mt.m_gradc[jsol]*mt.m_dkdc[jsol][isol]*H[i]*H[j]*R*T*phif + (Dm1Dm1[jsol].dot(dDdc[jsol][isol]) - mat3dd(d0p[jsol][isol]/phif/d0[jsol]/d0[jsol]))*mt.m_j[jsol]*H[i]*H[j]*R*T - (Dm1[jsol] - mat3dd(1.0/phif/d0[jsol]))*(dDdc[jsol][isol]*mt.m_k[jsol] + D[jsol]*mt.m_dkdc[jsol][isol])*flux[jsol]*H[i]*H[j]*R*T + (mat3dd(1.0) - D[jsol]/d0[jsol]/phif)*fpt.m_w*H[j]*mt.m_c[jsol]*d0p[jsol][isol]/(d0[jsol]*d0[jsol])*H[i]*R*T*mt.m_k[jsol] - fpt.m_w*H[i]*H[j]*R*T*phis/phif*(mt.m_dkdc[jsol][isol]*mt.m_c[jsol]/d0[jsol] - mt.m_k[jsol]*mt.m_c[jsol]*d0p[jsol][isol]/(d0[jsol]*d0[jsol])))*detJ*dms;
                             

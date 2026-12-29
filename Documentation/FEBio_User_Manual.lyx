@@ -14216,7 +14216,7 @@ etol
 \begin_inset Text
 
 \begin_layout Plain Layout
-Energy convergence tolerance (multiphasic-FSI only)
+Energy convergence tolerance
 \end_layout
 
 \end_inset
@@ -14245,7 +14245,7 @@ rtol
 \begin_inset Text
 
 \begin_layout Plain Layout
-Residual convergence tolerance (multiphasic-FSI only)
+Residual convergence tolerance
 \end_layout
 
 \end_inset
@@ -14282,7 +14282,17 @@ Spectral radius
 \begin_inset Formula $\alpha$
 \end_inset
 
- method
+ method;
+ 
+\begin_inset Formula $\rho_{\infty}=-1$
+\end_inset
+
+ selects the backward Euler scheme,
+ otherwise 
+\begin_inset Formula $0\le\rho_{\infty}\le1$
+\end_inset
+
+
 \end_layout
 
 \end_inset
@@ -14311,7 +14321,26 @@ order
 \begin_inset Text
 
 \begin_layout Plain Layout
-Order (1 or 2) of the time-integration scheme used for the solid (multiphasic-FSI only)
+Order (1 or 2) of the system assumed in setting the generalized-
+\begin_inset Formula $\alpha$
+\end_inset
+
+ parameters 
+\begin_inset Formula $\alpha_{m}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\beta$
+\end_inset
+
+ and 
+\begin_inset Formula $\gamma$
+\end_inset
+
+,
+ which apply to all unknowns (multiphasic-FSI only;
+ the fluid-solutes solver uses 1)
 \end_layout
 
 \end_inset
@@ -14438,6 +14467,146 @@ nolink "false"
 \end_inset
 
 .
+\end_layout
+
+\begin_layout Standard
+The multiphasic-FSI solver also accepts the parameters of the sequential solve and of the stiffness matrix check of the multiphasic solver (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Parameters-Solute-Analysis"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+):
+ 
+\family typewriter
+split_sequential_system
+\family default
+,
+ 
+\family typewriter
+solute_reform
+\family default
+,
+ 
+\family typewriter
+solute_max_lag
+\family default
+,
+ 
+\family typewriter
+solute_lag_iters
+\family default
+,
+ 
+\family typewriter
+solute_lag_dt_tol
+\family default
+,
+ 
+\family typewriter
+flow_reform
+\family default
+,
+ 
+\family typewriter
+flow_max_lag
+\family default
+,
+ 
+\family typewriter
+flow_lag_iters
+\family default
+,
+ 
+\family typewriter
+flow_lag_dt_tol
+\family default
+,
+ 
+\family typewriter
+positive_after_convergence
+\family default
+,
+ 
+\family typewriter
+check_tangent_step
+\family default
+,
+ 
+\family typewriter
+check_tangent_count
+\family default
+,
+ 
+\family typewriter
+check_tangent_eps
+\family default
+,
+ 
+\family typewriter
+check_tangent_sweep
+\family default
+ and 
+\family typewriter
+check_tangent_refresh
+\family default
+ (but not 
+\family typewriter
+sequential_tol
+\family default
+ or 
+\family typewriter
+stepper_iterations
+\family default
+).
+ In addition,
+ 
+\family typewriter
+check_tangent_scale_u
+\family default
+,
+ 
+\family typewriter
+check_tangent_scale_w
+\family default
+,
+ 
+\family typewriter
+check_tangent_scale_J
+\family default
+ and 
+\family typewriter
+check_tangent_scale_c
+\family default
+ multiply the finite-difference step for the displacement,
+ relative fluid flux,
+ fluid dilatation and concentration columns;
+ 
+\family typewriter
+check_tangent_element
+\family default
+ (0) also compares the element stiffness matrices with finite differences of the element residuals,
+ and 
+\family typewriter
+check_tangent_node
+\family default
+ (0) restricts this element check to the elements containing the given node (1-based node number).
+ In a sequential solve with 
+\family typewriter
+split_sequential_system
+\family default
+,
+ 
+\family typewriter
+active_block_assembly
+\family default
+ (0) evaluates only the stiffness block of the active pass;
+ it is ignored while the stiffness matrix check is enabled.
 \end_layout
 
 \begin_layout Subsection
@@ -23021,8 +23190,9 @@ bath
 Apply this condition to one material at a time,
  for example by using a part list as the node set.
  At nodes shared by elements of different materials that would require different dilatations,
- FEBio issues a warning,
- and the value is taken from the elements that lie fully inside the node set.
+ the value is taken from the elements that lie fully inside the node set;
+ where those contributions still conflict,
+ FEBio issues a warning and uses their average.
 \end_layout
 
 \begin_layout LyX-Code
@@ -39287,6 +39457,36 @@ fluid backflow stabilization
 fluid tangential stabilization
 \family default
  surface loads are also available.
+\end_layout
+
+\begin_layout Standard
+In multiphasic-FSI analyses the criterion uses the normal component 
+\begin_inset Formula $w_{n}=\mathbf{w}\cdot\mathbf{n}$
+\end_inset
+
+ of the relative volumetric fluid flux,
+ and a node is also treated as a backflow node when 
+\begin_inset Formula $w_{n}$
+\end_inset
+
+,
+ extrapolated to the end of the time step from its rate of change over the previous step,
+ is negative.
+ On the rest of the surface the load assembles the convective outflow of the solute,
+ which the multiphasic-FSI domain does not include otherwise:
+ without a solute boundary condition or load,
+ a boundary is impermeable to solutes,
+ including their convective transport.
+ This load should therefore be applied,
+ for each solute,
+ on every surface through which fluid may leave the domain.
+ Likewise,
+ a 
+\family typewriter
+solute flux
+\family default
+ load prescribes the total effective normal solute flux,
+ unless the surface also carries the solute backflow stabilization.
 \end_layout
 
 \begin_layout Subsubsection
@@ -116653,7 +116853,7 @@ nolink "false"
 \end_inset
 
 ).
- The optional parameter <dms> (default 1) specifies whether the solvent is dragged by the solutes (
+ The optional parameter <dms> (default 0) specifies whether the solvent is dragged by the solutes (
 \family typewriter
 include osmosis
 \family default
@@ -117105,7 +117305,13 @@ Fixed charge density
 \begin_inset Formula $c^{F}_{r}$
 \end_inset
 
- of the solid in the reference configuration
+ in the reference configuration,
+ per unit volume of interstitial fluid;
+ it varies with the deformation as 
+\begin_inset Formula $c^{F}=c^{F}_{r}\left(1-\varphi^{s}_{r}\right)/\left(J-\varphi^{s}_{r}\right)$
+\end_inset
+
+
 \end_layout
 
 \end_inset
@@ -117138,7 +117344,18 @@ Penalty parameter
 \begin_inset Formula $\varpi$
 \end_inset
 
- that enforces electroneutrality
+ (
+\begin_inset Formula $\ge0$
+\end_inset
+
+) that weights the current density in the effective solute fluxes,
+ 
+\begin_inset Formula $\tilde{\mathbf{j}}^{\gamma}=\mathbf{j}^{\gamma}+\varpi\sum_{\beta}z^{\beta}\mathbf{j}^{\beta}$
+\end_inset
+
+,
+ enforcing electroneutrality of the flux;
+ values of 1 or larger are recommended for charged solutes
 \end_layout
 
 \end_inset
@@ -117196,7 +117413,9 @@ Use the convective form of the solute mass balance (1) or the conservative form 
 \begin_inset Text
 
 \begin_layout Plain Layout
-Flag for including the force exerted by solutes on the solvent (osmosis)
+Factor (0 or 1) multiplying the solute terms of the mixture and fluid momentum balances (the momentum exchange between the solutes and the fluid and solid),
+ except the osmotic stress;
+ the solute mass balances are not affected
 \end_layout
 
 \end_inset
@@ -117271,6 +117490,19 @@ nolink "false"
 \end_inset
 
 .
+\end_layout
+
+\begin_layout Standard
+The 
+\family typewriter
+solvent_supply
+\family default
+ property of the biphasic-FSI material and the 
+\family typewriter
+supply
+\family default
+ property of the solutes are accepted in the input file but are not used by the multiphasic-FSI solver;
+ solute and solvent supplies must be modeled with chemical reactions.
 \end_layout
 
 \begin_layout Standard
