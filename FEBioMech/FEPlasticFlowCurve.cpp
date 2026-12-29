@@ -92,6 +92,22 @@ FEMaterialPointData* FEPlasticFlowCurve::CreateMaterialPointData()
     return new FEPlasticFlowCurveMaterialPoint(new FEMaterialPointData());
 }
 
+void FEPlasticFlowCurve::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEMaterialProperty::InitMaterialPointData(mp);
+
+	// initialize the flow curve at this material point
+	FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+	std::string err = "the flow curve could not be initialized";
+	bool ok = InitFlowCurve(mp);
+	if (ok) ok = ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
+	if (!ok) {
+		fp.m_Ky.clear();
+		fp.m_w.clear();
+		throw std::runtime_error(err);
+	}
+}
+
 //-----------------------------------------------------------------------------
 bool FEPlasticFlowCurve::ValidateFlowCurve(const vector<double>& Ky, const vector<double>& w, std::string& err)
 {

@@ -127,10 +127,14 @@ bool FEReactiveViscoelasticMaterial::Init()
 
 void FEReactiveViscoelasticMaterial::InitMaterialPointData(FEMaterialPoint& mp)
 {
-	FEElasticMaterial::InitMaterialPointData(mp);
-
 	FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
 	m_pBase->InitMaterialPointData(sb);
+
+	FEMaterialPoint& wb = *GetBondMaterialPoint(mp);
+	m_pBond->InitMaterialPointData(wb);
+
+	m_pRelx->InitMaterialPointData(mp);
+	if (m_pWCDF) m_pWCDF->InitMaterialPointData(mp);
 }
 
 //-----------------------------------------------------------------------------

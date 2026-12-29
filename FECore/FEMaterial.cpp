@@ -42,7 +42,19 @@ FEMaterialPointData* FEMaterialBase::CreateMaterialPointData() { return nullptr;
 //! initialize material point data
 void FEMaterialBase::InitMaterialPointData(FEMaterialPoint& mp)
 {
-	// do nothing by default
+	// loop over all child material properties, if any.
+	for (int i = 0; i < PropertyClasses(); ++i)
+	{
+		FEProperty* p = PropertyClass(i);
+		if (p && p->size() > 0)
+		{
+			for (int j = 0; j < p->size(); ++j)
+			{
+				FEMaterialBase* mat = dynamic_cast<FEMaterialBase*>(p->get(j));
+				if (mat) mat->InitMaterialPointData(mp);
+			}
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------

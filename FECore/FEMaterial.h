@@ -47,7 +47,11 @@ public:
 	//! returns a pointer to a new material point object
 	virtual FEMaterialPointData* CreateMaterialPointData();
 
-	//! initialize material point data
+	//! Initialize material point data.
+	//! By default, calls InitMaterialPointData on each registered child material, passing the same material point.
+	//! Overrides may call the base implementation when that behavior is
+	//! appropriate. Composites whose children use separate material points
+	//! should instead forward initialization using the corresponding points.
 	virtual void InitMaterialPointData(FEMaterialPoint& mp);
 
 	//! Update specialized material points at each iteration

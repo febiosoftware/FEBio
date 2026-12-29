@@ -69,6 +69,9 @@ public:
     
     // returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
+
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
     
     // initialize flow curve. Return true upon successful initialization,
     // false otherwise

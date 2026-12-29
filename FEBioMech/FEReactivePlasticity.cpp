@@ -103,18 +103,7 @@ bool FEReactivePlasticity::Init()
 
 void FEReactivePlasticity::InitMaterialPointData(FEMaterialPoint& mp)
 {
-	m_pBase->InitMaterialPointData(mp);
-
-	// initialize the flow curve at this material point
-	FEPlasticFlowCurveMaterialPoint& fp = *mp.ExtractData<FEPlasticFlowCurveMaterialPoint>();
-	std::string err = "the flow curve could not be initialized";
-	bool ok = m_pFlow->InitFlowCurve(mp);
-	if (ok) ok = m_pFlow->ValidateFlowCurve(fp.m_Ky, fp.m_w, err);
-	if (!ok) {
-		fp.m_Ky.clear();
-		fp.m_w.clear();
-		throw std::runtime_error(err);
-	}
+	FEElasticMaterial::InitMaterialPointData(mp);
 
 	// now initialize the plasticity material point data
 	auto& pp = *mp.ExtractData<FEReactivePlasticityMaterialPoint>();
