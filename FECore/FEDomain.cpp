@@ -29,6 +29,8 @@ SOFTWARE.*/
 #include "DumpStream.h"
 #include "FEMesh.h"
 #include "FEGlobalMatrix.h"
+#include <stdexcept>
+#include <FECore/log.h>
 
 //-----------------------------------------------------------------------------
 FEDomain::FEDomain(int nclass, FEModel* fem) : FEMeshPartition(nclass, fem)
@@ -206,6 +208,49 @@ void FEDomain::Activate(const FEDofList& dof)
 		{
 			for (int j = 0; j<ndofs; ++j)
 				if (dof[j] >= 0) node.set_active(dof[j]);
+		}
+	}
+}
+
+void FEDomain::InitMaterialPointData()
+{
+	FEMaterial* mat = GetMaterial();
+	if (mat == nullptr)
+	{
+		throw std::runtime_error("FEDomain::InitMaterialPointData: no material assigned to domain");
+	}
+
+	std::exception_ptr eptr;
+	ForEachMaterialPoint([&](FEMaterialPoint& mp) {
+
+		try {
+			// first, initialize the material point data itself
+			mp.Init();
+
+			// then, call the material's InitMaterialPointData function so it can do any additional initialization it needs to do
+			mat->InitMaterialPointData(mp);
+		}
+		catch (...)
+		{
+#pragma omp critical
+			{
+				if (!eptr) eptr = std::current_exception();
+			}
+		}
+	});
+
+	if (eptr)
+	{
+		try {
+			std::rethrow_exception(eptr);
+		}
+		catch (const std::exception& e) {
+			feLogError("Failed to initialize material point data: %s", e.what());
+			throw; // preserves the original exception
+		}
+		catch (...) {
+			feLogError("Failed to initialize material point data: unknown exception");
+			throw;
 		}
 	}
 }

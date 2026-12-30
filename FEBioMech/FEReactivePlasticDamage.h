@@ -43,6 +43,12 @@ public:
 public:
     //! data initialization and checking
     bool Init() override;
+
+	void InitMaterialPointData(FEMaterialPoint& mp);
+
+    //! reject a converged solution at which a return map did not converge
+    bool CheckReturnMaps();
+    static bool CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd);
     
 	//! calculate stress at material point
 	mat3ds Stress(FEMaterialPoint& pt) override;
@@ -52,6 +58,13 @@ public:
     
 	//! calculate strain energy density at material point
 	double StrainEnergyDensity(FEMaterialPoint& pt) override;
+
+    //! secant stress: the plastic state is evaluated once at the current deformation
+    //! gradient and held fixed, and each bond fraction contributes the secant stress
+    //! of the base material at its elastic deformation gradient (the inherited
+    //! energy-difference secant stress would rerun the return map at each perturbation,
+    //! so that it would miss the dissipated work on the plastic plateau)
+    mat3ds SecantStress(FEMaterialPoint& pt, bool PK2 = false) override;
     
     //! evaluate elastic deformation gradient
     void ElasticDeformationGradient(FEMaterialPoint& pt);
@@ -78,6 +91,9 @@ public:
     void ReactiveHeatSupplyDensity(FEMaterialPoint& pt);
 
     bool UseSecantTangent() override { return m_secant_tangent; }
+
+    // secant tangent, evaluated without changing the trial plastic state of the point
+    tens4dmm SecantTangent(FEMaterialPoint& pt, bool mat = false) override;
     void Serialize(DumpStream& ar) override;
     
 public:
@@ -94,6 +110,9 @@ public:
     double      m_rtol;     // user-defined relative tolerance
     int         m_formulation;  // 0 = original (stretch-based, shared rotation), 1 = symmetric G
     bool        m_mandel;   // flow direction normal to yield surface in Mandel stress space (formulation 1 only)
+    int         m_maxsub;   // maximum number of substeps of the return map
+    bool        m_bcheck = false;
+    bool        m_bsubwarn = false; // substep limit warning issued   // converged-state check registered
     double      m_bias;     // biasing factor for intervals in yield measures and bond fractions
     bool        m_secant_tangent;   //!< flag for using secant tangent
 

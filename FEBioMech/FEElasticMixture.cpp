@@ -116,6 +116,20 @@ bool FEElasticMixture::Init()
     return FEElasticMaterial::Init();
 }
 
+void FEElasticMixture::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+	for (int i=0; i<Materials(); ++i)
+	{
+		FEMaterialPoint& mpi = *pt.GetPointData(i);
+		mpi.m_elem = mp.m_elem;
+		mpi.m_index = mp.m_index;
+		mpi.m_r0 = mp.m_r0;
+		mpi.m_rt = mp.m_rt;
+		m_pMat[i]->InitMaterialPointData(mpi);
+	}
+}
+
 //-----------------------------------------------------------------------------
 //! This function evaluates the stress at the material point by evaluating the
 //! individual stress components. 
@@ -299,6 +313,7 @@ double FEElasticMixture::WeakBondSED(FEMaterialPoint& mp)
 void FEElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+    FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
     
     for (int i=0; i < (int) m_pMat.size(); ++i)
     {
@@ -308,7 +323,14 @@ void FEElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 		mpi.m_rt = mp.m_rt;
 		mpi.m_r0 = mp.m_r0;
 
-		FEElasticMaterialPoint& epi = *mpi.ExtractData<FEElasticMaterialPoint>();
+        // the constituent's kinematics are otherwise only set by Stress, which follows
+        FEElasticMaterialPoint& epi = *mpi.ExtractData<FEElasticMaterialPoint>();
+        epi.m_F = ep.m_F;
+        epi.m_J = ep.m_J;
+        epi.m_v = ep.m_v;
+        epi.m_a = ep.m_a;
+        epi.m_L = ep.m_L;
+
         FEMaterial* pmj = GetMaterial(i);
         pmj->UpdateMaterialPointData(mpi);
     }

@@ -77,6 +77,9 @@ public:
 	// Add a material component
 	void AddMaterial(FEElasticMaterial* pm);
 
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
 	//! specialized material points
 	void UpdateMaterialPointData(FEMaterialPoint& mp) override;
 

@@ -82,6 +82,26 @@ FEMaterialPointData* FERVEDamageMaterial::CreateMaterialPointData()
     return pt;
 }
 
+//! initialize material point data
+void FERVEDamageMaterial::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEReactiveViscoelasticMaterialPoint& pt = *mp.ExtractData<FEReactiveViscoelasticMaterialPoint>();
+
+	FEMaterialPoint& sb = *pt.GetPointData(0);
+	sb.m_elem = mp.m_elem;
+	sb.m_index = mp.m_index;
+	sb.m_r0 = mp.m_r0;
+	sb.m_rt = mp.m_rt;
+	m_pRVE->GetBaseMaterial()->InitMaterialPointData(sb);
+
+	FEMaterialPoint& wb = *pt.GetPointData(1);
+	wb.m_elem = mp.m_elem;
+	wb.m_index = mp.m_index;
+	wb.m_r0 = mp.m_r0;
+	wb.m_rt = mp.m_rt;
+	m_pRVE->GetBondMaterial()->InitMaterialPointData(wb);
+}
+
 //-----------------------------------------------------------------------------
 //! calculate stress at material point
 mat3ds FERVEDamageMaterial::Stress(FEMaterialPoint& pt)

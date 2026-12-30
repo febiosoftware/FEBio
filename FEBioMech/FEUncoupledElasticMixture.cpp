@@ -55,6 +55,20 @@ FEMaterialPointData* FEUncoupledElasticMixture::CreateMaterialPointData()
 	return pt;
 }
 
+void FEUncoupledElasticMixture::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+	for (int i=0; i<Materials(); ++i)
+	{
+		FEMaterialPoint& mpi = *pt.GetPointData(i);
+		mpi.m_elem = mp.m_elem;
+		mpi.m_index = mp.m_index;
+		mpi.m_r0 = mp.m_r0;
+		mpi.m_rt = mp.m_rt;
+		m_pMat[i]->InitMaterialPointData(mpi);
+	}
+}
+
 //-----------------------------------------------------------------------------
 void FEUncoupledElasticMixture::AddMaterial(FEElasticMaterial* pm)
 { 
@@ -276,6 +290,7 @@ double FEUncoupledElasticMixture::WeakBondDevSED(FEMaterialPoint& mp)
 void FEUncoupledElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
+    FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
     
     for (int i=0; i < (int) m_pMat.size(); ++i)
     {
@@ -284,6 +299,14 @@ void FEUncoupledElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 		mpi.m_index = mp.m_index;
 		mpi.m_rt    = mp.m_rt;
 		mpi.m_r0    = mp.m_r0;
+
+        // the constituent's kinematics are otherwise only set by Stress, which follows
+        FEElasticMaterialPoint& epi = *mpi.ExtractData<FEElasticMaterialPoint>();
+        epi.m_F = ep.m_F;
+        epi.m_J = ep.m_J;
+        epi.m_v = ep.m_v;
+        epi.m_a = ep.m_a;
+        epi.m_L = ep.m_L;
 
         FEMaterial* pmj = GetMaterial(i);
         pmj->UpdateMaterialPointData(mpi);

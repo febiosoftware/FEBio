@@ -38,7 +38,7 @@ class FEPlasticFlowCurve;
  class FEPlasticFlowCurveMaterialPoint : public FEMaterialPointData
 {
 public:
-    FEPlasticFlowCurveMaterialPoint(FEMaterialPointData* pt) : FEMaterialPointData(pt) { m_binit = false; }
+    FEPlasticFlowCurveMaterialPoint(FEMaterialPointData* pt) : FEMaterialPointData(pt) {}
     
     //! copy material point data
     FEMaterialPointData* Copy() override;
@@ -52,7 +52,6 @@ public:
 public:
     vector<double>  m_Ky;       //!< bond yield measures
     vector<double>  m_w;        //!< bond mass fractions
-    bool            m_binit;    //!< flag for initialization
 };
 
 //-----------------------------------------------------------------------------
@@ -70,11 +69,19 @@ public:
     
     // returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
+
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
     
     // initialize flow curve. Return true upon successful initialization,
     // false otherwise
     virtual bool InitFlowCurve(FEMaterialPoint& mp) = 0;
     
+    // check that the bond yield thresholds are finite, positive and non-decreasing,
+    // and that the bond mass fractions lie in [0,1] and sum to one
+    static bool ValidateFlowCurve(const vector<double>& Ky, const vector<double>& w, std::string& err);
+
+private:
     FECORE_BASE_CLASS(FEPlasticFlowCurve);
 };
 
@@ -107,7 +114,7 @@ class FEPlasticFlowCurveUser : public FEPlasticFlowCurve
 {
 public:
     FEPlasticFlowCurveUser(FEModel* pfem);
-    
+
     bool InitFlowCurve(FEMaterialPoint& mp) override;
     
 public:

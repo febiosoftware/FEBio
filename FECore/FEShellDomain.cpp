@@ -52,10 +52,9 @@ void FEShellDomain::PreSolveUpdate(const FETimeInfo& timeInfo)
 //-----------------------------------------------------------------------------
 void FEShellDomain::Reset()
 {
-	ForEachShellElement([](FEShellElement& el) {
-		int ni = el.GaussPoints();
-		for (int j = 0; j<ni; ++j) el.GetMaterialPoint(j)->Init();
+	InitMaterialPointData();
 
+	ForEachShellElement([](FEShellElement& el) {
 		int ne = el.Nodes();
 		for (int j = 0; j<ne; ++j) el.m_ht[j] = el.m_h0[j];
 	});

@@ -58,6 +58,9 @@ public:
     
     // returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
+
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
     
     // get the elastic material
     FEElasticMaterial* GetElasticMaterial() override { return m_pBase; }

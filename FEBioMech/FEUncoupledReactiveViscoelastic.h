@@ -94,6 +94,9 @@ public:
     //! returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
 
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
     //! specialized material points
     void UpdateMaterialPointData(FEMaterialPoint& mp) override;
 

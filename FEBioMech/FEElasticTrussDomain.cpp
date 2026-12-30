@@ -122,9 +122,7 @@ bool FEElasticTrussDomain::Init()
 //-----------------------------------------------------------------------------
 void FEElasticTrussDomain::Reset()
 {
-	ForEachMaterialPoint([](FEMaterialPoint& mp) {
-		mp.Init();
-	});
+	InitMaterialPointData();
 }
 
 //-----------------------------------------------------------------------------
@@ -440,6 +438,10 @@ void FEElasticTrussDomain::Update(const FETimeInfo& tp)
 		FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
 		ep.m_F = F;
 		ep.m_J = F.det();
+
+		// update specialized material points (e.g. damage, reactive viscoelasticity),
+		// as for the elastic solid and shell domains
+		m_pMat->UpdateMaterialPointData(mp);
 
 		if (um)
 		{

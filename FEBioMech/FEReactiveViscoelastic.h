@@ -60,6 +60,8 @@ public:
 public:
     //! data initialization
     bool Init() override;
+
+	void InitMaterialPointData(FEMaterialPoint& pt) override;
     
 	void Serialize(DumpStream& ar) override;
 

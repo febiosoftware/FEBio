@@ -49,6 +49,8 @@ public:
 
     FEMaterialPointData* CreateMaterialPointData() override;
 
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
     DECLARE_FECORE_CLASS();
     
 private:

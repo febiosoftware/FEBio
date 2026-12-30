@@ -37,6 +37,24 @@ FEMaterialBase::FEMaterialBase(FEModel* fem) : FEModelComponent(fem)
 //! returns a pointer to a new material point object
 FEMaterialPointData* FEMaterialBase::CreateMaterialPointData() { return nullptr; };
 
+//! initialize material point data
+void FEMaterialBase::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	// loop over all child material properties, if any.
+	for (int i = 0; i < PropertyClasses(); ++i)
+	{
+		FEProperty* p = PropertyClass(i);
+		if (p && p->size() > 0)
+		{
+			for (int j = 0; j < p->size(); ++j)
+			{
+				FEMaterialBase* mat = dynamic_cast<FEMaterialBase*>(p->get(j));
+				if (mat) mat->InitMaterialPointData(mp);
+			}
+		}
+	}
+}
+
 //! Update material point data at each iteration
 void FEMaterialBase::UpdateMaterialPointData(FEMaterialPoint& mp)
 {

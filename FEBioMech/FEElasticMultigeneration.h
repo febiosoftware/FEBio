@@ -37,6 +37,9 @@ class FEBIOMECH_API FEGenerationBase : public FEMaterialProperty
 public:
 	FEGenerationBase(FEModel* fem);
 
+	//! initalize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
 	//! calculate stress at material point
 	mat3ds Stress(FEMaterialPoint& pt);
 
@@ -105,6 +108,9 @@ class FEElasticMultigeneration : public FEElasticMaterial
 {
 public:
 	FEElasticMultigeneration(FEModel* pfem);
+
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
 		
 	// returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;

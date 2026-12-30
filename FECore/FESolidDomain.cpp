@@ -196,9 +196,7 @@ void FESolidDomain::Reset()
 		}
 	}, false); // don't run in parallel since this may throw exceptions!
 
-	ForEachMaterialPoint([](FEMaterialPoint& mp) {
-		mp.Init();
-	});
+	InitMaterialPointData();
 }
 
 //-----------------------------------------------------------------------------
