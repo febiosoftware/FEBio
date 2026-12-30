@@ -51,6 +51,7 @@ private:
 
 private:
 	void ParseObjectiveDataFit(XMLTag& tag);
+	void ParseObjectiveMultiDataFit(XMLTag& tag);
 	void ParseObjectiveTarget(XMLTag& tag);
 	void ParseObjectiveElementData(XMLTag& tag);
 	void ParseObjectiveNodeData(XMLTag& tag);

@@ -55,8 +55,8 @@ BEGIN_FECORE_CLASS(FEElasticBeamMaterial, FEMaterial)
 	ADD_PARAMETER(m_A , "A" )->setUnits(UNIT_AREA);
 	ADD_PARAMETER(m_A1, "A1")->setUnits(UNIT_AREA);
 	ADD_PARAMETER(m_A2, "A2")->setUnits(UNIT_AREA);
-	ADD_PARAMETER(m_I1, "I1");
-	ADD_PARAMETER(m_I2, "I2");
+	ADD_PARAMETER(m_I1, "I1")->setUnits("L^4");
+	ADD_PARAMETER(m_I2, "I2")->setUnits("L^4");
 END_FECORE_CLASS();
 
 FEElasticBeamMaterial::FEElasticBeamMaterial(FEModel* fem) : FEMaterial(fem)

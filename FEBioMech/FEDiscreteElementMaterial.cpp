@@ -28,12 +28,12 @@ SOFTWARE.*/
 #include <FECore/FEModel.h>
 
 BEGIN_FECORE_CLASS(FEDiscreteContractileMaterial, FEDiscreteElasticMaterial)
-	ADD_PARAMETER(m_Vmax, "Vmax"  );
+	ADD_PARAMETER(m_Vmax, "Vmax"  )->setUnits(UNIT_VELOCITY);
 	ADD_PARAMETER(m_ac  , "ac"  );
-	ADD_PARAMETER(m_Fmax, "Fmax");
+	ADD_PARAMETER(m_Fmax, "Fmax")->setUnits(UNIT_FORCE);
 	ADD_PARAMETER(m_Ksh , "Ksh" );
 	ADD_PARAMETER(m_Lmax, "Lmax");
-	ADD_PARAMETER(m_L0  , "L0" );
+	ADD_PARAMETER(m_L0  , "L0" )->setUnits(UNIT_LENGTH);
 
 	ADD_PROPERTY(m_Sv , "Sv" , FEProperty::Optional);
 	ADD_PROPERTY(m_Ftl, "Ftl", FEProperty::Optional);

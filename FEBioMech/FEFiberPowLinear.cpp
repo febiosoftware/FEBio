@@ -200,7 +200,7 @@ END_FECORE_CLASS();
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEFiberExpPowLinear, FEFiberMaterial)
-	ADD_PARAMETER(m_E   , FE_RANGE_GREATER_OR_EQUAL(0.0), "E");
+	ADD_PARAMETER(m_E   , FE_RANGE_GREATER_OR_EQUAL(0.0), "E")->setUnits(UNIT_PRESSURE);
     ADD_PARAMETER(m_alpha, FE_RANGE_GREATER_OR_EQUAL(0.0), "alpha");
 	ADD_PARAMETER(m_beta, FE_RANGE_GREATER_OR_EQUAL(2.0), "beta");
 	ADD_PARAMETER(m_lam0, FE_RANGE_GREATER(1.0), "lam0");
@@ -377,7 +377,7 @@ double FEFiberExpPowLinear::FiberStrainEnergyDensity(FEMaterialPoint& mp, const 
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEElasticFiberExpPowLinear, FEElasticFiberMaterial)
-	ADD_PARAMETER(m_fib.m_E   , FE_RANGE_GREATER_OR_EQUAL(0.0), "E");
+	ADD_PARAMETER(m_fib.m_E   , FE_RANGE_GREATER_OR_EQUAL(0.0), "E")->setUnits(UNIT_PRESSURE);
     ADD_PARAMETER(m_fib.m_alpha, FE_RANGE_GREATER_OR_EQUAL(0.0), "alpha");
 	ADD_PARAMETER(m_fib.m_beta, FE_RANGE_GREATER_OR_EQUAL(2.0), "beta");
 	ADD_PARAMETER(m_fib.m_lam0, FE_RANGE_GREATER(1.0), "lam0");

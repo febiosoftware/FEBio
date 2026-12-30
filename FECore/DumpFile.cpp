@@ -23,11 +23,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
-
-
-
 #include "stdafx.h"
 #include "DumpFile.h"
+#include <cstdint>
+
+namespace {
+
+	constexpr uint32_t DUMP_MAGIC = 0x444D5000u;
+
+	struct DumpFileHeader
+	{
+		uint32_t magic = 0;
+		uint32_t version = 0;
+		uint32_t reserved = 0;
+	};
+}
 
 DumpFile::DumpFile(FEModel& fem) : DumpStream(fem)
 {
@@ -40,10 +50,37 @@ DumpFile::~DumpFile()
 	Close();
 }
 
+bool DumpFile::WriteHeader()
+{
+	DumpFileHeader hdr;
+	hdr.magic = DUMP_MAGIC;
+	hdr.version = VERSION;
+	hdr.reserved = 0;
+	if (fwrite(&hdr, sizeof(hdr), 1, m_fp) != 1) return false;
+
+	return true;
+}
+
+bool DumpFile::ReadHeader()
+{
+	DumpFileHeader hdr;
+	if (fread(&hdr, sizeof(hdr), 1, m_fp) != 1) return false;
+	if (hdr.magic != DUMP_MAGIC) return false;
+	if (hdr.version != VERSION) return false;
+	if (hdr.reserved != 0) return false;
+	return true;
+}
+
 bool DumpFile::Open(const char* szfile)
 {
 	m_fp = fopen(szfile, "rb");
 	if (m_fp == 0) return false;
+
+	// read the header
+	if (!ReadHeader()) {
+		Close();
+		return false;
+	}
 
 	DumpStream::Open(false, false);
 
@@ -55,6 +92,12 @@ bool DumpFile::Create(const char* szfile)
 	m_fp = fopen(szfile, "wb");
 	if (m_fp == 0) return false;
 
+	// write the header
+	if (!WriteHeader()) {
+		Close();
+		return false;
+	}
+
 	DumpStream::Open(true, false);
 
 	return true;
@@ -62,11 +105,20 @@ bool DumpFile::Create(const char* szfile)
 
 bool DumpFile::Append(const char* szfile)
 {
-	m_fp = fopen(szfile, "a+b");
-	if (m_fp == 0) return false;
+	m_fp = fopen(szfile, "r+b");
+	if (m_fp == nullptr) return false;
+
+	if (!ReadHeader()) {
+		Close();
+		return false;
+	}
+
+	if (fseek(m_fp, 0, SEEK_END) != 0) {
+		Close();
+		return false;
+	}
 
 	DumpStream::Open(true, false);
-
 	return true;
 }
 

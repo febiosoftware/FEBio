@@ -1270,8 +1270,8 @@ void FETriphasicDomain::UpdateElementStress(int iel)
 		spt.m_Ie = m_pMat->CurrentDensity(mp);
         m_pMat->PartitionCoefficientFunctions(mp, spt.m_k, spt.m_dkdJ, spt.m_dkdc);
 			
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, GetFEModel()->GetTime());
+        // update material point data
+        m_pMat->UpdateMaterialPointData(mp);
         
         // calculate the solid stress at this material point
         ppt.m_ss = m_pMat->GetElasticMaterial()->Stress(mp);

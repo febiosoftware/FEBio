@@ -35,6 +35,9 @@
 #include "FECore/FECoreKernel.h"
 #include <FECore/FEMesh.h>
 #include <FECore/log.h>
+#include <FECore/FEException.h>
+#include <FECore/Callback.h>
+#include <stdexcept>
 #include <FECore/matrix.h>
 
 //////////////////////// PLASTICITY MATERIAL  /////////////////////////////////
@@ -46,10 +49,11 @@ ADD_PROPERTY(m_pCrit, "yield_criterion");
 ADD_PROPERTY(m_pFlow, "flow_curve");
 
 ADD_PARAMETER(m_isochrc, "isochoric");
-ADD_PARAMETER(m_rtol   , FE_RANGE_GREATER_OR_EQUAL(0.0), "rtol");
+ADD_PARAMETER(m_rtol   , FE_RANGE_GREATER(0.0), "rtol");
 ADD_PARAMETER(m_secant_tangent, "secant_tangent");
 ADD_PARAMETER(m_formulation, "formulation")->setEnums("original\0symmetric\0");
 ADD_PARAMETER(m_mandel, "mandel_normal");
+ADD_PARAMETER(m_maxsub , FE_RANGE_GREATER_OR_EQUAL(1), "max_substeps");
 
 END_FECORE_CLASS();
 
@@ -65,19 +69,74 @@ FEReactivePlasticity::FEReactivePlasticity(FEModel* pfem) : FEElasticMaterial(pf
     m_secant_tangent = true;
     m_formulation = 0;
     m_mandel = false;
+    m_maxsub = 100;
 }
 
 //-----------------------------------------------------------------------------
 //! Initialization.
 bool FEReactivePlasticity::Init()
 {
+    // the file reader rejects a material that lacks a required property, but a model
+    // assembled without it may reach Init with one missing: report it here, since the
+    // flow curve is initialized before the base class checks the properties
+    if (m_pBase == nullptr) { feLogError("Property \"elastic\" is not defined."); return false; }
+    if (m_pCrit == nullptr) { feLogError("Property \"yield_criterion\" is not defined."); return false; }
+    if (m_pFlow == nullptr) { feLogError("Property \"flow_curve\" is not defined."); return false; }
     if (m_pFlow->Init() == false) return false;
     if (m_mandel && (m_formulation != 1)) {
         feLogError("mandel_normal requires formulation = symmetric");
         return false;
     }
+    if (m_mandel && m_pCrit && !m_pCrit->IsStressBased()) {
+        feLogError("mandel_normal requires a yield criterion expressed in terms of the stress");
+        return false;
+    }
+
+    // check the return maps at the converged solution of each time step
+    if (!m_bcheck) {
+        GetFEModel()->AddCallback(CheckReturnMapsCB, CB_QUASIN_CONVERGED, this);
+        m_bcheck = true;
+    }
     
     return FEElasticMaterial::Init();
+}
+
+void FEReactivePlasticity::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEElasticMaterial::InitMaterialPointData(mp);
+
+	// now initialize the plasticity material point data
+	auto& pp = *mp.ExtractData<FEReactivePlasticityMaterialPoint>();
+	pp.InitBondFamilies();
+}
+
+//-----------------------------------------------------------------------------
+bool FEReactivePlasticity::CheckReturnMapsCB(FEModel* fem, unsigned int nwhen, void* pd)
+{
+    return static_cast<FEReactivePlasticity*>(pd)->CheckReturnMaps();
+}
+
+//-----------------------------------------------------------------------------
+//! The nonlinear iterations evaluate the stress at each trial solution, and a return map
+//! that does not converge at an intermediate iterate is tolerated (its best iterate is
+//! used). At the converged solution, however, every yielding bond family must satisfy
+//! the yield condition; otherwise its stress exceeds the yield threshold and the time
+//! step is rejected, so that the auto time stepper can retry it with a smaller increment.
+bool FEReactivePlasticity::CheckReturnMaps()
+{
+    int count = 0, ncap = 0; double phimax = 0, ovsmax = 0;
+    ReturnMapFailures<FEReactivePlasticityMaterialPoint>(GetFEModel(), static_cast<const FEElasticMaterial*>(this), m_rtol, count, phimax, ncap, ovsmax);
+    // the accuracy of the converged solution may depend on the time step size when the
+    // number of substeps of the return map was limited by max_substeps (warn once)
+    if ((ncap > 0) && !m_bsubwarn) {
+        m_bsubwarn = true;
+        feLogWarning("The plasticity return map needed more than max_substeps = %d substeps at %d material point%s of the converged solution (each substep exceeds the yield threshold by up to %lg times); the response may depend on the time step size. Reduce the time step or increase max_substeps.\n", m_maxsub, ncap, (ncap == 1 ? "" : "s"), ovsmax);
+    }
+    if (count > 0) {
+        feLogError("Plasticity return map failed at the converged solution for %d bond famil%s (max |phi|/Ky = %lg); rejecting time step.\n", count, (count == 1 ? "y" : "ies"), phimax);
+        throw IterationFailure();
+    }
+    return true;
 }
 
 //-----------------------------------------------------------------------------
@@ -85,13 +144,16 @@ bool FEReactivePlasticity::Init()
 void FEReactivePlasticity::Serialize(DumpStream& ar)
 {
     FEElasticMaterial::Serialize(ar);
-    ar & m_isochrc & m_rtol & m_formulation & m_mandel;
+    ar & m_isochrc & m_rtol & m_formulation & m_mandel & m_maxsub;
 }
 
 //-----------------------------------------------------------------------------
 //! Create material point data for this material
 FEMaterialPointData* FEReactivePlasticity::CreateMaterialPointData()
 {
+    // material points are created by the domains, possibly before Init has checked the properties
+    if (m_pBase == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"elastic\" defined");
+    if (m_pFlow == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"flow_curve\" defined");
     FEMaterialPointData* ep = m_pBase->CreateMaterialPointData();
     FEMaterialPointData* fp = m_pFlow->CreateMaterialPointData();
     fp->SetNext(ep);
@@ -102,11 +164,6 @@ FEMaterialPointData* FEReactivePlasticity::CreateMaterialPointData()
 //! evaluate elastic deformation gradient
 void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
 {
-    // initialize flow curve (if not done yet)
-    if (m_pFlow->InitFlowCurve(pt)) {
-        FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
-        pp.Init();
-    }
     int n = (int)m_pFlow->BondFamilies(pt);
     
     // extract total deformation gradient
@@ -114,6 +171,8 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
     // extract inverse of plastic deformation gradient and evaluate elastic deformation gradient
     FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
     FEPlasticFlowCurveMaterialPoint& fp = *pt.ExtractData<FEPlasticFlowCurveMaterialPoint>();
+    pp.m_phif.assign(n, 0);
+    pp.m_ovs = 0;
     
     for (int i=0; i<n; ++i) {
         // total deformation gradient (for EAS and ANS shells, the shell domain sets
@@ -133,37 +192,44 @@ void FEReactivePlasticity::ElasticDeformationGradient(FEMaterialPoint& pt)
         // restore total deformation gradient
         pe.m_F = Ftmp; pe.m_J = Jtmp;
         
-        // if there is no yielding, we're done
+        // if there is no yielding, we're done; a family that has not yielded at
+        // previous times also loses any yielded mass fraction assigned by a prior
+        // iteration at the current time, so its yielded state reflects only the
+        // current iterate
         double phi = pp.m_Kv[i] - fp.m_Ky[i];
         if (phi <= m_rtol*fp.m_Ky[i]) {
             pp.m_Fvsi[i] = pp.m_Fusi[i];
+            if (!pp.m_byld[i]) pp.m_w[i] = 0;
             continue;
         }
         
         // check if i-th bond family is yielding
-        if ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] < fp.m_Ky[i]*(1+m_rtol)))
-            pp.m_w[i] = fp.m_w[i];
+        // (the previous state is tested with the same arithmetic as the elastic test above)
+        bool yielding = ((pp.m_Kv[i] > pp.m_Ku[i]) && (pp.m_Ku[i] - fp.m_Ky[i] <= m_rtol*fp.m_Ky[i]));
         
         // find Fv
         FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, m_rtol);
-        FEReactivePlasticReturnMap::Result r = (m_formulation == 1) ?
-            rm.Symmetric(pt, Fs, pp.m_Fusi[i], fp.m_Ky[i], m_mandel) :
-            rm.Original(pt, Fs, pp.m_Fusi[i], fp.m_Ky[i]);
-        if (!r.conv)
-            feLogWarning("Plasticity iterations did not converge for bond family %d (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
+        FEReactivePlasticReturnMap::Result r = rm.Substepped(pt, pp.m_Fp, Fs, pp.m_Fusi[i], fp.m_Ky[i],
+            (m_formulation == 1), m_mandel, m_maxsub);
+        if (r.capped && (r.ovs > pp.m_ovs)) pp.m_ovs = r.ovs;
+        if (!r.conv) {
+            // record the failure; a converged solution with an unconverged return
+            // is rejected at the end of the nonlinear iterations (CheckReturnMaps)
+            pp.m_phif[i] = fabs(r.phi)/fp.m_Ky[i];
+            if (!r.moved)
+                feLogWarning("Plasticity return failed for bond family %d: the yield criterion provides no flow direction (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
+            else
+                feLogWarning("Plasticity iterations did not converge for bond family %d (phi/Ky = %lg)!\n",i,r.phi/fp.m_Ky[i]);
+        }
+        // a family acquires its yielded mass fraction only when a plastic update was made;
+        // otherwise, if it has not yielded at previous times, it remains intact
+        if (yielding && (r.conv || r.moved))
+            pp.m_w[i] = fp.m_w[i];
+        else if (!pp.m_byld[i])
+            pp.m_w[i] = 0;
         // m_Kv holds the actual yield measure evaluated at the final Fv
         pp.m_Kv[i] = r.Kv;
         pp.m_Fvsi[i] = r.Fvsi;
-    }
-    
-    // if bond family has not yielded at this instant, and had not yielded at previous times,
-    // reset the mass fraction of yielded bonds to zero (in case m_w[i] was
-    // set to w[i] during a prior iteration at current time)
-    for (int i=0; i<n; ++i) {
-        if ((pp.m_w[i] > 0) && !pp.m_byld[i]) {
-            if (pp.m_Kv[i] < fp.m_Ky[i]/(1+m_rtol))
-                pp.m_w[i] = 0;
-        }
     }
     
     // evaluate octahedral plastic strain
@@ -222,8 +288,29 @@ tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
     
     tens4ds c = m_pBase->Tangent(pt)*(1 - pp.YieldedBonds());
     
+    FEPlasticFlowCurveMaterialPoint& fp = *pt.ExtractData<FEPlasticFlowCurveMaterialPoint>();
     for (int i=0; i<n; ++i) {
         if (pp.m_w[i] > 0) {
+            if (!(pp.m_Fvsi[i] == pp.m_Fusi[i])) {
+                // the family is yielding at this iterate: its plastic deformation depends on F
+                // through the return map, so its contribution c = d(w*s(F*Fvsi(F)))/dF is
+                // evaluated numerically, rerunning the return map (to a tight tolerance) at
+                // each perturbed F
+                FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, ((m_rtol < 1e-8) ? m_rtol : 1e-8));
+                mat3d Fs = pe.m_F; double Js = pe.m_J;
+                auto tau = [&](const mat3d& F) {
+                    FEReactivePlasticReturnMap::Result r = rm.Substepped(pt, pp.m_Fp, F, pp.m_Fusi[i], fp.m_Ky[i],
+                        (m_formulation == 1), m_mandel, m_maxsub);
+                    mat3d Fv = F*r.Fvsi;
+                    pe.m_F = Fv; pe.m_J = Fv.det();
+                    mat3ds t = m_pBase->Stress(pt)*(pp.m_w[i]*F.det());
+                    pe.m_F = Fs; pe.m_J = Js;
+                    return t;
+                };
+                c += FEReactivePlasticReturnMap::NumericalTangent(Fs, tau);
+                continue;
+            }
+            
             // get the elastic deformation gradient
             mat3d Fv = pe.m_F*pp.m_Fvsi[i];
             
@@ -244,9 +331,49 @@ tens4ds FEReactivePlasticity::Tangent(FEMaterialPoint& pt)
 }
 
 //-----------------------------------------------------------------------------
+// The trial plastic state of a point is a function of its deformation gradient and of
+// its state at the previous time; evaluations at other deformation gradients (energy
+// output, numerical tangents) save it, and this guard restores it on exit (also when an
+// exception propagates), so that it remains that of the stress evaluation at the current
+// iterate. The deformation gradient of the point, which these evaluations replace
+// temporarily, and the deformation gradient at the previous time are also restored.
+namespace {
+    class RPTrialState {
+    public:
+        explicit RPTrialState(FEMaterialPoint& pt) : m_pe(*pt.ExtractData<FEElasticMaterialPoint>()),
+            m_p(*pt.ExtractData<FEReactivePlasticityMaterialPoint>()), m_F(m_pe.m_F), m_J(m_pe.m_J), m_Fp(m_p.m_Fp),
+            m_Fvsi(m_p.m_Fvsi), m_Kv(m_p.m_Kv), m_w(m_p.m_w), m_phif(m_p.m_phif), m_ovs(m_p.m_ovs),
+            m_Rhat(m_p.m_Rhat), m_gp(m_p.m_gp) {}
+        ~RPTrialState() {
+            m_pe.m_F = m_F; m_pe.m_J = m_J; m_p.m_Fp = m_Fp;
+            m_p.m_Fvsi = m_Fvsi; m_p.m_Kv = m_Kv; m_p.m_w = m_w; m_p.m_phif = m_phif;
+            m_p.m_ovs = m_ovs; m_p.m_Rhat = m_Rhat; m_p.m_gp = m_gp;
+        }
+        RPTrialState(const RPTrialState&) = delete;
+        RPTrialState& operator=(const RPTrialState&) = delete;
+    private:
+        FEElasticMaterialPoint& m_pe;
+        FEReactivePlasticityMaterialPoint& m_p;
+        mat3d m_F; double m_J;
+        mat3d m_Fp;
+        vector<mat3d> m_Fvsi;
+        vector<double> m_Kv, m_w, m_phif;
+        double m_ovs, m_Rhat;
+        vector<double> m_gp;
+    };
+}
+
+//-----------------------------------------------------------------------------
 //! calculate strain energy density at material point
 double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
 {
+    // The energy is evaluated for output and, under the midpoint rule, at the end-of-step
+    // gradient: evaluate the return map for it without changing the trial plastic state
+    // of the point, which is that of the stress evaluation. Initialize the flow curve
+    // (if not done yet) first, so that restoring the point keeps it.
+    FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    const RPTrialState trial(pt);
+
     ElasticDeformationGradient(pt);
     int n = (int)m_pFlow->BondFamilies(pt);
     
@@ -277,6 +404,64 @@ double FEReactivePlasticity::StrainEnergyDensity(FEMaterialPoint& pt)
     
     // return the sed
     return sed;
+}
+
+//-----------------------------------------------------------------------------
+//! calculate the secant tangent at material point
+tens4dmm FEReactivePlasticity::SecantTangent(FEMaterialPoint& pt, bool mat)
+{
+    // The secant tangent evaluates the stress at perturbed strains, each of which reruns
+    // the return map; the trial plastic state of the current iterate is restored on exit.
+    // Initialize the flow curve (if not done yet) first, so that restoring the point keeps it.
+    FEReactivePlasticityMaterialPoint& ps = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    const RPTrialState trial(pt);
+
+    // The stresses are evaluated at the right stretch U = R^T*F (FESolidMaterial::PK2Stress);
+    // rotate the deformation gradient at the previous time accordingly, so that substeps of
+    // the return map follow the path of the stress evaluation, rotated by R^T
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    const mat3d Fp = ps.m_Fp;
+    mat3d R = pe.m_F*pe.RightStretchInverse();
+    ps.m_Fp = R.transpose()*Fp;
+
+    tens4dmm c = FESolidMaterial::SecantTangent(pt, mat);
+
+    // the guard restores m_Fp and the trial plastic state
+    return c;
+}
+
+//-----------------------------------------------------------------------------
+//! secant stress with the plastic state held fixed at the current deformation gradient
+mat3ds FEReactivePlasticity::SecantStress(FEMaterialPoint& pt, bool PK2)
+{
+    ElasticDeformationGradient(pt);
+    int n = (int)m_pFlow->BondFamilies(pt);
+    
+    // extract elastic material point
+    FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
+    // extract plastic material point
+    FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+    
+    mat3ds s = m_pBase->SecantStress(pt)*(1 - pp.YieldedBonds());
+    
+    for (int i=0; i<n; ++i) {
+        if (pp.m_w[i] > 0) {
+            // get the elastic deformation gradient
+            mat3d Fv = pe.m_F*pp.m_Fvsi[i];
+            
+            // store safe copy of total deformation gradient
+            mat3d Fs = pe.m_F; double Js = pe.m_J;
+            pe.m_F = Fv; pe.m_J = Fv.det();
+            
+            // secant stress of the base material at the elastic deformation gradient
+            s += m_pBase->SecantStress(pt)*pp.m_w[i];
+            
+            // restore the original deformation gradient
+            pe.m_F = Fs; pe.m_J = Js;
+        }
+    }
+    
+    return (PK2 ? pe.pull_back(s) : s);
 }
 
 //-----------------------------------------------------------------------------
@@ -333,12 +518,16 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
         if (pp.m_w[i] > 0) {
             // get the elastic deformation gradients
             mat3d Fu = Fs*pp.m_Fusi[i];
+            // energies are per relaxed bond reference volume: convert both to the
+            // mixture reference volume, as in StrainEnergyDensity
+            double Jusi = m_isochrc ? 1 : pp.m_Fusi[i].det();
+            double Jvsi = m_isochrc ? 1 : pp.m_Fvsi[i].det();
             
             // evaluate strain energy density in the absence of yielding
             pe.m_F = Fu; pe.m_J = Fu.det();
             
             // evaluate the tangent using the elastic deformation gradient
-            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            Rhat += m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jusi;
             
             mat3d Fv = Fs*pp.m_Fvsi[i];
             
@@ -346,7 +535,7 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
             pe.m_F = Fv; pe.m_J = Fv.det();
             
             // evaluate the tangent using the elastic deformation gradient
-            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i];
+            Rhat -= m_pBase->StrainEnergyDensity(pt)*pp.m_w[i]/Jvsi;
         }
     }
     
@@ -362,7 +551,7 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
 
 //-----------------------------------------------------------------------------
 // update plasticity material point at each iteration
-void FEReactivePlasticity::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEReactivePlasticity::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurve(pt)) {

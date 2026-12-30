@@ -32,11 +32,11 @@ SOFTWARE.*/
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FENeoHookeanTransIso, FEElasticMaterial)
-	ADD_PARAMETER(m_Ep, "Ep");
-	ADD_PARAMETER(m_Ez, "Ez");
+	ADD_PARAMETER(m_Ep, "Ep")->setUnits(UNIT_PRESSURE);
+	ADD_PARAMETER(m_Ez, "Ez")->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_vz, "vz");
 	ADD_PARAMETER(m_vp, "vp");
-	ADD_PARAMETER(m_gz, "gz");
+	ADD_PARAMETER(m_gz, "gz")->setUnits(UNIT_PRESSURE);
 
 	ADD_PROPERTY(m_Q, "mat_axis")->SetFlags(FEProperty::Optional);
 

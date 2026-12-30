@@ -64,7 +64,7 @@ public:
     FEMaterialPointData* CreateMaterialPointData() override;
     
     //! update specialize material point data
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
     
 public: // --- remodeling interface ---
 

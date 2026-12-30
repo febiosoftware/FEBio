@@ -49,12 +49,29 @@ FEMovingFrameLoad::FEMovingFrameLoad(FEModel* fem) : FEBodyForce(fem)
 
 void FEMovingFrameLoad::Activate()
 {
+	const quatd qi = m_qt.Inverse();
+
+	if (m_frame == 0)
+	{
+		m_wt = m_wi;
+		m_Wt = qi * m_wt;
+	}
+	else
+	{
+		m_Wt = m_wi;
+		m_wt = m_qt * m_Wt;
+	}
+
+	m_A = qi * m_at;
+	m_W = m_Wt;
+
 	m_ap = m_at;
 	m_wp = m_wt;
 	m_Wp = m_Wt;
 	m_alp = m_alt;
 	m_Alp = m_Alt;
 	m_qp = m_qt;
+
 	FEBodyForce::Activate();
 }
 
@@ -72,14 +89,14 @@ void FEMovingFrameLoad::PrepStep()
 		// current quantities
 		m_alp = m_alt;
 		m_alt = (m_wt - m_wp) / dt;
-		quatd wt(m_wt.x, m_wt.y, m_wt.z, 0.0);
-		m_qt = m_qp + (wt * m_qp) * (0.5 * dt); m_qt.MakeUnit();
+		m_qt = quatd((m_wp + m_wt) * (0.5 * dt)) * m_qp;
+		m_qt.MakeUnit();
 
 		// intermediate quantities
 		m_al = m_alt * alpha + m_alp * (1.0 - alpha);
 		m_w = m_wt * alpha + m_wp * (1.0 - alpha);
-		quatd wa(m_w.x, m_w.y, m_w.z, 0.0);
-		m_q = m_qp + (wa * m_qp) * (0.5 * dt * alpha); m_q.MakeUnit();
+		m_q = quatd((m_wp + m_w) * (0.5 * alpha * dt)) * m_qp;
+		m_q.MakeUnit();
 
 		m_qp = m_qt;
 		m_wp = m_wt;
@@ -100,14 +117,14 @@ void FEMovingFrameLoad::PrepStep()
 		// current quantities
 		m_Alp = m_Alt;
 		m_Alt = (m_Wt - m_Wp) / dt;
-		quatd Wt(m_Wt.x, m_Wt.y, m_Wt.z, 0.0);
-		m_qt = m_qp + (m_qp * Wt) * (0.5 * dt); m_qt.MakeUnit();
+		m_qt = m_qp * quatd((m_Wp + m_Wt) * (0.5 * dt));
+		m_qt.MakeUnit();
 
 		// intermediate quantities
 		m_Al = m_Alt * alpha + m_Alp * (1.0 - alpha);
 		m_W = m_Wt * alpha + m_Wp * (1.0 - alpha);
-		quatd Wa(m_W.x, m_W.y, m_W.z, 0.0);
-		m_q = m_qp + (m_qp * Wa) * (0.5 * dt * alpha); m_q.MakeUnit();
+		m_q = m_qp * quatd((m_Wp + m_W) * (0.5 * alpha * dt));
+		m_q.MakeUnit();
 
 		m_qp = m_qt;
 		m_Wp = m_Wt;
@@ -129,6 +146,16 @@ void FEMovingFrameLoad::PrepStep()
 	m_A = qi * m_a;
 
 	FEBodyForce::PrepStep();
+}
+
+void FEMovingFrameLoad::Serialize(DumpStream& ar)
+{
+	FEBodyForce::Serialize(ar);
+
+	ar & m_ap & m_a & m_A;
+	ar & m_wp & m_w & m_Wp & m_W;
+	ar & m_alt & m_alp & m_al & m_Alt & m_Alp & m_Al;
+	ar & m_qt & m_qp & m_q;
 }
 
 vec3d FEMovingFrameLoad::force(FEMaterialPoint& pt)
@@ -153,13 +180,13 @@ mat3d FEMovingFrameLoad::stiffness(FEMaterialPoint& pt)
 
 	const FETimeInfo& tp = GetTimeInfo();
 	double gamma = tp.gamma;
+	double beta = tp.beta;
 	double dt = tp.timeIncrement;
-	double alpha = tp.alphaf;
 
 	mat3da Sw(m_W);
 	mat3da A(m_Al);
 	mat3d S2 = Sw * Sw;
-	mat3d K = (S2 + A + Sw * (4.0 * gamma / dt))*alpha;
+	mat3d K = (S2 + A + Sw * (2.0 * gamma / (beta*dt)))*(-1);
 
 	return K;
 }

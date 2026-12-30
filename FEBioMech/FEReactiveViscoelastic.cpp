@@ -27,6 +27,8 @@ SOFTWARE.*/
 
 
 #include "stdafx.h"
+#include <stdexcept>
+#include <string>
 #include "FEReactiveViscoelastic.h"
 #include "FEElasticMixture.h"
 #include "FEElasticFiberMaterial.h"
@@ -82,6 +84,12 @@ FEReactiveViscoelasticMaterial::FEReactiveViscoelasticMaterial(FEModel* pfem) : 
 //! data initialization
 bool FEReactiveViscoelasticMaterial::Init()
 {
+    // the file reader rejects a material that lacks a required property, but a model
+    // assembled without it may reach Init with one missing: report it here, since the
+    // properties are used below before the base class checks them
+    if (m_pBase == nullptr) { feLogError("Property \"elastic\" is not defined."); return false; }
+    if (m_pBond == nullptr) { feLogError("Property \"bond\" is not defined."); return false; }
+    if (m_pRelx == nullptr) { feLogError("Property \"relaxation\" is not defined."); return false; }
     FEUncoupledMaterial* m_pMat = dynamic_cast<FEUncoupledMaterial*>((FEElasticMaterial*)m_pBase);
 	if (m_pMat != nullptr) {
 		feLogError("Elastic material should not be of type uncoupled");
@@ -96,6 +104,17 @@ bool FEReactiveViscoelasticMaterial::Init()
     
     if (!m_pBase->Init()) return false;
     if (!m_pBond->Init()) return false;
+    // the weak bonds of all generations share one bond material point, which cannot
+    // hold a separate history for each generation: reject bonds that store state
+    {
+        FEMaterialPointData* pd = m_pBond->CreateMaterialPointData();
+        bool stateless = IsStatelessBondPointData(pd);
+        delete pd;
+        if (!stateless) {
+            feLogError("The bond material (type \"%s\") stores history-dependent data, such as damage or plastic or viscous strains,\nwhich the weak bond generations cannot share. Use an elastic material for the bond.", m_pBond->GetTypeStr());
+            return false;
+        }
+    }
     if (!m_pRelx->Init()) return false;
     if (m_pWCDF && !m_pWCDF->Init()) return false;
     
@@ -106,10 +125,25 @@ bool FEReactiveViscoelasticMaterial::Init()
     return FEElasticMaterial::Init();
 }
 
+void FEReactiveViscoelasticMaterial::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
+	m_pBase->InitMaterialPointData(sb);
+
+	FEMaterialPoint& wb = *GetBondMaterialPoint(mp);
+	m_pBond->InitMaterialPointData(wb);
+
+	m_pRelx->InitMaterialPointData(mp);
+	if (m_pWCDF) m_pWCDF->InitMaterialPointData(mp);
+}
+
 //-----------------------------------------------------------------------------
 //! Create material point data  arrayfor this material
 FEMaterialPointData* FEReactiveViscoelasticMaterial::CreateMaterialPointData()
 {
+    // material points are created by the domains, possibly before Init has checked the properties
+    if (m_pBase == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"elastic\" defined");
+    if (m_pBond == nullptr) throw std::runtime_error(std::string("Material \"") + GetName() + "\" needs to have property \"bond\" defined");
     FEReactiveViscoelasticMaterialPoint* pt = new FEReactiveViscoelasticMaterialPoint();
     // create materal point for strong bond (base) material
     FEMaterialPoint* pbase = new FEMaterialPoint(m_pBase->CreateMaterialPointData());
@@ -351,10 +385,9 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
     
     // get fiber material point data (if it exists)
-	// NOTE: I'm concerned that this will not always find the correct fiber material point. For instance
-	//       if the bond material is a mixture of multiple fiber materials, then this will only find the first one.
-	//       (see cf10 test problem).
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -387,12 +420,12 @@ mat3ds FEReactiveViscoelasticMaterial::StressWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond stress
             sb = m_pBond->Stress(wb);
@@ -442,7 +475,9 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     mat3ds D = ep.RateOfDeformation();
     
@@ -475,12 +510,12 @@ tens4ds FEReactiveViscoelasticMaterial::TangentWeakBonds(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond tangent
             cb = m_pBond->Tangent(wb);
@@ -531,7 +566,9 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
     FEElasticMaterialPoint& ep = *wb.ExtractData<FEElasticMaterialPoint>();
 
     // get fiber material point data (if it exists)
-    FEFiberMaterialPoint* fp = wb.ExtractData<FEFiberMaterialPoint>();
+    // (all of them, when the bond material is a mixture of fiber materials)
+    std::vector<FEFiberMaterialPoint*> fp;
+    FindFiberMaterialPoints(wb, fp);
     
     // get the viscous point data
     mat3ds D = ep.RateOfDeformation();
@@ -564,12 +601,12 @@ double FEReactiveViscoelasticMaterial::WeakBondSED(FEMaterialPoint& mp)
             if (ig > 0) {
                 ep.m_F = F*pt.m_Uv[ig-1].inverse();
                 ep.m_J = J/pt.m_Jv[ig-1];
-                if (fp) fp->SetPreStretch(pt.m_Uv[ig-1]);
+                for (FEFiberMaterialPoint* f : fp) f->SetPreStretch(pt.m_Uv[ig-1]);
             }
             else {
                 ep.m_F = F;
                 ep.m_J = J;
-                if (fp) fp->ResetPreStretch();
+                for (FEFiberMaterialPoint* f : fp) f->ResetPreStretch();
             }
             // evaluate bond strain energy density
             sedb = m_pBond->StrainEnergyDensity(wb);
@@ -650,14 +687,16 @@ void FEReactiveViscoelasticMaterial::CullGenerations(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! Update specialized material points
-void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEReactiveViscoelasticMaterial::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
+	double currentTime = CurrentTime();
+
     FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
     FEMaterialPoint& wb = *GetBondMaterialPoint(mp);
     
     // start by updating specialized material points of base and bond materials
-    m_pBase->UpdateSpecializedMaterialPoints(sb, tp);
-    m_pBond->UpdateSpecializedMaterialPoints(wb, tp);
+    m_pBase->UpdateMaterialPointData(sb);
+    m_pBond->UpdateMaterialPointData(wb);
     
     // if the this material is a fiber and if the fiber is in compression, skip this update
     if ((dynamic_cast<FEElasticFiberMaterial*>(m_pBase)) && (dynamic_cast<FEElasticFiberMaterial*>(m_pBond)))
@@ -673,11 +712,11 @@ void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialP
     double Jv = ep.m_J;
 
     // if new generation not already created for current time, check if it should
-    if (pt.m_v.empty() || (pt.m_v.back() < tp.currentTime)) {
+    if (pt.m_v.empty() || (pt.m_v.back() < currentTime)) {
         // check if the current deformation gradient is different from that of
         // the last generation, in which case store the current state
         if (NewGeneration(wb)) {
-            pt.m_v.push_back(tp.currentTime);
+            pt.m_v.push_back(currentTime);
             pt.m_Uv.push_back(Uv);
             pt.m_Jv.push_back(Jv);
             if (m_pWCDF) {
@@ -691,7 +730,7 @@ void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialP
         }
     }
     // otherwise, if we already have a generation for the current time, update the stored values
-    else if (pt.m_v.back() == tp.currentTime) {
+    else if (pt.m_v.back() == currentTime) {
         pt.m_Uv.back() = Uv;
         pt.m_Jv.back() = Jv;
         if (m_pWCDF) {

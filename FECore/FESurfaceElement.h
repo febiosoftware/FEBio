@@ -45,6 +45,8 @@ public:
 		}
 	};
 
+	enum {MAX_SURFACE_NODES = 10};
+
 public:
 	FESurfaceElement();
 

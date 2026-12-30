@@ -36,13 +36,18 @@ SOFTWARE.*/
 FEGenerationBase::FEGenerationBase(FEModel* fem) : FEMaterialProperty(fem) 
 {
 	btime = 0;
-	m_pMat = 0;
+	m_pMat = nullptr;
 }
 
 //-----------------------------------------------------------------------------
 FEMaterialPointData* FEGenerationBase::CreateMaterialPointData() 
 {
 	return m_pMat->CreateMaterialPointData();
+}
+
+void FEGenerationBase::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	m_pMat->InitMaterialPointData(mp);
 }
 
 //-----------------------------------------------------------------------------
@@ -71,7 +76,7 @@ double FEGenerationBase::StrainEnergyDensity(FEMaterialPoint& pt)
 BEGIN_FECORE_CLASS(FEGenerationMaterial, FEGenerationBase)
 
 	// material parameters
-	ADD_PARAMETER(btime, "start_time");
+	ADD_PARAMETER(btime, "start_time")->setUnits(UNIT_TIME);
 
 	// the solid property
 	ADD_PROPERTY(m_pMat, "solid");
@@ -138,8 +143,6 @@ void FEMultigenerationMaterialPoint::Serialize(DumpStream& ar)
 void FEMultigenerationMaterialPoint::Init()
 {
 	FEMaterialPointArray::Init();
-    for (int i=0; i<(int)m_mp.size(); ++i) m_mp[i]->Init();
-
 	m_tgen = 0.0;
 	m_ngen = 1;
 }
@@ -179,6 +182,20 @@ END_FECORE_CLASS();
 //-----------------------------------------------------------------------------
 FEElasticMultigeneration::FEElasticMultigeneration(FEModel* pfem) : FEElasticMaterial(pfem)
 {
+}
+
+void FEElasticMultigeneration::InitMaterialPointData(FEMaterialPoint& mp)
+{
+	FEMultigenerationMaterialPoint& pt = *mp.ExtractData<FEMultigenerationMaterialPoint>();
+	for (int i = 0; i < Materials(); ++i)
+	{
+		FEMaterialPoint& mpi = *pt.GetPointData(i);
+		mpi.m_elem = mp.m_elem;
+		mpi.m_index = mp.m_index;
+		mpi.m_rt = mp.m_rt;
+		mpi.m_r0 = mp.m_r0;
+		m_MG[i]->InitMaterialPointData(*pt.GetPointData(i));
+	}
 }
 
 //-----------------------------------------------------------------------------

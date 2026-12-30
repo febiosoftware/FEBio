@@ -49,6 +49,7 @@ class matrix;
 enum TypeID
 {
 	TYPE_UNKNOWN,
+	TYPE_BOOL,
 	TYPE_INT,
 	TYPE_UINT,
 	TYPE_FLOAT,
@@ -79,36 +80,13 @@ typedef unsigned char uchar;
 class FECORE_API DumpStream
 {
 public: 
-	class DataBlock
+	class FECORE_API DataBlock
 	{
 	public:
-		DataBlock() { m_type = TypeID::TYPE_UNKNOWN; m_pd = nullptr; }
-        ~DataBlock() {
-            if (m_pd) {
-                switch (m_type) {
-                    case TypeID::TYPE_INT: delete (int*) m_pd; break;
-                    case TypeID::TYPE_UINT: delete (unsigned int*) m_pd; break;
-                    case TypeID::TYPE_FLOAT: delete (float*) m_pd; break;
-                    case TypeID::TYPE_DOUBLE: delete (double*) m_pd; break;
-                    case TypeID::TYPE_VEC2D: delete (vec2d*) m_pd; break;
-                    case TypeID::TYPE_VEC3D: delete (vec3d*) m_pd; break;
-                    case TypeID::TYPE_MAT2D: delete (mat2d*) m_pd; break;
-                    case TypeID::TYPE_MAT3D: delete (mat3d*) m_pd; break;
-                    case TypeID::TYPE_MAT3DD: delete (mat3dd*) m_pd; break;
-                    case TypeID::TYPE_MAT3DS: delete (mat3ds*) m_pd; break;
-                    case TypeID::TYPE_MAT3DA: delete (mat3da*) m_pd; break;
-                    case TypeID::TYPE_QUATD: delete (quatd*) m_pd; break;
-                    case TypeID::TYPE_TENS3DS: delete (tens3ds*) m_pd; break;
-                    case TypeID::TYPE_TENS3DRS: delete (tens3drs*) m_pd; break;
-                    case TypeID::TYPE_MATRIX: delete (matrix*) m_pd; break;
-                    case TypeID::TYPE_TENS4D: delete (tens4d*) m_pd; break;
-                    case TypeID::TYPE_TENS4DS: delete (tens4ds*) m_pd; break;
-                    case TypeID::TYPE_TENS4DMM: delete (tens4dmm*) m_pd; break;
-                    default: break;
-                }
-            }
-            m_pd = nullptr;
-        }
+		DataBlock();
+		~DataBlock();
+
+		void clear();
 
 		int dataType() const { return m_type; }
 
@@ -225,15 +203,13 @@ private:
 	}
 	uchar readType()
 	{
-		uchar type;
+		uchar type = TYPE_UNKNOWN;
 		m_bytes_serialized += read(&type, sizeof(type), 1);
 		return type;
 	}
-	bool readType(uchar type)
+	void readType(uchar expectedType)
 	{
-		uchar typeRead = readType();
-		assert(type == typeRead);
-		return (type == typeRead);
+		if (readType() != expectedType) throw ReadError();
 	}
 
 private:
@@ -250,6 +226,7 @@ private:
 };
 
 template <typename T> class typeInfo {};
+template <> class typeInfo<bool>         { public: static uchar typeId() { return (uchar)TypeID::TYPE_BOOL;    }};
 template <> class typeInfo<int>          { public: static uchar typeId() { return (uchar)TypeID::TYPE_INT;     }};
 template <> class typeInfo<unsigned int> { public: static uchar typeId() { return (uchar)TypeID::TYPE_UINT;    }};
 template <> class typeInfo<float>        { public: static uchar typeId() { return (uchar)TypeID::TYPE_FLOAT;   }};
@@ -279,7 +256,9 @@ template <typename T> DumpStream& DumpStream::write_raw(const T& o)
 template <typename T> DumpStream& DumpStream::read_raw(T& o)
 {
 	if (m_btypeInfo) readType(typeInfo<T>::typeId());
-	m_bytes_serialized += read(&o, sizeof(T), 1);
+	size_t nread = read(&o, sizeof(T), 1);
+	if (nread != sizeof(T)) throw ReadError();
+	m_bytes_serialized += nread;
 	return *this;
 }
 
@@ -358,11 +337,8 @@ template <typename T> inline DumpStream& DumpStream::operator >> (std::vector<T>
 	DumpStream& This = *this;
 	int N = 0;
 	m_bytes_serialized += read(&N, sizeof(int), 1);
-	if (N > 0)
-	{
-		o.resize(N);
-		for (int i = 0; i<N; ++i) (*this) >> o[i];
-	}
+	o.resize(N);
+	for (int i = 0; i<N; ++i) (*this) >> o[i];
 	return This;
 }
 
@@ -371,7 +347,7 @@ template <> inline DumpStream& DumpStream::operator << (std::vector<double>& o)
 	if (m_btypeInfo) writeType(TypeID::TYPE_UNKNOWN);
 	int N = (int)o.size();
 	m_bytes_serialized += write(&N, sizeof(int), 1);
-	write(o.data(), sizeof(double), N);
+	if (N > 0) m_bytes_serialized += write(o.data(), sizeof(double), N);
 	return *this;
 }
 
@@ -380,11 +356,15 @@ template <> inline DumpStream& DumpStream::operator >> (std::vector<double>& o)
 	if (m_btypeInfo) readType(TypeID::TYPE_UNKNOWN);
 	DumpStream& This = *this;
 	int N = 0;
-	m_bytes_serialized += read(&N, sizeof(int), 1);
+	size_t nread = read(&N, sizeof(int), 1);
+	if (nread != sizeof(int)) throw ReadError();
+	m_bytes_serialized += nread;
+	o.resize(N);
 	if (N > 0)
 	{
-		o.resize(N);
-		read(o.data(), sizeof(double), N);
+		nread = read(o.data(), sizeof(double), N);
+		if (nread != sizeof(double) * N) throw ReadError();
+		m_bytes_serialized += nread;
 	}
 	return This;
 }
@@ -409,15 +389,12 @@ template <> inline DumpStream& DumpStream::operator >> (std::vector<bool>& o)
 	DumpStream& This = *this;
 	int N;
 	m_bytes_serialized += read(&N, sizeof(int), 1);
-	if (N > 0)
+	o.resize(N);
+	for (int i=0; i<N; ++i) 
 	{
-		o.resize(N);
-		for (int i=0; i<N; ++i) 
-		{
-			bool b;
-			This >> b;
-			o[i] = b;
-		}
+		bool b;
+		This >> b;
+		o[i] = b;
 	}
 	return This;
 }
@@ -541,8 +518,12 @@ template <typename T> DumpStream& DumpStream::operator >> (std::vector<T*>& o)
 	if (m_btypeInfo) readType(TypeID::TYPE_UNKNOWN);
 	size_t N = 0;
 	m_bytes_serialized += read(&N, sizeof(size_t), 1);
+	// Shallow archives restore existing objects; they cannot change vector size.
+	if (IsShallow() && N != o.size()) throw DumpStream::ReadError();
 	if (N > 0)
 	{
+		// NOTE: This is potentially dangerous since we don't know whether o owns the objects it points to. 
+		// If it does, then we may be leaking memory here.
 		o.resize(N);
 		for (size_t i = 0; i < N; ++i)
 		{

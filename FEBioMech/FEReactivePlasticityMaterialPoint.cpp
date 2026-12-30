@@ -52,30 +52,35 @@ FEMaterialPointData* FEReactivePlasticityMaterialPoint::Copy()
 //-----------------------------------------------------------------------------
 void FEReactivePlasticityMaterialPoint::Init()
 {
+    // initialize the base class first: this resets the flow curve point, so that the
+    // curve is rebuilt from the current parameters at the next evaluation
+    FEMaterialPointData::Init();
+
+    InitBondFamilies();
+}
+
+//-----------------------------------------------------------------------------
+// The flow curve is initialized lazily at the first update of the point, after the
+// domain has set its kinematics, so this must not reinitialize the rest of the point.
+void FEReactivePlasticityMaterialPoint::InitBondFamilies()
+{
     FEPlasticFlowCurveMaterialPoint& fp = *ExtractData<FEPlasticFlowCurveMaterialPoint>();
-
-    if (fp.m_binit) {
-        size_t n = fp.m_Ky.size();
-        // intialize data
-        m_Fusi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fvsi.assign(n, mat3d(1,0,0,
-                               0,1,0,
-                               0,0,1));
-        m_Fp = mat3dd(1);
-        m_Ku.assign(n, 0);
-        m_Kv.assign(n, 0);
-        m_w.assign(n,0);
-        m_gp.assign(n, 0);
-        m_gpp.assign(n, 0);
-        m_gc.assign(n, 0);
-        m_byld.assign(n,false);
-        m_Rhat = 0;
-
-        // don't forget to initialize the base class
-        FEMaterialPointData::Init();
-    }
+    size_t n = fp.m_Ky.size();
+    m_Fusi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fvsi.assign(n, mat3d(1,0,0,
+                            0,1,0,
+                            0,0,1));
+    m_Fp = mat3dd(1);
+    m_Ku.assign(n, 0);
+    m_Kv.assign(n, 0);
+    m_w.assign(n,0);
+    m_gp.assign(n, 0);
+    m_gpp.assign(n, 0);
+    m_gc.assign(n, 0);
+    m_byld.assign(n,false);
+    m_Rhat = 0;
 }
 
 //-----------------------------------------------------------------------------

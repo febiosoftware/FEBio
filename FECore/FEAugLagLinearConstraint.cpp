@@ -86,7 +86,7 @@ void FEAugLagLinearConstraint::AddDOF(int node, int bc, double val)
 void FEAugLagLinearConstraint::Serialize(DumpStream& ar)
 {
     FECoreClass::Serialize(ar);
-    ar & m_dof & m_lam;
+    ar & m_lam;
 }
 
 //-----------------------------------------------------------------------------
@@ -358,7 +358,6 @@ void FELinearConstraintSet::Serialize(DumpStream& ar)
 
 	if (ar.IsShallow() == false)
 	{
-		ar & m_LC;
         if (m_laugon > FECore::AUGLAG_METHOD)
             ar & m_EQ & m_Lm & m_Lmp;
 	}

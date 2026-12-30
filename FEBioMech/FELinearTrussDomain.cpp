@@ -80,9 +80,7 @@ bool FELinearTrussDomain::Init()
 
 void FELinearTrussDomain::Reset()
 {
-	ForEachMaterialPoint([](FEMaterialPoint& mp) {
-		mp.Init();
-	});
+	InitMaterialPointData();
 }
 
 void FELinearTrussDomain::UnpackLM(FEElement &el, vector<int>& lm)

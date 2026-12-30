@@ -32,7 +32,7 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPrescribedActiveContractionUniaxialUC, FEUncoupledMaterial)
-	ADD_PARAMETER(m_T0 , "T0"   );
+	ADD_PARAMETER(m_T0 , "T0"   )->setUnits(UNIT_PRESSURE);
 
     ADD_PROPERTY(m_Q, "mat_axis")->SetFlags(FEProperty::Optional);
 
@@ -101,7 +101,7 @@ tens4ds FEPrescribedActiveContractionUniaxialUC::DevTangent(FEMaterialPoint &mp)
 //=============================================================================
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPrescribedActiveContractionFiberUC, FEUncoupledMaterial)
-	ADD_PARAMETER(m_T0 , "T0"   );
+	ADD_PARAMETER(m_T0 , "T0"   )->setUnits(UNIT_PRESSURE);
 	ADD_PARAMETER(m_n0 , "fiber"   );
 END_FECORE_CLASS();
 

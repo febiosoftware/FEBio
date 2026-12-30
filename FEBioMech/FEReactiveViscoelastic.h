@@ -60,6 +60,8 @@ public:
 public:
     //! data initialization
     bool Init() override;
+
+	void InitMaterialPointData(FEMaterialPoint& pt) override;
     
 	void Serialize(DumpStream& ar) override;
 
@@ -97,7 +99,7 @@ public:
 	FEMaterialPointData* CreateMaterialPointData() override;
 
     //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
     
     //! get base material point
     FEMaterialPoint* GetBaseMaterialPoint(FEMaterialPoint& mp);

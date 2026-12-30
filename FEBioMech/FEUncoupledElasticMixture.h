@@ -47,6 +47,8 @@ public:
 	// returns a pointer to a new material point object
 	FEMaterialPointData* CreateMaterialPointData() override;
 
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
+
 	// return number of materials
 	int Materials() { return (int)m_pMat.size(); }
 
@@ -57,7 +59,7 @@ public:
 	void AddMaterial(FEElasticMaterial* pm);
 
     //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
 
 public:
     //! data initialization

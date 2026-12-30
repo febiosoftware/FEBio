@@ -58,16 +58,13 @@ public:
     
     // returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
+
+	//! initialize material point data
+	void InitMaterialPointData(FEMaterialPoint& mp) override;
     
     // get the elastic material
     FEElasticMaterial* GetElasticMaterial() override { return m_pBase; }
-    
-    //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override
-    {
-        m_pRVE->UpdateSpecializedMaterialPoints(mp, tp);
-    }
-    
+
 public:
     double StrongBondSED(FEMaterialPoint& pt) override;
     double WeakBondSED(FEMaterialPoint& pt) override;

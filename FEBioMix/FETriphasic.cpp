@@ -123,17 +123,6 @@ bool FETriphasic::Init()
 }
 
 //-----------------------------------------------------------------------------
-// update specialized material points
-void FETriphasic::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
-{
-    m_pSolid->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pPerm->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pOsmC->UpdateSpecializedMaterialPoints(mp, tp);
-    for (int i=0; i<Solutes(); ++i)
-        m_pSolute[i]->UpdateSpecializedMaterialPoints(mp, tp);
-}
-
-//-----------------------------------------------------------------------------
 void FETriphasic::Serialize(DumpStream& ar)
 {
 	FEMaterial::Serialize(ar);

@@ -129,16 +129,6 @@ FEMaterialPointData* FEBiphasic::CreateMaterialPointData()
 }
 
 //-----------------------------------------------------------------------------
-// update specialized material points
-void FEBiphasic::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
-{
-    m_pSolid->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pPerm->UpdateSpecializedMaterialPoints(mp, tp);
-    if (m_pSupp) m_pSupp->UpdateSpecializedMaterialPoints(mp, tp);
-    if (m_pAmom) m_pAmom->UpdateSpecializedMaterialPoints(mp, tp);
-}
-
-//-----------------------------------------------------------------------------
 //! Porosity in current configuration
 double FEBiphasic::Porosity(FEMaterialPoint& pt)
 {

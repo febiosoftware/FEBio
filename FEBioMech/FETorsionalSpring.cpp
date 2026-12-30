@@ -27,7 +27,7 @@ SOFTWARE.*/
 #include "FETorsionalSpring.h"
 
 BEGIN_FECORE_CLASS(FETorsionalSpring, FEDiscreteElasticMaterial)
-	ADD_PARAMETER(m_r, "r");
+	ADD_PARAMETER(m_r, "r")->setUnits(UNIT_MOMENT);
 END_FECORE_CLASS();
 
 FETorsionalSpring::FETorsionalSpring(FEModel* fem) : FEDiscreteElasticMaterial(fem)

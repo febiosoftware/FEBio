@@ -32,7 +32,7 @@ SOFTWARE.*/
 //-----------------------------------------------------------------------------
 // define the material parameters
 BEGIN_FECORE_CLASS(FEPrescribedActiveContractionTransIsoUC, FEUncoupledMaterial)
-	ADD_PARAMETER(m_T0 , "T0"   );
+	ADD_PARAMETER(m_T0 , "T0"   )->setUnits(UNIT_PRESSURE);
 
     ADD_PROPERTY(m_Q, "mat_axis")->SetFlags(FEProperty::Optional);
 

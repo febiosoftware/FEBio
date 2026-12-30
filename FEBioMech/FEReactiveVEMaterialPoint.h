@@ -80,3 +80,10 @@ public:
     double m_Et;            //!< trial strain value at time t
     deque <double> m_wv;    //!< total mass fraction of weak bonds
 };
+
+//-----------------------------------------------------------------------------
+//! The weak bonds of all breaking generations are evaluated on one bond material point,
+//! each at its own relative deformation, so the bond material may not store any state
+//! besides its kinematics. This returns true when the point data created by the bond
+//! material consist only of elastic and fiber point data, possibly in a solid mixture.
+FEBIOMECH_API bool IsStatelessBondPointData(FEMaterialPointData* pd);

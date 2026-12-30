@@ -89,10 +89,10 @@ public:
     {
         return new FEDonnanEquilibriumMaterialPoint(new FEElasticMaterialPoint);
     }
-    
-    // update fatigue material point at each iteration
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
-    
+
+	// update fatigue material point at each iteration
+	void UpdateMaterialPointData(FEMaterialPoint& mp) override;
+
 	// declare the parameter list
 	DECLARE_FECORE_CLASS();
 	
