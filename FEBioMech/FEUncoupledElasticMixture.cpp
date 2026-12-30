@@ -273,7 +273,7 @@ double FEUncoupledElasticMixture::WeakBondDevSED(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! specialized material points
-void FEUncoupledElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEUncoupledElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
     
@@ -286,6 +286,6 @@ void FEUncoupledElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint&
 		mpi.m_r0    = mp.m_r0;
 
         FEMaterial* pmj = GetMaterial(i);
-        pmj->UpdateSpecializedMaterialPoints(mpi, tp);
+        pmj->UpdateMaterialPointData(mpi);
     }
 }

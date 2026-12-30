@@ -47,8 +47,8 @@ public:
 	//! returns a pointer to a new material point object
 	virtual FEMaterialPointData* CreateMaterialPointData();
 
-	//! Update specialized material points at each iteration
-	virtual void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp);
+	//! Update material point data
+	virtual void UpdateMaterialPointData(FEMaterialPoint& mp);
 
 	// evaluate local coordinate system at material point
 	virtual mat3d GetLocalCS(const FEMaterialPoint& mp) = 0;

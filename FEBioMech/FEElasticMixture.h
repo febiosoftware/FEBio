@@ -77,9 +77,9 @@ public:
 	// Add a material component
 	void AddMaterial(FEElasticMaterial* pm);
 
-    //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
-    
+	//! specialized material points
+	void UpdateMaterialPointData(FEMaterialPoint& mp) override;
+
 public:
     //! data initialization
     bool Init() override;

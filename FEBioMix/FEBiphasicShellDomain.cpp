@@ -953,7 +953,7 @@ void FEBiphasicShellDomain::UpdateElementStress(int iel)
         ppt.m_pa = m_pMat->Pressure(mp);
         
         // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, GetFEModel()->GetTime());
+        m_pMat->UpdateMaterialPointData(mp);
         
         // calculate the solid stress at this material point
         ppt.m_ss = (m_secant_stress) ? m_pMat->GetElasticMaterial()->SecantStress(mp) : m_pMat->GetElasticMaterial()->Stress(mp);

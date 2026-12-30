@@ -362,7 +362,7 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
 
 //-----------------------------------------------------------------------------
 // update plasticity material point at each iteration
-void FEReactivePlasticity::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEReactivePlasticity::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurve(pt)) {

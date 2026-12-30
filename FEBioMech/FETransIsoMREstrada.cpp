@@ -218,7 +218,7 @@ double FETransIsoMREstrada::DevStrainEnergyDensity(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 // update force-velocity material point
-void FETransIsoMREstrada::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& timeInfo)
+void FETransIsoMREstrada::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     // material axes
     mat3d Q = GetLocalCS(mp);
@@ -229,5 +229,5 @@ void FETransIsoMREstrada::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, c
     // convert to global coordinates
     vec3d a0 = Q * fiber;
 
-    if (m_ac) m_ac->UpdateSpecializedMaterialPoints(mp, timeInfo, a0);
+    if (m_ac) m_ac->UpdateMaterialPointData(mp, a0);
 }

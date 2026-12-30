@@ -188,7 +188,7 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 
 //-----------------------------------------------------------------------------
 // update plastic damage material point at each iteration
-void FEReactivePlasticDamage::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEReactivePlasticDamage::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
     // initialize flow curve (if not done yet)
     if (m_pFlow->InitFlowCurve(pt)) {

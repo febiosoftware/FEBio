@@ -1142,10 +1142,10 @@ void FEElasticEASShellDomain::UpdateElementStress(int iel, const FETimeInfo& tp)
             pt.m_v = evaluate(el, v, w, n);
             pt.m_a = evaluate(el, a, b, n);
         }
-        
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
-        
+
+		// update material point data
+		m_pMat->UpdateMaterialPointData(mp);
+
         // calculate the stress at this material point
         mat3ds S = m_secant_stress ? m_pMat->SecantStress(mp, true) : m_pMat->PK2Stress(mp, el.m_E[n]);
         pt.m_s = (pt.m_F*S*pt.m_F.transpose()).sym()/pt.m_J;

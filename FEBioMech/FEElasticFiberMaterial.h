@@ -95,10 +95,10 @@ public:
 	{ 
 		return new FEElasticMaterialPoint(m_fib.CreateMaterialPointData());
 	}
-	void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override 
+	void UpdateMaterialPointData(FEMaterialPoint& mp) override
 	{
-		FEElasticFiberMaterial::UpdateSpecializedMaterialPoints(mp, tp);
-		m_fib.UpdateSpecializedMaterialPoints(mp, tp);
+		FEElasticFiberMaterial::UpdateMaterialPointData(mp);
+		m_fib.UpdateMaterialPointData(mp);
 	}
 
 	mat3ds FiberStress(FEMaterialPoint& mp, const vec3d& a0) override { return m_fib.FiberStress(mp, a0); }

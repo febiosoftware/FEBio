@@ -92,7 +92,7 @@ FEMaterialPointData* FERemodelingSolid::CreateMaterialPointData()
 
 //-----------------------------------------------------------------------------
 //! update specialize material point data
-void FERemodelingSolid::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FERemodelingSolid::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FESolutesMaterialPoint& spt = *mp.ExtractData<FESolutesMaterialPoint>();
     FERemodelingMaterialPoint* rpt = mp.ExtractData<FERemodelingMaterialPoint>();

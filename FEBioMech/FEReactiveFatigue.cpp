@@ -142,9 +142,10 @@ double FEReactiveFatigue::Damage(FEMaterialPoint& pt)
 
 //-----------------------------------------------------------------------------
 // update fatigue material point at each iteration
-void FEReactiveFatigue::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEReactiveFatigue::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
-    double dt = tp.timeIncrement;
+	double currentTime = CurrentTime();
+    double dt = CurrentTimeIncrement();
     double k0 = m_k0(pt);
     double beta = m_beta(pt);
     
@@ -190,7 +191,7 @@ void FEReactiveFatigue::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, con
     pd.m_wft = pd.m_wfp + dwf_if;
     
     // add or update new generation
-    if ((pd.m_fb.size() == 0) || pd.m_fb.back().m_time < tp.currentTime) {
+    if ((pd.m_fb.size() == 0) || pd.m_fb.back().m_time < currentTime) {
         // add generation of fatigued bonds
         FatigueBond fb;
         fb.m_Ffp = 0;
@@ -198,7 +199,7 @@ void FEReactiveFatigue::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, con
         fb.m_wfp = 0;
         fb.m_wft = dwf_if;
         fb.m_Xftrl = Xftrl;
-        fb.m_time = tp.currentTime;
+        fb.m_time = currentTime;
         pd.m_fb.push_back(fb);
     }
     else {

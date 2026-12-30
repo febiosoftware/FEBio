@@ -552,9 +552,9 @@ void FE3FieldElasticSolidDomain::UpdateElementStress(int iel, const FETimeInfo& 
         pt.m_v = el.Evaluate(vel, n);
         pt.m_a = el.Evaluate(acc, n);
 
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
-        
+		// update material point data
+		m_pMat->UpdateMaterialPointData(mp);
+
 		// calculate the stress at this material point
 		// Note that we don't call the material's Stress member function.
 		// The reason is that we need to use the averaged pressure for the element
