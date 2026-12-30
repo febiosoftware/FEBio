@@ -117686,7 +117686,7 @@ Globals
 
 
 \begin_inset Tabular
-<lyxtabular version="3" rows="6" columns="3">
+<lyxtabular version="3" rows="7" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top">
 <column alignment="left" valignment="top" width="60col%">
@@ -117787,6 +117787,38 @@ linear liquid
 
 \begin_layout Plain Layout
 evaluate the pressure work from the rate of dilatation (0=default,
+ 1=on)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<nodal_pressure_gradient>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+evaluate the pressure gradient in the momentum balance from nodal pressures (0=default,
  1=on)
 \end_layout
 
@@ -118041,6 +118073,33 @@ nolink "false"
 
 ).
  It has no effect on fluids whose pressure does not depend on temperature.
+\end_layout
+
+\begin_layout Standard
+When 
+\family typewriter
+<nodal_pressure_gradient>
+\family default
+ is set to 1,
+ the pressure gradient in the momentum balance is computed from the pressures evaluated at the nodes,
+ instead of from the gradients of the dilatation and temperature at the integration points.
+ For an ideal gas,
+ both evaluations represent a uniform pressure exactly.
+ For a real gas or a liquid,
+ the default evaluation produces a spurious pressure gradient where the temperature varies steeply across an element,
+ because the isobars of such fluids are curved functions of the dilatation and temperature.
+ This option is recommended for buoyancy-driven flows of real gases and liquids with thermal boundary layers (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Analyses"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
@@ -132287,6 +132346,42 @@ nolink "false"
 \end_inset
 
 ).
+\end_layout
+
+\begin_layout Standard
+In buoyancy-driven (free convection) analyses with a 
+\emph on
+real gas
+\emph default
+,
+ 
+\emph on
+real liquid
+\emph default
+ or 
+\emph on
+real vapor ln-virial
+\emph default
+ elastic response,
+ set 
+\family typewriter
+<nodal_pressure_gradient>
+\family default
+ to 1 in the thermo-fluid material (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Without it,
+ steep temperature gradients next to heated or cooled walls produce a spurious pressure gradient that can exceed the weight of the fluid,
+ which drives a spurious flow and may cause the analysis to diverge.
 \end_layout
 
 \begin_layout Standard

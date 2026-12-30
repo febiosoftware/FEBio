@@ -13671,6 +13671,141 @@ With
 .
 \end_layout
 
+\begin_layout Standard
+In the momentum balance,
+ the pressure gradient in the term 
+\begin_inset Formula $N_{a}\grad p$
+\end_inset
+
+ of 
+\begin_inset Formula $\mathbf{f}^{\sigma}_{a}$
+\end_inset
+
+ in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:discretized-internal-forces"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is evaluated by default at each integration point from the chain rule 
+\begin_inset Formula $\grad p=\left(\partial p/\partial J\right)\grad J+\left(\partial p/\partial T\right)\grad T$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ are interpolated from their nodal values.
+ For an ideal gas the isobars are straight lines in the 
+\begin_inset Formula $\left(T,J\right)$
+\end_inset
+
+ plane,
+ since 
+\begin_inset Formula $J$
+\end_inset
+
+ is proportional to 
+\begin_inset Formula $T$
+\end_inset
+
+ at constant pressure,
+ so that a uniform pressure field is represented exactly by the linear interpolation of 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+.
+ For a real gas or a liquid the isobars are curved.
+ Where the temperature varies steeply across an element,
+ as in a thermal boundary layer next to a heated wall,
+ the interpolated values of 
+\begin_inset Formula $J$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ do not lie on a single isobar,
+ and the chain rule produces a spurious pressure gradient even when the pressure is uniform.
+ In buoyancy-driven flows this spurious force can exceed the body force 
+\begin_inset Formula $\rho\mathbf{b}$
+\end_inset
+
+ and destabilize the analysis.
+ When the 
+\family typewriter
+nodal_pressure_gradient
+\family default
+ parameter of the thermo-fluid material is set,
+ the pressure is evaluated from the equation of state at each node,
+ 
+\begin_inset Formula $p_{b}=p\left(J_{b},T_{b}\right)$
+\end_inset
+
+,
+ and interpolated,
+\begin_inset Formula 
+\begin{equation}
+\grad p=\sum_{b}p_{b}\grad N_{b}\,,\label{eq:thermofluid-nodal-grad-p}
+\end{equation}
+
+\end_inset
+
+which is exact for a uniform pressure with any equation of state.
+ Correspondingly,
+ the term 
+\begin_inset Formula $N_{a}\left(p^{\prime}\grad N_{b}+N_{b}p^{\prime\prime}\grad J\right)$
+\end_inset
+
+ of 
+\begin_inset Formula $\mathbf{k}^{vJ}_{ab}$
+\end_inset
+
+ in 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:discretized-stiffness-J"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ is replaced by 
+\begin_inset Formula $N_{a}\left(\partial p/\partial J\right)_{b}\grad N_{b}$
+\end_inset
+
+,
+ where the derivative is evaluated at node 
+\begin_inset Formula $b$
+\end_inset
+
+,
+ and the pressure contribution to the stiffness with respect to the nodal temperature becomes 
+\begin_inset Formula $\alpha_{f}\int_{\Omega}N_{a}\left(\partial p/\partial T\right)_{b}\grad N_{b}\,dv$
+\end_inset
+
+.
+ The energy balance is not affected by this option,
+ which is off by default.
+\end_layout
+
 \begin_layout Section
 Fluid-Structure Interactions
 \begin_inset CommandInset label

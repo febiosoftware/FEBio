@@ -96,6 +96,7 @@ private: // material properties
 public:
     double      m_Tr;       //!< ambient temperature
     bool        m_bentropy; //!< energy balance in entropy form: pressure work -T p_T Jdot/J instead of -T p_T div(v)
+    bool        m_bnodalp;  //!< momentum balance: grad p from nodal pressures p(e_a,T_a), exact for uniform pressure with any equation of state
     
     // declare parameter list
     DECLARE_FECORE_CLASS();

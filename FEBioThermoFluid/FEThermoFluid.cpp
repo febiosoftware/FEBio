@@ -40,6 +40,7 @@ BEGIN_FECORE_CLASS(FEThermoFluid, FEThermoFluidMaterial)
 	// material parameters
     ADD_PARAMETER(m_k      , FE_RANGE_GREATER_OR_EQUAL(0.0), "k")->setUnits(UNIT_PRESSURE);
     ADD_PARAMETER(m_bentropy, "entropy_form")->setLongName("pressure work from dilatation rate");
+    ADD_PARAMETER(m_bnodalp, "nodal_pressure_gradient")->setLongName("pressure gradient from nodal pressures");
     ADD_PROPERTY(m_pElastic, "elastic", FEProperty::Optional)->SetLongName("Elastic response");
 
 END_FECORE_CLASS();
@@ -55,6 +56,7 @@ FEThermoFluid::FEThermoFluid(FEModel* pfem) : FEThermoFluidMaterial(pfem)
 {
     m_k = 0;
     m_bentropy = false;
+    m_bnodalp = false;
     m_pElastic = nullptr;
 }
 

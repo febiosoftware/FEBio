@@ -28,6 +28,7 @@ SOFTWARE.*/
 #include "FEFluidHeatSupply.h"
 #include "FEThermoViscousFluid.h"
 #include <FEBioFluid/FEFluidMaterialPoint.h>
+#include "FEThermoFluidMaterialPoint.h"
 #include <FECore/log.h>
 #include <FECore/FEModel.h>
 #include <FECore/FELinearSystem.h>
@@ -207,6 +208,12 @@ void FEThermoFluidDomain3D::ElementInternalForce(FESolidElement& el, vector<doub
     
     double*    gw = el.GaussWeights();
 
+    // nodal pressures, for the nodal pressure gradient
+    const int NELN = FEElement::MAX_NODES;
+    double pn[NELN], pJn[NELN], pTn[NELN];
+    bool bnodalp = m_pMat->m_bnodalp;
+    if (bnodalp) NodalPressures(el, GetFEModel()->GetTime().alphaf, pn, pJn, pTn);
+
     // repeat for all integration points
     for (n=0; n<nint; ++n)
     {
@@ -249,6 +256,13 @@ void FEThermoFluidDomain3D::ElementInternalForce(FESolidElement& el, vector<doub
             gradN[i] = g1*Gr[i] + g2*Gs[i] + g3*Gt[i];
         }
         
+        // nodal pressure gradient: interpolate p(e,T) rather than e and T, so that a uniform
+        // pressure is represented exactly for any equation of state (curved isobars J(T))
+        if (bnodalp) {
+            gradp = vec3d(0,0,0);
+            for (i=0; i<neln; ++i) gradp += gradN[i]*pn[i];
+        }
+
         // Jdot/J
         double dJoJ = pt.m_efdot/(pt.m_ef+1);
         
@@ -539,6 +553,12 @@ void FEThermoFluidDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
     // weights at gauss points
     const double *gw = el.GaussWeights();
     
+    // nodal pressure derivatives, for the nodal pressure gradient
+    const int NELN = FEElement::MAX_NODES;
+    double pn[NELN], pJn[NELN], pTn[NELN];
+    bool bnodalp = m_pMat->m_bnodalp;
+    if (bnodalp) NodalPressures(el, tp.alphaf, pn, pJn, pTn);
+
     // calculate element stiffness matrix
     for (n=0; n<nint; ++n)
     {
@@ -594,8 +614,16 @@ void FEThermoFluidDomain3D::ElementStiffness(FESolidElement &el, matrix &ke)
             for (j=0, j5 = 0; j<neln; ++j, j5 += 5)
             {
                 mat3d Kvv = vdotTdotv(gradN[i], Cv, gradN[j]);
-                vec3d kvJ = (svJ*gradN[i])*H[j] + (gradN[j]*dpJ+(tf.m_gradT*dpJT+pt.m_gradef*dpJJ)*H[j])*H[i];
-                vec3d kvT = (svT*gradN[i])*H[j] + (gradN[j]*dpT+(tf.m_gradT*dpTT+pt.m_gradef*dpJT)*H[j])*H[i];
+                vec3d kvJ, kvT;
+                if (bnodalp) {
+                    // grad p = sum_b gradN_b p(e_b,T_b)
+                    kvJ = (svJ*gradN[i])*H[j] + gradN[j]*(pJn[j]*H[i]);
+                    kvT = (svT*gradN[i])*H[j] + gradN[j]*(pTn[j]*H[i]);
+                }
+                else {
+                    kvJ = (svJ*gradN[i])*H[j] + (gradN[j]*dpJ+(tf.m_gradT*dpJT+pt.m_gradef*dpJJ)*H[j])*H[i];
+                    kvT = (svT*gradN[i])*H[j] + (gradN[j]*dpT+(tf.m_gradT*dpTT+pt.m_gradef*dpJT)*H[j])*H[i];
+                }
                 vec3d kJv = (pt.m_gradef*(H[i]/Jf) + gradN[i])*H[j];
                 double kJJ = (H[j]*(ksi/dt - dJoJ) + gradN[j]*pt.m_vft)*H[i]/Jf;
                 double kJT = 0;
@@ -891,6 +919,26 @@ void FEThermoFluidDomain3D::Update(const FETimeInfo& tp)
 
 //-----------------------------------------------------------------------------
 //! Update element state data (mostly stresses, but some other stuff as well)
+void FEThermoFluidDomain3D::NodalPressures(FESolidElement& el, double alphaf, double* p, double* pJ, double* pT)
+{
+    // temporary material point carrying the nodal dilatation and temperature
+    FEFluidMaterialPoint* fp = new FEFluidMaterialPoint();
+    FEThermoFluidMaterialPoint* ft = new FEThermoFluidMaterialPoint(fp);
+    FEMaterialPoint mp(ft);     // takes ownership of ft (and fp)
+    FEThermoElasticFluid* pe = m_pMat->GetElastic();
+    int neln = el.Nodes();
+    for (int j=0; j<neln; ++j) {
+        // same generalized-alpha interpolation as UpdateElementStress
+        FENode& node = m_pMesh->Node(el.m_node[j]);
+        fp->m_ef = node.get(m_dofEF)*alphaf + node.get_prev(m_dofEF)*(1-alphaf);
+        ft->m_T  = node.get(m_dofT )*alphaf + node.get_prev(m_dofT )*(1-alphaf);
+        p[j]  = pe->Pressure(mp);
+        pJ[j] = pe->Tangent_Strain(mp);
+        pT[j] = pe->Tangent_Temperature(mp);
+    }
+}
+
+//-----------------------------------------------------------------------------
 void FEThermoFluidDomain3D::UpdateElementStress(int iel, const FETimeInfo& tp)
 {
     double alphaf = tp.alphaf;

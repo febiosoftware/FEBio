@@ -73,6 +73,9 @@ public: // overrides from FEElasticDomain
     
     // update the element stress
     void UpdateElementStress(int iel, const FETimeInfo& tp);
+
+    //! pressure and its strain and temperature derivatives at the element nodes (for the nodal pressure gradient)
+    void NodalPressures(FESolidElement& el, double alphaf, double* p, double* pJ, double* pT);
     
     //! internal stress forces
     void InternalForces(FEGlobalVector& R) override;
