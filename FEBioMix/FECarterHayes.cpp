@@ -96,7 +96,7 @@ FEMaterialPointData* FECarterHayes::CreateMaterialPointData()
 
 //-----------------------------------------------------------------------------
 //! update specialize material point data
-void FECarterHayes::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FECarterHayes::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FESolutesMaterialPoint& spt = *mp.ExtractData<FESolutesMaterialPoint>();
     FERemodelingMaterialPoint* rpt = mp.ExtractData<FERemodelingMaterialPoint>();

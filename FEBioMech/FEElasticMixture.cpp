@@ -310,7 +310,7 @@ double FEElasticMixture::WeakBondSED(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! specialized material points
-void FEElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEElasticMixture::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FEElasticMixtureMaterialPoint& pt = *mp.ExtractData<FEElasticMixtureMaterialPoint>();
     FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
@@ -332,6 +332,6 @@ void FEElasticMixture::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, cons
         epi.m_L = ep.m_L;
 
         FEMaterial* pmj = GetMaterial(i);
-        pmj->UpdateSpecializedMaterialPoints(mpi, tp);
+        pmj->UpdateMaterialPointData(mpi);
     }
 }

@@ -580,7 +580,7 @@ void FEUDGHexDomain::Update(const FETimeInfo& tp)
 		// update specialized material points (e.g. damage, reactive viscoelasticity),
 		// as for the standard solid domain; without this, materials that update their
 		// state here (such as plastic damage) never evolve on UDG hexes
-		m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+		m_pMat->UpdateMaterialPointData(mp);
 
 		// calculate the stress at this material point
 		pt.m_s = m_pMat->Stress(mp);

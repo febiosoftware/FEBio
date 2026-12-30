@@ -46,7 +46,7 @@ public:
     virtual tens4ds ActiveStiffness(FEMaterialPoint& mp, const vec3d& a0) = 0;
     
     //! update force-velocity material point
-    virtual void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp, const vec3d& a0) {}
+    virtual void UpdateMaterialPointData(FEMaterialPoint& mp, const vec3d& a0) {}
 
     FECORE_BASE_CLASS(FEActiveContractionMaterial)
 };

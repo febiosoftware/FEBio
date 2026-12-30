@@ -262,7 +262,7 @@ void FEReactivePlasticDamage::ElasticDeformationGradient(FEMaterialPoint& pt)
 
 //-----------------------------------------------------------------------------
 // update plastic damage material point at each iteration
-void FEReactivePlasticDamage::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEReactivePlasticDamage::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
     // extract total deformation gradient
     FEElasticMaterialPoint& pe = *pt.ExtractData<FEElasticMaterialPoint>();
@@ -392,7 +392,7 @@ tens4ds FEReactivePlasticDamage::Tangent(FEMaterialPoint& pt)
             // through the return map, so its contribution c = d(wy*s(F*Fvsi(F)))/dF is
             // evaluated numerically, rerunning the return map (to a tight tolerance) at each
             // perturbed F. The yielded mass fraction wy is held fixed, since the plastic
-            // damage is updated separately (UpdateSpecializedMaterialPoints) and not by Stress.
+            // damage is updated separately (UpdateMaterialPointData) and not by Stress.
             FEReactivePlasticReturnMap rm(m_pBase, m_pCrit, m_isochrc, ((m_rtol < 1e-8) ? m_rtol : 1e-8));
             mat3d Fs = pe.m_F; double Js = pe.m_J;
             auto tau = [&](const mat3d& F) {

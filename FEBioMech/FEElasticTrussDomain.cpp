@@ -441,7 +441,7 @@ void FEElasticTrussDomain::Update(const FETimeInfo& tp)
 
 		// update specialized material points (e.g. damage, reactive viscoelasticity),
 		// as for the elastic solid and shell domains
-		m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+		m_pMat->UpdateMaterialPointData(mp);
 
 		if (um)
 		{

@@ -82,9 +82,9 @@ public:
     // returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;
     
-    // update material point at each iteration
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
-    
+	// update material point at each iteration
+	void UpdateMaterialPointData(FEMaterialPoint& mp) override;
+
 private:
     FEElasticMaterial*  m_pBase;        //!< pointer to elastic solid material
     FEGrowthTensor*     m_pGrowth;      //!< pointer to growth tensor

@@ -885,9 +885,9 @@ void FEElasticShellDomain::UpdateElementStress(int iel, const FETimeInfo& tp)
             pt.m_v = evaluate(el, v, w, n);
             pt.m_a = evaluate(el, a, b, n);
         }
-        
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+
+		// update material point data
+		m_pMat->UpdateMaterialPointData(mp);
 
         // calculate the stress at this material point
 //        pt.m_s = m_pMat->Stress(mp);

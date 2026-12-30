@@ -30,12 +30,10 @@ SOFTWARE.*/
 #include "FEMaterial.h"
 #include "DumpStream.h"
 
-//-----------------------------------------------------------------------------
 FEMaterialBase::FEMaterialBase(FEModel* fem) : FEModelComponent(fem)
 {
 }
 
-//-----------------------------------------------------------------------------
 //! returns a pointer to a new material point object
 FEMaterialPointData* FEMaterialBase::CreateMaterialPointData() { return nullptr; };
 
@@ -57,11 +55,22 @@ void FEMaterialBase::InitMaterialPointData(FEMaterialPoint& mp)
 	}
 }
 
-//-----------------------------------------------------------------------------
-//! Update specialized material points at each iteration
-void FEMaterialBase::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+//! Update material point data at each iteration
+void FEMaterialBase::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
-
+	int NP = PropertyClasses();
+	for (int i = 0; i < NP; ++i)
+	{
+		FEProperty* pi = PropertyClass(i);
+		if (pi && pi->size())
+		{
+			for (int j = 0; j < pi->size(); ++j)
+			{
+				FEMaterialBase* pm = dynamic_cast<FEMaterialBase*>(pi->get(j));
+				if (pm) pm->UpdateMaterialPointData(mp);
+			}
+		}
+	}
 }
 
 //=============================================================================

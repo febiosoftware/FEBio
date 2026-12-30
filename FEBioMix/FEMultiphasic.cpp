@@ -184,24 +184,6 @@ bool FEMultiphasic::Init()
 }
 
 //-----------------------------------------------------------------------------
-// update specialized material points
-void FEMultiphasic::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
-{
-    m_pSolid->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pPerm->UpdateSpecializedMaterialPoints(mp, tp);
-    m_pOsmC->UpdateSpecializedMaterialPoints(mp, tp);
-    if (m_pSupp) m_pSupp->UpdateSpecializedMaterialPoints(mp, tp);
-    for (int i=0; i<Solutes(); ++i)
-        m_pSolute[i]->UpdateSpecializedMaterialPoints(mp, tp);
-    for (int i=0; i<SBMs(); ++i)
-        m_pSBM[i]->UpdateSpecializedMaterialPoints(mp, tp);
-    for (int i=0; i<Reactions(); ++i)
-        m_pReact[i]->UpdateSpecializedMaterialPoints(mp, tp);
-    for (int i=0; i<MembraneReactions(); ++i)
-        m_pMReact[i]->UpdateSpecializedMaterialPoints(mp, tp);
-}
-
-//-----------------------------------------------------------------------------
 void FEMultiphasic::Serialize(DumpStream& ar)
 {
 	FEMaterial::Serialize(ar);

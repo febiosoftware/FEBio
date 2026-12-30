@@ -113,10 +113,7 @@ public:
 public:
     //! initialize
     bool Init() override;
-    
-    //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
-    
+
 	//! calculate stress at material point
 	mat3ds Stress(FEMaterialPoint& pt);
 	

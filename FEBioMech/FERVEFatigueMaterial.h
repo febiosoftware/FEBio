@@ -63,12 +63,6 @@ public:
     // get the elastic material
     FEElasticMaterial* GetElasticMaterial() override { return m_pRVE->GetElasticMaterial(); }
     
-    //! specialized material points
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override
-    {
-        m_pRVE->UpdateSpecializedMaterialPoints(mp, tp);
-    }
-    
 public:
     double StrongBondSED(FEMaterialPoint& pt) override;
     double WeakBondSED(FEMaterialPoint& pt) override;

@@ -31994,11 +31994,6 @@ P
 lc
 \shape default
  defines a loadcurve for the pressure evolution.
- If 
-\shape italic
-lc
-\shape default
- is not defined a constant pressure is applied.
 \end_layout
 
 \begin_layout Enumerate
@@ -32022,6 +32017,9 @@ nolink "false"
 \end_inset
 
 ).
+ For uniform pressure,
+ the exact assembled pressure stiffness is symmetric on a closed surface or on a surface with a fully prescribed boundary.
+ Free edges or pressure that varies over the surface can make the exact pressure stiffness unsymmetric.
 \end_layout
 
 \begin_layout Enumerate
@@ -32030,8 +32028,7 @@ If the optional
 linear 
 \emph default
 parameter is set to 1,
- a constant,
- deformation independent pressure load is applied.
+ a deformation independent pressure load is applied.
  This is not recommend for large deformations.
 \end_layout
 
@@ -36315,18 +36312,18 @@ v
 \end_layout
 
 \begin_layout Standard
-The moving frame is defined via the two vectors,
- the angular velocity of the rotating frame 
-\series bold
-w
-\series default
-,
- and the linear acceleration of the rotating frame's origin 
-\series bold
-A
-\series default
-.
- The components of both vectors may be defined via load curves to make them time-dependent.
+The moving frame is defined by its angular velocity and the linear acceleration of its origin.
+ The frame parameter selects the coordinate system for the angular velocity components wx,
+ wy,
+ and wz.
+ The default value,
+ fixed,
+ expresses these components in the fixed inertial frame.
+ The value moving expresses them in the rotating frame.
+ The linear acceleration components ax,
+ ay,
+ and az are always given in the fixed inertial frame.
+ The components of both vectors may be made time-dependent with load curves.
 \end_layout
 
 \begin_layout Standard
@@ -36336,7 +36333,7 @@ A
 
 
 \begin_inset Tabular
-<lyxtabular version="3" rows="7" columns="3">
+<lyxtabular version="3" rows="8" columns="3">
 <features tabularvalignment="middle">
 <column alignment="left" valignment="top" width="0pt">
 <column alignment="left" valignment="top">
@@ -36369,6 +36366,35 @@ Description
 
 \begin_layout Plain Layout
 default
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="left" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+frame
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Coordinate frame for the angular velocity components
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+fixed
 \end_layout
 
 \end_inset
@@ -36446,7 +36472,7 @@ wz
 \begin_inset Text
 
 \begin_layout Plain Layout
-x-component of angular velocity
+z-component of angular velocity
 \end_layout
 
 \end_inset
@@ -36533,7 +36559,7 @@ az
 \begin_inset Text
 
 \begin_layout Plain Layout
-y-component of linear acceleration
+z-component of linear acceleration
 \end_layout
 
 \end_inset
@@ -36572,7 +36598,7 @@ Note that if you wish to include the effect of gravity,
 \end_layout
 
 \begin_layout Standard
-Example:
+This example uses load controller 1 to prescribe rotation about the fixed z-axis.
 \end_layout
 
 \begin_layout LyX-Code
@@ -36581,6 +36607,10 @@ Example:
 
 \begin_layout LyX-Code
   <body_load type="moving frame">
+\end_layout
+
+\begin_layout LyX-Code
+    <frame>fixed</frame>
 \end_layout
 
 \begin_layout LyX-Code
@@ -36613,6 +36643,38 @@ Example:
 
 \begin_layout LyX-Code
 </Loads> 
+\end_layout
+
+\begin_layout Standard
+This example specifies angular velocity along the moving z-axis and constant linear acceleration along the fixed z-axis.
+\end_layout
+
+\begin_layout LyX-Code
+<Loads>
+\end_layout
+
+\begin_layout LyX-Code
+  <body_load type="moving frame">
+\end_layout
+
+\begin_layout LyX-Code
+    <frame>moving</frame>
+\end_layout
+
+\begin_layout LyX-Code
+    <wz lc="1">1</wz>
+\end_layout
+
+\begin_layout LyX-Code
+    <az>1</az>
+\end_layout
+
+\begin_layout LyX-Code
+  </body_load>
+\end_layout
+
+\begin_layout LyX-Code
+</Loads>
 \end_layout
 
 \begin_layout Subsubsection

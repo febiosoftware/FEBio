@@ -1718,7 +1718,7 @@ void FEMultiphasicSolidDomain::UpdateElementStress(int iel, double dt)
                                            spt.m_dkdr, spt.m_dkdJr, spt.m_dkdrc);
 
         // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, GetFEModel()->GetTime());
+        m_pMat->UpdateMaterialPointData(mp);
         
         // calculate the solid stress at this material point
         ppt.m_ss = pmb->GetElasticMaterial()->Stress(mp);

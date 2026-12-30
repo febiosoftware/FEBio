@@ -64,7 +64,7 @@ public:
     FEMaterialPointData* CreateMaterialPointData() override;
 
     // update force-velocity material point
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
     
 protected:
     FEFiberExpLinearUC              m_fib;

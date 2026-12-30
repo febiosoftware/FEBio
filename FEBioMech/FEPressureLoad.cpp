@@ -50,6 +50,11 @@ FEPressureLoad::FEPressureLoad(FEModel* pfem) : FESurfaceLoad(pfem)
 	m_blinear = false;
 }
 
+Matrix_Type FEPressureLoad::PreferredMatrixType()
+{
+	return (m_bsymm || m_blinear) ? Matrix_Type::REAL_SYMMETRIC : Matrix_Type::REAL_UNSYMMETRIC;
+}
+
 //-----------------------------------------------------------------------------
 bool FEPressureLoad::Init()
 {

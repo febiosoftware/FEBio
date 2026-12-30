@@ -220,7 +220,7 @@ double FEDonnanEquilibrium::Osmolarity(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 // update Donnan equilibrium material point at each iteration
-void FEDonnanEquilibrium::UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp)
+void FEDonnanEquilibrium::UpdateMaterialPointData(FEMaterialPoint& pt)
 {
     // get the Donnan equilibrium material point data
     FEDonnanEquilibriumMaterialPoint& pd = *pt.ExtractData<FEDonnanEquilibriumMaterialPoint>();

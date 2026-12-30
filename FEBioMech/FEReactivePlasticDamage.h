@@ -73,7 +73,7 @@ public:
     double Damage(FEMaterialPoint& pt, int k);
     
     //!< update fatigue material point at each iteration
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& pt, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& pt) override;
     
 	// returns a pointer to a new material point object
     FEMaterialPointData* CreateMaterialPointData() override;

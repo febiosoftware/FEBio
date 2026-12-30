@@ -780,7 +780,7 @@ void FEElasticShellDomainOld::Update(const FETimeInfo& tp)
 
 			// update specialized material points (e.g. damage, reactive viscoelasticity),
 			// as for the other elastic shell and solid domains
-			m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+			m_pMat->UpdateMaterialPointData(mp);
 
 			// calculate the stress at this material point
 			pt.m_s = m_pMat->Stress(mp);

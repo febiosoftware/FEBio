@@ -548,3 +548,14 @@ void FEReactivePlasticity::ReactiveHeatSupplyDensity(FEMaterialPoint& pt)
     // return the reactive heat supply
     pp.m_Rhat = Rhat;
 }
+
+//-----------------------------------------------------------------------------
+// update plasticity material point at each iteration
+void FEReactivePlasticity::UpdateMaterialPointData(FEMaterialPoint& pt)
+{
+    // initialize flow curve (if not done yet)
+    if (m_pFlow->InitFlowCurve(pt)) {
+        FEReactivePlasticityMaterialPoint& pp = *pt.ExtractData<FEReactivePlasticityMaterialPoint>();
+        pp.Init();
+    }
+}

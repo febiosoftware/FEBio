@@ -89,7 +89,7 @@ FEMaterialPointData* FEFiberExpPowSBM::CreateMaterialPointData()
 
 //-----------------------------------------------------------------------------
 //! update specialize material point data
-void FEFiberExpPowSBM::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEFiberExpPowSBM::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     FESolutesMaterialPoint& spt = *mp.ExtractData<FESolutesMaterialPoint>();
     FERemodelingMaterialPoint* rpt = mp.ExtractData<FERemodelingMaterialPoint>();

@@ -687,14 +687,16 @@ void FEReactiveViscoelasticMaterial::CullGenerations(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! Update specialized material points
-void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEReactiveViscoelasticMaterial::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
+	double currentTime = CurrentTime();
+
     FEMaterialPoint& sb = *GetBaseMaterialPoint(mp);
     FEMaterialPoint& wb = *GetBondMaterialPoint(mp);
     
     // start by updating specialized material points of base and bond materials
-    m_pBase->UpdateSpecializedMaterialPoints(sb, tp);
-    m_pBond->UpdateSpecializedMaterialPoints(wb, tp);
+    m_pBase->UpdateMaterialPointData(sb);
+    m_pBond->UpdateMaterialPointData(wb);
     
     // if the this material is a fiber and if the fiber is in compression, skip this update
     if ((dynamic_cast<FEElasticFiberMaterial*>(m_pBase)) && (dynamic_cast<FEElasticFiberMaterial*>(m_pBond)))
@@ -710,11 +712,11 @@ void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialP
     double Jv = ep.m_J;
 
     // if new generation not already created for current time, check if it should
-    if (pt.m_v.empty() || (pt.m_v.back() < tp.currentTime)) {
+    if (pt.m_v.empty() || (pt.m_v.back() < currentTime)) {
         // check if the current deformation gradient is different from that of
         // the last generation, in which case store the current state
         if (NewGeneration(wb)) {
-            pt.m_v.push_back(tp.currentTime);
+            pt.m_v.push_back(currentTime);
             pt.m_Uv.push_back(Uv);
             pt.m_Jv.push_back(Jv);
             if (m_pWCDF) {
@@ -728,7 +730,7 @@ void FEReactiveViscoelasticMaterial::UpdateSpecializedMaterialPoints(FEMaterialP
         }
     }
     // otherwise, if we already have a generation for the current time, update the stored values
-    else if (pt.m_v.back() == tp.currentTime) {
+    else if (pt.m_v.back() == currentTime) {
         pt.m_Uv.back() = Uv;
         pt.m_Jv.back() = Jv;
         if (m_pWCDF) {

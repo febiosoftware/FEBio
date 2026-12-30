@@ -54,8 +54,8 @@ public:
 	//! should instead forward initialization using the corresponding points.
 	virtual void InitMaterialPointData(FEMaterialPoint& mp);
 
-	//! Update specialized material points at each iteration
-	virtual void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp);
+	//! Update material point data
+	virtual void UpdateMaterialPointData(FEMaterialPoint& mp);
 
 	// evaluate local coordinate system at material point
 	virtual mat3d GetLocalCS(const FEMaterialPoint& mp) = 0;

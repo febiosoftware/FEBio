@@ -868,8 +868,8 @@ void FEFluidFSIDomain3D::UpdateElementStress(int iel, const FETimeInfo& tp)
 		// fluid acceleration
 		pt.m_aft = ept.m_a + ft.m_aw + pt.m_Lf*ft.m_w;
 
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
+        // update material point data
+        m_pMat->UpdateMaterialPointData(mp);
         
 		// calculate the stresses at this material point
 		pt.m_sf = m_pMat->Fluid()->Stress(mp);

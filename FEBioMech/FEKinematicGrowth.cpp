@@ -187,7 +187,7 @@ double FEKinematicGrowth::StrainEnergyDensity(FEMaterialPoint& mp)
 
 //-----------------------------------------------------------------------------
 //! update material point at each iteration
-void FEKinematicGrowth::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp)
+void FEKinematicGrowth::UpdateMaterialPointData(FEMaterialPoint& mp)
 {
     // Get the growth tensor inverse
     FEGrowthTensor* gmat = GetGrowthMaterial();

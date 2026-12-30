@@ -640,9 +640,9 @@ void FEElasticSolidDomain::UpdateElementStress(int iel, const FETimeInfo& tp)
 			pt.m_a = el.Evaluate(a, n);
 		}
 
-        // update specialized material points
-        m_pMat->UpdateSpecializedMaterialPoints(mp, tp);
-        
+		// update material point data
+		m_pMat->UpdateMaterialPointData(mp);
+
 		// calculate the stress at this material point
 //		pt.m_s = m_pMat->Stress(mp);
 		pt.m_s = (m_secant_stress ? m_pMat->SecantStress(mp) : m_pMat->Stress(mp));

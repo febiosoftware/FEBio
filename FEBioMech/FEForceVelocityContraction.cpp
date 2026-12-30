@@ -283,7 +283,7 @@ tens4ds FEForceVelocityContraction::ActiveStiffness(FEMaterialPoint& mp, const v
 
 //-----------------------------------------------------------------------------
 // update force-velocity material point
-void FEForceVelocityContraction::UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp, const vec3d& a0)
+void FEForceVelocityContraction::UpdateMaterialPointData(FEMaterialPoint& mp, const vec3d& a0)
 {
     FEForceVelocityMaterialPoint& pt = *mp.ExtractData<FEForceVelocityMaterialPoint>();
     FEElasticMaterialPoint& pe = *mp.ExtractData<FEElasticMaterialPoint>();

@@ -63,7 +63,7 @@ public:
     FEElasticMaterial* GetElasticMaterial() override { return m_pBase; }
     
     // update fatigue material point at each iteration
-    void UpdateSpecializedMaterialPoints(FEMaterialPoint& mp, const FETimeInfo& tp) override;
+    void UpdateMaterialPointData(FEMaterialPoint& mp) override;
     
 public:
     FEUncoupledMaterial*    m_pBase;    // base uncoupled material
