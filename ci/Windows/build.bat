@@ -21,11 +21,22 @@ cmake . -LA -B cmbuild ^
   -DLEVMAR_LIB="C:\usr\local\lib\levmar.lib" ^
   -DNLOPT_INC="C:\usr\local\include" ^
   -DNLOPT_LIB="C:\usr\local\lib\nlopt.lib"
-  
+if errorlevel 1 exit /b 1
 
 cd "cmbuild"
-msbuild /p:configuration=Release /maxCpuCount:%NUMBER_OF_PROCESSORS% ALL_BUILD.vcxproj
-@REM msbuild /p:configuration=Debug /maxCpuCount:%NUMBER_OF_PROCESSORS% ALL_BUILD.vcxproj
-cd ..
+if errorlevel 1 exit /b 1
 
-exit /b %errorlevel%
+msbuild /p:configuration=Release /maxCpuCount:%NUMBER_OF_PROCESSORS% ALL_BUILD.vcxproj
+if errorlevel 1 exit /b 1
+
+copy /Y "%ONEAPI_ROOT%\compiler\latest\windows\redist\intel64_win\compiler\libiomp5md.dll" "bin\Release\" >nul
+if errorlevel 1 exit /b 1
+
+copy /Y "C:\usr\local\febio\vcpkg_installed\x64-windows\bin\fftw3.dll" "bin\Release\" >nul
+if errorlevel 1 exit /b 1
+
+copy /Y "C:\usr\local\febio\vcpkg_installed\x64-windows\bin\zlib1.dll" "bin\Release\" >nul
+if errorlevel 1 exit /b 1
+
+cd ..
+exit /b 0
