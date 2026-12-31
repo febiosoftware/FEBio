@@ -93,9 +93,13 @@ protected: // some helper functions
 	//! get the RHS
 	std::vector<double>	GetLoadVector() override;
 
+	//! get the solution vector
+	std::vector<double> GetSolutionVector() const override;
+
 protected:
 	vector<double>		m_R;	//!< RHS vector
-	vector<double>		m_u;	//!< vector containing prescribed values
+	vector<double>		m_up;	//!< vector containing prescribed values
+	vector<double>		m_u;	//!< solution vector
 
 private:
 	LinearSolver*		m_pls;		//!< The linear equation solver

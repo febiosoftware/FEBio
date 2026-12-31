@@ -154,6 +154,7 @@ bool FELinearSolver::Init()
 
 	// allocate data structures
 	m_R.resize(neq);
+	m_up.resize(neq);
 	m_u.resize(neq);
 
 	return true;
@@ -178,12 +179,12 @@ bool FELinearSolver::SolveStep()
 	// Set up the prescribed dof vector
 	// The stiffness matrix assembler uses this to update the RHS vector
 	// for prescribed dofs.
-	zero(m_u);
+	zero(m_up);
 	int nbc = fem.BoundaryConditions();
 	for (int i=0; i<nbc; ++i)
 	{
 		FEBoundaryCondition& bc = *fem.BoundaryCondition(i);
-		if (bc.IsActive()) bc.PrepStep(m_u, false);
+		if (bc.IsActive()) bc.PrepStep(m_up, false);
 	}
 
 	// build the right-hand side
@@ -203,24 +204,24 @@ bool FELinearSolver::SolveStep()
 	ReformStiffness();
 
 	// solve the equations
-	vector<double> u(m_neq);
 	{
 		TRACK_TIME(TimerID::Timer_LinSol_Backsolve);
-		if (m_pls->BackSolve(u, m_R) == false)
+		zero(m_u);
+		if (m_pls->BackSolve(m_u, m_R) == false)
 			throw LinearSolverFailed();
 	}
 
 	// print norms
 	double rnorm = sqrt(m_R*m_R);
-	double unorm = sqrt(u*u);
+	double unorm = sqrt(m_u*m_u);
 	feLog("\trhs norm      :  %15le\n", rnorm);
 	feLog("\tsolution norm :  %15le\n", unorm);
 
 	// the prescribed values are stored in m_u, so let's add it
-	u += m_u;
+	m_u += m_up;
 
 	// update solution
-	Update(u);
+	Update(m_u);
 
 	// increase iteration count
 	m_niter++;
@@ -251,7 +252,7 @@ bool FELinearSolver::ReformStiffness()
 	{
 		TRACK_TIME(TimerID::Timer_Stiffness);
 
-		FELinearSystem K(GetFEModel(), *m_pK, m_R, m_u, (m_msymm == REAL_SYMMETRIC));
+		FELinearSystem K(GetFEModel(), *m_pK, m_R, m_up, (m_msymm == REAL_SYMMETRIC));
 		if (!StiffnessMatrix(K)) return false;
 
 		// do call back
@@ -317,6 +318,11 @@ FEGlobalMatrix* FELinearSolver::GetStiffnessMatrix()
 std::vector<double>	FELinearSolver::GetLoadVector()
 {
 	return m_R;
+}
+
+std::vector<double> FELinearSolver::GetSolutionVector() const
+{
+	return m_u;
 }
 
 //-----------------------------------------------------------------------------
