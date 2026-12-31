@@ -72,7 +72,7 @@ double pythag(double a, double b)
 	else return (absb == 0.0 ? 0.0 : absb*sqrt(1.0 + SQR(absa/absb)));
 }
 
-void svdcmp(matrix& a, vector<double>& w, matrix& v)
+bool svdcmp(matrix& a, vector<double>& w, matrix& v)
 {
 	int flag, i, its, j, jj, k, l, nm;
 	double anorm, c, f, g, h, s, scale, x, y, z;
@@ -176,6 +176,7 @@ void svdcmp(matrix& a, vector<double>& w, matrix& v)
 		else for (j=i; j<m; j++) a[j][i] = 0.0;
 		++a[i][i];
 	}
+	bool converged = true;
 	for (k=n-1; k>=0; k--)
 	{
 		for (its=0; its<30; ++its)
@@ -225,7 +226,6 @@ void svdcmp(matrix& a, vector<double>& w, matrix& v)
 				}
 				break;
 			}
-			// TODO: do something drastic when its hits 29
 			x=w[l];
 			nm=k-1;
 			y=w[nm];
@@ -279,5 +279,7 @@ void svdcmp(matrix& a, vector<double>& w, matrix& v)
 			rv1[k] = f;
 			w[k] = x;
 		}
+		if (its == 30) converged = false;
 	}
+	return converged;
 }

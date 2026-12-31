@@ -45,7 +45,7 @@ void ludcmp(double**a, int n, int* indx);
 //-----------------------------------------------------------------------------
 // These functions are defined in svd.cpp
 void svbksb(matrix& u, vector<double>& w, matrix& v, vector<double>& b, vector<double>& x);
-void svdcmp(matrix& a, vector<double>& w, matrix& v);
+bool svdcmp(matrix& a, vector<double>& w, matrix& v);
 
 //-----------------------------------------------------------------------------
 vector<double> operator / (vector<double>& b, matrix& m)

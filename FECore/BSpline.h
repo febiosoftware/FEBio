@@ -60,6 +60,7 @@ public:
 public:
     // spline fitting
     std::vector<double> blending_functions(double x) const;
+    // Return false for invalid counts or a numerically rank-deficient fit.
     bool fit(int korder, int ncoef, const std::vector<vec2d>& p);
     
 public:

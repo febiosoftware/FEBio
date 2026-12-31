@@ -27,7 +27,15 @@
 
 #include "BSpline.h"
 #include "matrix.h"
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <limits>
+#include <utility>
+
+// Defined in svd.cpp.
+bool svdcmp(matrix& a, std::vector<double>& w, matrix& v);
+void svbksb(matrix& u, std::vector<double>& w, matrix& v, std::vector<double>& b, std::vector<double>& x);
 
 //--------------------------------------------------------------------------------
 struct BSpline::Impl 
@@ -77,12 +85,13 @@ void BSpline::operator = (const BSpline& bs)
 // initialize B-spline, using p as control points
 bool BSpline::init(int korder, const std::vector<vec2d>& p)
 {
+    constexpr int maxCount = std::numeric_limits<int>::max();
+    if (korder < 1 || p.size() > static_cast<std::size_t>(maxCount - korder)) return false;
     int ncoef = (int)p.size();
-	if (ncoef < 2) return false;
+    if (ncoef < 2 || ncoef < korder) return false;
 
     im->korder = korder;
     im->ncoef = ncoef;
-    if (ncoef < korder) return false;
     im->coeff.resize(ncoef);
     
     // extract breakpoint sequence and spline coefficients
@@ -240,44 +249,55 @@ std::vector<double> BSpline::blending_functions(double x) const
 // fit a B-spline of order korder, with ncoef coefficients, to the points p
 bool BSpline::fit(int korder, int ncoef, const std::vector<vec2d>& p)
 {
-    // check for valid spline order
-    if (korder <1) return false;
-    
-    // number of points to fit
+    // The dense matrix stores its element count as an int.
+    constexpr int maxCount = std::numeric_limits<int>::max();
+    if (korder < 1 || ncoef < 2 || ncoef < korder || p.size() > static_cast<std::size_t>(maxCount / ncoef))
+        return false;
     int np = (int)p.size();
-    if (np < korder) return false;
-    
+    if (ncoef > np) return false;
+
+    BSpline candidate;
     // for an interpolation, use p.x as breakpoints to generate knot sequence
     bool binit = true;
-    if (ncoef == np) binit = init(korder, p);
+    if (ncoef == np) binit = candidate.init(korder, p);
     // otherwise, generate breakpoints uniformly over range of x
     else {
         std::vector<vec2d> q(ncoef,vec2d(0, 0));
         double dx = (p[np-1].x - p[0].x)/(ncoef-1);
         for (int i=0; i<ncoef; ++i)
             q[i].x = p[0].x + i*dx;
-        binit = init(korder, q);
+        binit = candidate.init(korder, q);
     }
     if (binit == false) return binit;
     
     // evaluate B-spline blending functions at p.x using this knot sequence
-    matrix wk1(np,ncoef);
+    matrix basis(np, ncoef);
+    std::vector<double> rhs(np);
     for (int j=0; j<np; ++j) {
-        std::vector<double> bsbldg = blending_functions(p[j].x);
-        for (int i=0; i<ncoef; ++i) wk1(j,i) = bsbldg[i];
+        if (!std::isfinite(p[j].x) || !std::isfinite(p[j].y)) return false;
+        rhs[j] = p[j].y;
+        std::vector<double> weights = candidate.blending_functions(p[j].x);
+        for (int i=0; i<ncoef; ++i) {
+            if (!std::isfinite(weights[i])) return false;
+            basis(j,i) = weights[i];
+        }
     }
-    
-    // evaluate the coefficient matrix
-    matrix wk2 = wk1.transpose()*wk1;
-    
-    // evaluate the right-hand-side
-    std::vector<double> rhs(ncoef,0);
-    for (int k=0; k<ncoef; ++k)
-        for (int j=0; j<np; ++j)
-            rhs[k] += p[j].y*wk1(j,k);
 
-    // solve the system of equations
-    wk2.solve(im->coeff, rhs);
+    // Test rank on the basis matrix itself to avoid squaring its condition number.
+    matrix rightVectors(ncoef, ncoef);
+    std::vector<double> singularValues(ncoef);
+    if (!svdcmp(basis, singularValues, rightVectors)) return false;
+    const double largest = *std::max_element(singularValues.begin(), singularValues.end());
+    const double tolerance = largest * (np * std::numeric_limits<double>::epsilon());
+    for (double value : singularValues) {
+        if (!std::isfinite(value) || value <= tolerance) return false;
+    }
+
+    svbksb(basis, singularValues, rightVectors, rhs, candidate.im->coeff);
+    for (double value : candidate.im->coeff) {
+        if (!std::isfinite(value)) return false;
+    }
+    *im = std::move(*candidate.im);
     
     return true;
 }
@@ -286,6 +306,7 @@ bool BSpline::fit(int korder, int ncoef, const std::vector<vec2d>& p)
 // use given points as interpolation points
 bool BSpline::init_interpolation(int korder, const std::vector<vec2d>& p)
 {
+    if (p.size() > std::numeric_limits<int>::max()) return false;
     int ncoef = (int)p.size();
     return fit(korder, ncoef, p);
 }
