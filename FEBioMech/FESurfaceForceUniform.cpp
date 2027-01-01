@@ -29,6 +29,7 @@
 #include "stdafx.h"
 #include "FESurfaceForceUniform.h"
 #include "FEBioMech.h"
+#include <FECore/DumpStream.h>
 #include <FECore/FEFacetSet.h>
 
 //=============================================================================
@@ -72,17 +73,36 @@ bool FESurfaceForceUniform::Init()
     
     if (FESurfaceLoad::Init() == false) return false;
     
-    // evaluate uniform traction based on applied force
+    GetSurface().SetShellBottom(m_bshellb);
+    UpdateTraction();
+
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+void FESurfaceForceUniform::Serialize(DumpStream& ar)
+{
+    FESurfaceLoad::Serialize(ar);
+    if (ar.IsShallow() || !ar.IsLoading() || (m_psurf == nullptr)) return;
+
+    // Rebuild the cached traction from the restored force and reference surface.
     FESurface& surf = GetSurface();
+    const bool shellBottom = surf.IsShellBottom();
     surf.SetShellBottom(m_bshellb);
+    UpdateTraction();
+    surf.SetShellBottom(shellBottom);
+}
+
+//-----------------------------------------------------------------------------
+void FESurfaceForceUniform::UpdateTraction()
+{
+    FESurface& surf = GetSurface();
     double area = 0;
     for (int i=0; i<surf.Elements(); ++i) {
         FESurfaceElement& el = surf.Element(i);
         area += surf.FaceArea(el);
     }
     m_traction = m_force/area;
-    
-    return true;
 }
 
 //-----------------------------------------------------------------------------
