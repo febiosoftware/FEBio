@@ -118000,6 +118000,38 @@ nolink "false"
 
 \end_inset
 
+),
+ 
+\family typewriter
+Helmholtz
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Helmholtz-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ 
+\family typewriter
+IAPWS-95
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
 ) and 
 \family typewriter
 real vapor ln-virial
@@ -118016,6 +118048,97 @@ nolink "false"
 \end_inset
 
 ).
+\end_layout
+
+\begin_layout Standard
+For a fluid that has a reference equation of state,
+ such as water,
+ nitrogen,
+ carbon dioxide and the other fluids of the NIST and CoolProp libraries,
+ the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Helmholtz-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ or 
+\family typewriter
+IAPWS-95
+\family default
+ for water (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ is recommended.
+ It reproduces the reference equation of state,
+ and a single coefficient file covers the compressed liquid,
+ the vapor,
+ the supercritical fluid and the neighborhood of the critical point.
+ The viscosity and thermal conductivity can be given by the matching reference correlations (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Its computational cost is comparable to that of the fitted responses:
+ in a buoyancy-driven flow of nitrogen gas,
+ the 
+\family typewriter
+Helmholtz
+\family default
+ response took slightly less computation time than the 
+\family typewriter
+real gas
+\family default
+ fit,
+ with the same number of iterations.
+ The 
+\family typewriter
+real gas
+\family default
+,
+ 
+\family typewriter
+real liquid
+\family default
+ and 
+\family typewriter
+real vapor ln-virial
+\family default
+ responses are fits of tabulated data,
+ valid only over the range of temperatures and pressures of the data they were fitted to.
+ They remain useful for fluids that have no reference equation of state,
+ for example a fluid characterized by its own measurements,
+ for fluids whose equation of state uses terms that the 
+\family typewriter
+Helmholtz
+\family default
+ response does not implement,
+ and for existing models.
 \end_layout
 
 \begin_layout Standard
@@ -118480,6 +118603,23 @@ nolink "false"
  outside the interval of each Chebyshev series,
  the series is continued by a second-order Taylor expansion,
  which is meant only to keep intermediate iterations well behaved.
+ For fluids with a reference equation of state,
+ the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response is recommended instead (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
@@ -119261,6 +119401,23 @@ Globals
 \end_inset
 
  starting from the ideal gas value.
+ For fluids with a reference equation of state,
+ the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response is recommended instead (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
 \end_layout
 
 \begin_layout Standard
@@ -119867,6 +120024,54 @@ Globals
  expressed in the units of the model.
  The fit is valid only over the range of temperatures and pressures of the data it was fitted to,
  and the expansion cannot represent the neighborhood of the critical point.
+ For fluids with a reference equation of state,
+ the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Helmholtz-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ or 
+\family typewriter
+IAPWS-95
+\family default
+ for water (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ is recommended instead (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ in particular near the critical point and,
+ for water,
+ above 573 K or above 100 MPa.
 \end_layout
 
 \begin_layout Standard
@@ -120182,6 +120387,1041 @@ A model in SI units then reads this material with
 mat="water_liquid"
 \family default
 .
+\end_layout
+
+\begin_layout Subsection
+Helmholtz Fluid
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:Helmholtz-Fluid"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+Helmholtz
+\family default
+ describes a pure fluid with a multiparameter equation of state for its specific free energy,
+ of the form used by the reference equations of state of NIST and IAPWS.
+ It must be the 
+\family typewriter
+<elastic>
+\family default
+ property of a 
+\emph on
+thermo-fluid
+\emph default
+ material.
+ The specific free energy is
+\begin_inset Formula 
+\begin{equation}
+a\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:UM-Helmholtz-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\rho=\rho_{r}/J$
+\end_inset
+
+ is the density,
+ 
+\begin_inset Formula $R$
+\end_inset
+
+ is the specific gas constant of the fluid,
+ 
+\begin_inset Formula $\rho_{\mathrm{red}}$
+\end_inset
+
+ and 
+\begin_inset Formula $T_{\mathrm{red}}$
+\end_inset
+
+ are reducing values of the density and temperature (usually their critical values),
+ 
+\begin_inset Formula $\phi^{o}$
+\end_inset
+
+ is the ideal-gas part,
+ and 
+\begin_inset Formula $\phi^{r}$
+\end_inset
+
+ is the residual part,
+ a sum of power,
+ exponential,
+ Gaussian and nonanalytic terms (see the section Gases,
+ Vapors and Liquids of the Theory Manual).
+ The pressure,
+ entropy,
+ internal energy and heat capacities follow from this free energy,
+ so the model is thermodynamically consistent.
+ Within the range of validity of its equation of state,
+ the model represents the compressed liquid,
+ the vapor,
+ the supercritical fluid and the neighborhood of the critical point,
+ where the isobaric heat capacity and the compressibility diverge and where the 
+\family typewriter
+real liquid
+\family default
+,
+ 
+\family typewriter
+real gas
+\family default
+ and 
+\family typewriter
+real vapor ln-virial
+\family default
+ expansions are not valid.
+ The coefficients of the fluid are read from a coefficient file given by the following parameter:
+\end_layout
+
+\begin_layout Standard
+\begin_inset VSpace defskip
+\end_inset
+
+
+\begin_inset Tabular
+<lyxtabular version="3" rows="1" columns="3">
+<features tabularvalignment="middle">
+<column alignment="left" valignment="top">
+<column alignment="left" valignment="top" width="60col%">
+<column alignment="left" valignment="top">
+<row>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\family typewriter
+<coefficients>
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+name of the coefficient file,
+ relative to the folder of the model file (or else to the working folder)
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="left" valignment="top" topline="true" bottomline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The constants 
+\family typewriter
+T
+\family default
+ and 
+\family typewriter
+P
+\family default
+ of the 
+\emph on
+Globals
+\emph default
+ section are the referential absolute temperature and pressure,
+ 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+,
+ expressed in the units of the model,
+ with the temperature in kelvin.
+ The unit system is read from the 
+\family typewriter
+<units>
+\family default
+ tag of the 
+\emph on
+Module
+\emph default
+ section,
+ which may be 
+\family typewriter
+SI
+\family default
+ (the default when no units are given),
+ 
+\family typewriter
+CGS
+\family default
+,
+ or a combination of length,
+ force (or mass) and time units such as 
+\family typewriter
+mm-N-s
+\family default
+,
+ 
+\family typewriter
+mm-kg-s
+\family default
+ or 
+\family typewriter
+um-nN-s
+\family default
+,
+ using the prefixes k,
+ c,
+ m,
+ u and n.
+ The gauge pressure vanishes in the referential state when the 
+\family typewriter
+<density>
+\family default
+ of the thermo-fluid material equals the density given by the equation of state at 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+;
+ otherwise a warning is issued that gives this density in the units of the model.
+ A warning is also issued when the referential state lies outside the range of validity stated in the coefficient file.
+ The universal gas constant is not used by this model.
+\end_layout
+
+\begin_layout Standard
+Below the critical temperature,
+ a given temperature and pressure correspond to a liquid state and a vapor state.
+ The model remains on the liquid branch when the referential density is greater than the critical density,
+ and on the vapor branch otherwise;
+ an error is issued if no state exists on that branch at 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+.
+ The volume ratio at a given temperature and pressure,
+ needed for initial conditions and prescribed pressures,
+ is computed on that branch.
+ Phase change is not modeled:
+ a liquid heated above its saturation temperature,
+ or a vapor cooled below it,
+ follows the metastable continuation of its branch,
+ and the analysis may fail as the state approaches the spinodal,
+ where 
+\begin_inset Formula $\partial p/\partial J\geq0$
+\end_inset
+
+ and the fluid is not mechanically stable.
+ Above the critical temperature both branches coincide.
+ The computational cost is comparable to that of the 
+\family typewriter
+real liquid
+\family default
+ and 
+\family typewriter
+real gas
+\family default
+ responses,
+ so that this response is recommended over those fits for any fluid with a reference equation of state (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ Analyses near the critical point are nevertheless demanding,
+ because the thermal diffusivity becomes very small and the properties vary steeply with temperature,
+ so that fine meshes and small time steps are needed.
+\end_layout
+
+\begin_layout Standard
+The coefficient file is an XML file with the root tag 
+\family typewriter
+<helmholtz_eos>
+\family default
+,
+ in SI units (kg/m
+\begin_inset Formula $^{3}$
+\end_inset
+
+,
+ K,
+ Pa,
+ J/(kg K)),
+ with the following structure:
+\end_layout
+
+\begin_layout LyX-Code
+<helmholtz_eos>
+\end_layout
+
+\begin_layout LyX-Code
+  <name>nitrogen</name>
+\end_layout
+
+\begin_layout LyX-Code
+  <reference>...</reference>
+\end_layout
+
+\begin_layout LyX-Code
+  <R>296.80389583871766</R>
+\end_layout
+
+\begin_layout LyX-Code
+  <Tc>126.192</Tc>
+\end_layout
+
+\begin_layout LyX-Code
+  <rhoc>313.299958972</rhoc>
+\end_layout
+
+\begin_layout LyX-Code
+  <pc>3395800</pc>
+\end_layout
+
+\begin_layout LyX-Code
+  <T_reducing>126.192</T_reducing>
+\end_layout
+
+\begin_layout LyX-Code
+  <rho_reducing>313.299958972</rho_reducing>
+\end_layout
+
+\begin_layout LyX-Code
+  <Tmin>63.151</Tmin>
+\end_layout
+
+\begin_layout LyX-Code
+  <Tmax>2000</Tmax>
+\end_layout
+
+\begin_layout LyX-Code
+  <pmax>2200000000</pmax>
+\end_layout
+
+\begin_layout LyX-Code
+  <ideal>
+\end_layout
+
+\begin_layout LyX-Code
+    <lead><a1>...</a1><a2>...</a2></lead>
+\end_layout
+
+\begin_layout LyX-Code
+    <log_tau>...</log_tau>
+\end_layout
+
+\begin_layout LyX-Code
+    <power><n>...</n><t>...</t></power>
+\end_layout
+
+\begin_layout LyX-Code
+    <planck_einstein><n>...</n><t>...</t></planck_einstein>
+\end_layout
+
+\begin_layout LyX-Code
+  </ideal>
+\end_layout
+
+\begin_layout LyX-Code
+  <residual>
+\end_layout
+
+\begin_layout LyX-Code
+    <power><n>...</n><d>...</d><t>...</t><l>...</l></power>
+\end_layout
+
+\begin_layout LyX-Code
+    <gaussian><n/><d/><t/><eta/><epsilon/><beta/><gamma/></gaussian>
+\end_layout
+
+\begin_layout LyX-Code
+    <nonanalytic><n/><a/><b/><beta/><A/><B/><C/><D/></nonanalytic>
+\end_layout
+
+\begin_layout LyX-Code
+  </residual>
+\end_layout
+
+\begin_layout LyX-Code
+  <ancillary name="rhoL">
+\end_layout
+
+\begin_layout LyX-Code
+    <exp>0</exp><tau_r>0</tau_r><T_r>...</T_r><reducing_value>...</reducing_value>
+\end_layout
+
+\begin_layout LyX-Code
+    <n>...</n><t>...</t>
+\end_layout
+
+\begin_layout LyX-Code
+  </ancillary>
+\end_layout
+
+\begin_layout LyX-Code
+  ...
+\end_layout
+
+\begin_layout LyX-Code
+  <transport>...</transport>
+\end_layout
+
+\begin_layout LyX-Code
+</helmholtz_eos>
+\end_layout
+
+\begin_layout Standard
+The coefficients of each kind of term are given as comma-separated lists of equal length,
+ and blocks of the same kind may be repeated.
+ The tags 
+\family typewriter
+<name>
+\family default
+,
+ 
+\family typewriter
+<reference>
+\family default
+,
+ 
+\family typewriter
+<pc>
+\family default
+,
+ the reducing values (which default to the critical values) and the limits 
+\family typewriter
+<Tmin>
+\family default
+,
+ 
+\family typewriter
+<Tmax>
+\family default
+ and 
+\family typewriter
+<pmax>
+\family default
+ are optional.
+ The ideal-gas part is 
+\begin_inset Formula $\phi^{o}=\ln\delta+a_{1}+a_{2}\tau+a_{3}\ln\tau+\sum n\tau^{t}+\sum n\ln\left(1-e^{-t\tau}\right)+\sum n\ln\left(c+de^{\theta\tau}\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $a_{3}$
+\end_inset
+
+ is given by 
+\family typewriter
+<log_tau>
+\family default
+,
+ the power terms by 
+\family typewriter
+<power>
+\family default
+,
+ and the last two sums by 
+\family typewriter
+<planck_einstein>
+\family default
+ and 
+\family typewriter
+<planck_einstein_generalized>
+\family default
+ (with the lists 
+\family typewriter
+n
+\family default
+,
+ 
+\family typewriter
+c
+\family default
+,
+ 
+\family typewriter
+d
+\family default
+ and 
+\family typewriter
+theta
+\family default
+).
+ The residual power terms are 
+\begin_inset Formula $n\delta^{d}\tau^{t}\exp\left(-\delta^{l}\right)$
+\end_inset
+
+,
+ without the exponential when 
+\begin_inset Formula $l=0$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $d$
+\end_inset
+
+ and 
+\begin_inset Formula $l$
+\end_inset
+
+ are integers;
+ the Gaussian terms are 
+\begin_inset Formula $n\delta^{d}\tau^{t}\exp\left[-\eta\left(\delta-\varepsilon\right)^{2}-\beta\left(\tau-\gamma\right)^{2}\right]$
+\end_inset
+
+;
+ and the nonanalytic terms are those of the IAPWS-95 formulation.
+ The ancillary equations 
+\family typewriter
+pS
+\family default
+,
+ 
+\family typewriter
+rhoL
+\family default
+ and 
+\family typewriter
+rhoV
+\family default
+ approximate the saturation pressure and the densities of the saturated liquid and vapor,
+ 
+\begin_inset Formula $y=y_{r}e^{s}$
+\end_inset
+
+ (
+\family typewriter
+<exp>1</exp>
+\family default
+) or 
+\begin_inset Formula $y=y_{r}\left(1+s\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $s=\left(T_{r}/T\right)^{k}\sum n\theta^{t}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\theta=1-T/T_{r}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $y_{r}$
+\end_inset
+
+ is 
+\family typewriter
+<reducing_value>
+\family default
+,
+ 
+\begin_inset Formula $T_{r}$
+\end_inset
+
+ is 
+\family typewriter
+<T_r>
+\family default
+ and 
+\begin_inset Formula $k$
+\end_inset
+
+ is 
+\family typewriter
+<tau_r>
+\family default
+ (0 or 1).
+ The equations 
+\family typewriter
+rhoL
+\family default
+ and 
+\family typewriter
+rhoV
+\family default
+ are required,
+ since they give the starting points of the density iterations on each branch.
+\end_layout
+
+\begin_layout Standard
+Coefficient files for nitrogen (R.
+ Span et al.,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 29:1361,
+ 2000) and carbon dioxide (R.
+ Span and W.
+ Wagner,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 25:1509,
+ 1996) were generated from the fluid library of CoolProp.
+ They reproduce the density,
+ heat capacities and speed of sound given by NIST within relative errors of about 
+\begin_inset Formula $10^{-11}$
+\end_inset
+
+ and 
+\begin_inset Formula $10^{-9}$
+\end_inset
+
+,
+ respectively,
+ including the neighborhood of the critical point.
+ Other fluids of that library can be converted in the same way when their equations of state use only the terms described above;
+ each new file should be verified against NIST data.
+ The files of nitrogen and carbon dioxide also contain an optional 
+\family typewriter
+<transport>
+\family default
+ section with the reference correlations of their viscosity and thermal conductivity,
+ used by the 
+\family typewriter
+Helmholtz viscosity
+\family default
+ and 
+\family typewriter
+Helmholtz thermal conductivity
+\family default
+ properties (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+);
+ for a fluid whose file has no such section,
+ the viscosity and thermal conductivity may be described with the 
+\family typewriter
+virial T-lnJ
+\family default
+ or 
+\family typewriter
+temperature dependent
+\family default
+ properties,
+ which do not include the critical enhancements.
+ For example,
+ nitrogen gas with its referential state at 300 K and atmospheric pressure,
+ in SI units,
+ is defined as
+\end_layout
+
+\begin_layout LyX-Code
+<Module type="thermo-fluid"><units>SI</units></Module>
+\end_layout
+
+\begin_layout LyX-Code
+<Globals>
+\end_layout
+
+\begin_layout LyX-Code
+  <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+    <T>300</T>
+\end_layout
+
+\begin_layout LyX-Code
+    <P>101325</P>
+\end_layout
+
+\begin_layout LyX-Code
+  </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+</Globals>
+\end_layout
+
+\begin_layout LyX-Code
+<Material>
+\end_layout
+
+\begin_layout LyX-Code
+  <material id="1" name="nitrogen" type="thermo-fluid">
+\end_layout
+
+\begin_layout LyX-Code
+    <density>1.13816468649</density>
+\end_layout
+
+\begin_layout LyX-Code
+    <elastic type="Helmholtz">
+\end_layout
+
+\begin_layout LyX-Code
+      <coefficients>nitrogen_helmholtz.xml</coefficients>
+\end_layout
+
+\begin_layout LyX-Code
+    </elastic>
+\end_layout
+
+\begin_layout LyX-Code
+    <viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+      <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+      <mu>1.78900928222e-05</mu>
+\end_layout
+
+\begin_layout LyX-Code
+      <muhat type="Helmholtz viscosity"/>
+\end_layout
+
+\begin_layout LyX-Code
+    </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+    <heat_flux type="Fourier's law">
+\end_layout
+
+\begin_layout LyX-Code
+      <Kr>0.025968677895</Kr>
+\end_layout
+
+\begin_layout LyX-Code
+      <Khat type="Helmholtz thermal conductivity"/>
+\end_layout
+
+\begin_layout LyX-Code
+    </heat_flux>
+\end_layout
+
+\begin_layout LyX-Code
+  </material>
+\end_layout
+
+\begin_layout LyX-Code
+</Material>
+\end_layout
+
+\begin_layout Standard
+where the referential viscosity and thermal conductivity are those given by the correlations of the coefficient file at 300 K and 101325 Pa (their values are reported in a warning if they differ).
+\end_layout
+
+\begin_layout Subsection
+IAPWS-95 Water
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:IAPWS-95"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The elastic response type 
+\family typewriter
+IAPWS-95
+\family default
+ is the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Helmholtz-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) with the built-in IAPWS-95 formulation of the International Association for the Properties of Water and Steam (W.
+ Wagner and A.
+ Pruss,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 31:387,
+ 2002),
+ the international standard equation of state for ordinary water,
+ so that no coefficient file is needed.
+ In Eq.
+ 
+\begin_inset CommandInset ref
+LatexCommand eqref
+reference "eq:UM-Helmholtz-a"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ the reducing values are the critical temperature and density,
+ 
+\begin_inset Formula $T_{c}=647.096\,\mathrm{K}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho_{c}=322\,\mathrm{kg/m^{3}}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $R=461.51805\,\mathrm{J/\left(kg\,K\right)}$
+\end_inset
+
+,
+ and the residual part has 56 terms,
+ two of which are nonanalytic terms that reproduce the behavior of water near its critical point.
+ The internal energy and entropy follow the IAPWS-95 convention,
+ which sets them to zero for the saturated liquid at the triple point.
+ The referential state,
+ unit system,
+ branch selection and warnings are those of the 
+\family typewriter
+Helmholtz
+\family default
+ response.
+\end_layout
+
+\begin_layout Standard
+IAPWS-95 is valid for the stable fluid states of water from the melting curve up to 1273 K and 1000 MPa,
+ including the neighborhood of the critical point (
+\begin_inset Formula $T_{c}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $p_{c}=22.064\,\mathrm{MPa}$
+\end_inset
+
+).
+ It is the recommended elastic response for water (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:General-Specification-Thermo-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ and it is required near the critical point,
+ above 573 K or above 100 MPa,
+ which are outside the range of the 
+\family typewriter
+real liquid
+\family default
+ fits (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Real-Liquid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and cannot be represented by those expansions.
+ The viscosity and thermal conductivity of water are given by the IAPWS correlations with the normalized functions 
+\family typewriter
+IAPWS viscosity
+\family default
+ and 
+\family typewriter
+IAPWS thermal conductivity
+\family default
+ (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+).
+ For example,
+ liquid water with its referential state at the triple point,
+ in SI units,
+ is defined as
+\end_layout
+
+\begin_layout LyX-Code
+<Module type="thermo-fluid"><units>SI</units></Module>
+\end_layout
+
+\begin_layout LyX-Code
+<Globals>
+\end_layout
+
+\begin_layout LyX-Code
+  <Constants>
+\end_layout
+
+\begin_layout LyX-Code
+    <T>273.16</T>
+\end_layout
+
+\begin_layout LyX-Code
+    <P>611.6543884509999</P>
+\end_layout
+
+\begin_layout LyX-Code
+  </Constants>
+\end_layout
+
+\begin_layout LyX-Code
+</Globals>
+\end_layout
+
+\begin_layout LyX-Code
+<Material>
+\end_layout
+
+\begin_layout LyX-Code
+  <material id="1" name="water_liquid" type="thermo-fluid">
+\end_layout
+
+\begin_layout LyX-Code
+    <density>999.792520031</density>
+\end_layout
+
+\begin_layout LyX-Code
+    <elastic type="IAPWS-95"/>
+\end_layout
+
+\begin_layout LyX-Code
+    <viscous type="Newtonian thermofluid">
+\end_layout
+
+\begin_layout LyX-Code
+      <kappa>0</kappa>
+\end_layout
+
+\begin_layout LyX-Code
+      <mu>0.00179135785215</mu>
+\end_layout
+
+\begin_layout LyX-Code
+      <muhat type="IAPWS viscosity"/>
+\end_layout
+
+\begin_layout LyX-Code
+    </viscous>
+\end_layout
+
+\begin_layout LyX-Code
+    <heat_flux type="Fourier's law">
+\end_layout
+
+\begin_layout LyX-Code
+      <Kr>0.555598539493</Kr>
+\end_layout
+
+\begin_layout LyX-Code
+      <Khat type="IAPWS thermal conductivity"/>
+\end_layout
+
+\begin_layout LyX-Code
+    </heat_flux>
+\end_layout
+
+\begin_layout LyX-Code
+  </material>
+\end_layout
+
+\begin_layout LyX-Code
+</Material>
+\end_layout
+
+\begin_layout Standard
+For supercritical water at 650 K and 23 MPa,
+ the same material uses 
+\family typewriter
+<T>650</T>
+\family default
+,
+ 
+\family typewriter
+<P>2.3e7</P>
+\family default
+,
+ 
+\family typewriter
+<density>388.492738698</density>
+\family default
+,
+ 
+\family typewriter
+<mu>4.62814951655e-05</mu>
+\family default
+ and 
+\family typewriter
+<Kr>0.460115019186</Kr>
+\family default
+.
+ If these referential values are not known,
+ FEBio prints them in its warnings when the model is run with approximate values.
 \end_layout
 
 \begin_layout Subsection
@@ -120826,6 +122066,624 @@ Globals
 
 \begin_layout LyX-Code
 </viscous>
+\end_layout
+
+\begin_layout Standard
+For water described by the 
+\family typewriter
+IAPWS-95
+\family default
+ elastic response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ the normalized shear viscosity and thermal conductivity may be of type 
+\family typewriter
+IAPWS viscosity
+\family default
+ and 
+\family typewriter
+IAPWS thermal conductivity
+\family default
+,
+ respectively.
+ They evaluate the IAPWS 2008 correlation for the viscosity (M.
+ L.
+ Huber et al.,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 38:101,
+ 2009) and the IAPWS 2011 correlation for the thermal conductivity (M.
+ L.
+ Huber et al.,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 41:033102,
+ 2012) of water,
+ including their enhancements near the critical point,
+ from the density 
+\begin_inset Formula $\rho=\rho_{r}/J$
+\end_inset
+
+ and the temperature,
+ and normalize them by their values in the referential state,
+ for example 
+\begin_inset Formula $\hat{\mu}=\mu\left(\rho,T\right)/\mu\left(\rho_{r},T_{r}\right)$
+\end_inset
+
+.
+ Therefore 
+\begin_inset Formula $\mu_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $K_{r}$
+\end_inset
+
+ must be the viscosity and thermal conductivity of water in the referential state,
+ in the units of the model;
+ otherwise a warning is issued that gives these values.
+ These properties have no parameters,
+ and read the referential state and the unit system in the same way as 
+\family typewriter
+IAPWS-95
+\family default
+.
+ The critical enhancement of the thermal conductivity is not negligible even far from the critical point,
+ so it is always included.
+\end_layout
+
+\begin_layout Standard
+For a fluid described by the 
+\family typewriter
+Helmholtz
+\family default
+ elastic response (Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Helmholtz-Fluid"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ the normalized shear viscosity and thermal conductivity may be of type 
+\family typewriter
+Helmholtz viscosity
+\family default
+ and 
+\family typewriter
+Helmholtz thermal conductivity
+\family default
+,
+ respectively.
+ They evaluate the correlations given in the 
+\family typewriter
+<transport>
+\family default
+ section of the coefficient file of the fluid,
+ from the density 
+\begin_inset Formula $\rho=\rho_{r}/J$
+\end_inset
+
+ and the temperature,
+ and normalize them by their values in the referential state,
+ as the IAPWS properties above;
+ therefore 
+\begin_inset Formula $\mu_{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $K_{r}$
+\end_inset
+
+ must be the referential values,
+ which are reported in a warning otherwise.
+ An error is issued if the coefficient file has no correlation for the property.
+ For the 
+\family typewriter
+IAPWS-95
+\family default
+ elastic response,
+ these properties are identical to 
+\family typewriter
+IAPWS viscosity
+\family default
+ and 
+\family typewriter
+IAPWS thermal conductivity
+\family default
+.
+ The coefficient files of nitrogen and carbon dioxide contain the reference correlations of E.
+ W.
+ Lemmon and R.
+ T Jacobsen (Int.
+ J.
+ Thermophys.
+ 25:21,
+ 2004) for nitrogen,
+ and of A.
+ Laesecke and C.
+ D.
+ Muzny (J.
+ Phys.
+ Chem.
+ Ref.
+ Data 46:013107,
+ 2017) for the viscosity and M.
+ L.
+ Huber et al.
+ (J.
+ Phys.
+ Chem.
+ Ref.
+ Data 45:013102,
+ 2016) for the thermal conductivity of carbon dioxide.
+ Over the range of their equations of state,
+ they reproduce the values given by NIST within relative errors of about 
+\begin_inset Formula $10^{-9}$
+\end_inset
+
+ (nitrogen) and 
+\begin_inset Formula $4\times10^{-5}$
+\end_inset
+
+ (carbon dioxide) for the viscosity,
+ and 
+\begin_inset Formula $2\times10^{-5}$
+\end_inset
+
+ for the thermal conductivity.
+ The thermal conductivity includes its critical enhancement,
+ which grows without bound as the critical point is approached;
+ these viscosity correlations have no critical enhancement.
+ The transport section has the following structure,
+ in SI units (kg/m
+\begin_inset Formula $^{3}$
+\end_inset
+
+,
+ K,
+ Pa s,
+ W/(m K)):
+\end_layout
+
+\begin_layout LyX-Code
+<transport>
+\end_layout
+
+\begin_layout LyX-Code
+  <molar_mass>0.02801348</molar_mass>
+\end_layout
+
+\begin_layout LyX-Code
+  <viscosity>
+\end_layout
+
+\begin_layout LyX-Code
+    <reference>...</reference>
+\end_layout
+
+\begin_layout LyX-Code
+    <dilute type="collision_integral">...</dilute>
+\end_layout
+
+\begin_layout LyX-Code
+    <initial_density>...</initial_density>
+\end_layout
+
+\begin_layout LyX-Code
+    <residual type="power">...</residual>
+\end_layout
+
+\begin_layout LyX-Code
+  </viscosity>
+\end_layout
+
+\begin_layout LyX-Code
+  <conductivity>
+\end_layout
+
+\begin_layout LyX-Code
+    <reference>...</reference>
+\end_layout
+
+\begin_layout LyX-Code
+    <dilute type="viscosity_and_power">...</dilute>
+\end_layout
+
+\begin_layout LyX-Code
+    <residual type="power">...</residual>
+\end_layout
+
+\begin_layout LyX-Code
+    <critical type="Olchowy-Sengers">...</critical>
+\end_layout
+
+\begin_layout LyX-Code
+  </conductivity>
+\end_layout
+
+\begin_layout LyX-Code
+</transport>
+\end_layout
+
+\begin_layout Standard
+The viscosity is 
+\begin_inset Formula $\mu=\mu_{0}\left(T\right)\left[1+B\left(T\right)\rho/M\right]+\Delta\mu\left(\rho,T\right)$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $M$
+\end_inset
+
+ is the molar mass (kg/mol,
+ tag 
+\family typewriter
+<molar_mass>
+\family default
+).
+ The dilute-gas viscosity 
+\begin_inset Formula $\mu_{0}$
+\end_inset
+
+ is of type 
+\family typewriter
+collision_integral
+\family default
+,
+ 
+\begin_inset Formula $\mu_{0}=C\sqrt{1000MT}/\left(\sigma^{2}\Omega\right)$
+\end_inset
+
+ with 
+\begin_inset Formula $\sigma$
+\end_inset
+
+ in nm,
+ 
+\begin_inset Formula $\Omega=\exp\left[\sum_{i}a_{i}\left(\ln T^{*}\right)^{t_{i}}\right]$
+\end_inset
+
+ and 
+\begin_inset Formula $T^{*}=T/\left(\varepsilon/k\right)$
+\end_inset
+
+ (tags 
+\family typewriter
+<C>
+\family default
+,
+ 
+\family typewriter
+<sigma>
+\family default
+ in m,
+ 
+\family typewriter
+<epsilon_over_k>
+\family default
+,
+ 
+\family typewriter
+<a>
+\family default
+,
+ 
+\family typewriter
+<t>
+\family default
+),
+ or of type 
+\family typewriter
+Laesecke-Muzny
+\family default
+ (tags 
+\family typewriter
+<c>
+\family default
+ and seven coefficients 
+\family typewriter
+<a>
+\family default
+).
+ The optional 
+\family typewriter
+<initial_density>
+\family default
+ term has 
+\begin_inset Formula $B=N_{A}\sigma^{3}\sum_{i}b_{i}\left(T^{*}\right)^{t_{i}}$
+\end_inset
+
+ (tags 
+\family typewriter
+<sigma>
+\family default
+,
+ 
+\family typewriter
+<epsilon_over_k>
+\family default
+,
+ 
+\family typewriter
+<b>
+\family default
+,
+ 
+\family typewriter
+<t>
+\family default
+).
+ The residual viscosity 
+\begin_inset Formula $\Delta\mu$
+\end_inset
+
+ is of type 
+\family typewriter
+power
+\family default
+,
+ 
+\begin_inset Formula $\sum_{i}n_{i}\tau^{t_{i}}\delta^{d_{i}}\exp\left(-g_{i}\delta^{l_{i}}\right)$
+\end_inset
+
+ with 
+\begin_inset Formula $\tau=T_{\mathrm{red}}/T$
+\end_inset
+
+ and 
+\begin_inset Formula $\delta=\rho/\rho_{\mathrm{red}}$
+\end_inset
+
+ (tags 
+\family typewriter
+<T_reducing>
+\family default
+ and 
+\family typewriter
+<rho_reducing>
+\family default
+,
+ which default to the critical values,
+ and 
+\family typewriter
+<n>
+\family default
+,
+ 
+\family typewriter
+<t>
+\family default
+,
+ 
+\family typewriter
+<d>
+\family default
+,
+ 
+\family typewriter
+<g>
+\family default
+,
+ 
+\family typewriter
+<l>
+\family default
+,
+ where 
+\family typewriter
+<g>
+\family default
+ and 
+\family typewriter
+<l>
+\family default
+ default to zero),
+ or of type 
+\family typewriter
+Laesecke-Muzny
+\family default
+ (tags 
+\family typewriter
+<c1>
+\family default
+,
+ 
+\family typewriter
+<c2>
+\family default
+,
+ 
+\family typewriter
+<gamma>
+\family default
+,
+ 
+\family typewriter
+<T_t>
+\family default
+,
+ 
+\family typewriter
+<rho_tL>
+\family default
+).
+ The thermal conductivity is 
+\begin_inset Formula $K=K_{0}\left(T\right)+\Delta K\left(\rho,T\right)+K_{c}\left(\rho,T\right)$
+\end_inset
+
+.
+ The dilute-gas part is of type 
+\family typewriter
+viscosity_and_power
+\family default
+,
+ 
+\begin_inset Formula $K_{0}=a_{0}\mu_{0}/\left(10^{-6}\,\mathrm{Pa\,s}\right)+\sum_{i}n_{i}\tau^{t_{i}}$
+\end_inset
+
+ (tags 
+\family typewriter
+<T_reducing>
+\family default
+,
+ 
+\family typewriter
+<a0>
+\family default
+,
+ 
+\family typewriter
+<n>
+\family default
+,
+ 
+\family typewriter
+<t>
+\family default
+),
+ or of type 
+\family typewriter
+ratio
+\family default
+,
+ 
+\begin_inset Formula $K_{0}=s\sqrt{T/T_{\mathrm{red}}}/\sum_{i}n_{i}\left(T/T_{\mathrm{red}}\right)^{t_{i}}$
+\end_inset
+
+ (tags 
+\family typewriter
+<T_reducing>
+\family default
+,
+ 
+\family typewriter
+<scale>
+\family default
+ for 
+\begin_inset Formula $s$
+\end_inset
+
+,
+ 
+\family typewriter
+<n>
+\family default
+,
+ 
+\family typewriter
+<t>
+\family default
+);
+ the residual part 
+\begin_inset Formula $\Delta K$
+\end_inset
+
+ is of type 
+\family typewriter
+power
+\family default
+,
+ as above.
+ The critical enhancement 
+\begin_inset Formula $K_{c}$
+\end_inset
+
+ is the simplified crossover model of Olchowy and Sengers (see the Theory Manual),
+ with tags 
+\family typewriter
+<R0>
+\family default
+,
+ 
+\family typewriter
+<xi0>
+\family default
+ (m),
+ 
+\family typewriter
+<Gamma>
+\family default
+,
+ 
+\family typewriter
+<gamma>
+\family default
+,
+ 
+\family typewriter
+<nu>
+\family default
+,
+ 
+\family typewriter
+<qD>
+\family default
+ (1/m) and 
+\family typewriter
+<T_ref>
+\family default
+ (K).
+ When 
+\family typewriter
+<refprop_limits>
+\family default
+ is set to 1,
+ as in the files of nitrogen and carbon dioxide,
+ 
+\begin_inset Formula $K_{c}$
+\end_inset
+
+ vanishes at and above 
+\begin_inset Formula $T_{\mathrm{ref}}$
+\end_inset
+
+,
+ and the susceptibility difference is at least 0.01 below 
+\begin_inset Formula $T_{\mathrm{ref}}$
+\end_inset
+
+ at densities above 
+\begin_inset Formula $1.5\rho_{c}$
+\end_inset
+
+,
+ as in the NIST REFPROP program that produced the reference values;
+ these limits cause small jumps of the thermal conductivity (of relative order 
+\begin_inset Formula $10^{-4}$
+\end_inset
+
+ to 
+\begin_inset Formula $10^{-3}$
+\end_inset
+
+) at 
+\begin_inset Formula $T_{\mathrm{ref}}$
+\end_inset
+
+ and at 
+\begin_inset Formula $1.5\rho_{c}$
+\end_inset
+
+,
+ which are absent when the tag is omitted.
 \end_layout
 
 \begin_layout Standard

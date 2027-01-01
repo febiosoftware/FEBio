@@ -57274,7 +57274,7 @@ where
 \end_inset
 
 .
- (a coefficient file requires them;
+ (A coefficient file requires them;
  coefficients given in the input file may be any function of 
 \begin_inset Formula $\hat{T}$
 \end_inset
@@ -57915,6 +57915,697 @@ This form does not require the saturation curve.
 real liquid
 \emph default
  elastic response of thermo-fluid materials.
+ The multiparameter equations of state of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95-Water"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+,
+ available for water and for the other fluids that have a reference equation of state,
+ also cover the neighborhood of the critical point,
+ at a computational cost comparable to that of the expansions of this section.
+ The expansions presented here remain useful for fluids that have no reference equation of state,
+ since they can be fitted to any tabulated data.
+\end_layout
+
+\begin_layout Subsection
+Multiparameter Helmholtz Equations of State
+\begin_inset CommandInset label
+LatexCommand label
+name "subsec:IAPWS-95-Water"
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+The reference equations of state of pure fluids,
+ such as the IAPWS-95 formulation for water 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Wagner02"
+literal "true"
+
+\end_inset
+
+,
+ express the specific free energy in terms of the density 
+\begin_inset Formula $\rho=\rho_{r}/J$
+\end_inset
+
+ and the absolute temperature,
+\begin_inset Formula 
+\begin{equation}
+a\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:IAPWS95-a}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $R$
+\end_inset
+
+ is the specific gas constant and 
+\begin_inset Formula $\rho_{\mathrm{red}}$
+\end_inset
+
+ and 
+\begin_inset Formula $T_{\mathrm{red}}$
+\end_inset
+
+ are reducing values,
+ usually the critical density and temperature.
+ The ideal-gas part has the form
+\begin_inset Formula 
+\begin{equation}
+\phi^{o}=\ln\delta+a_{1}+a_{2}\tau+a_{3}\ln\tau+\sum_{i}n^{o}_{i}\tau^{t^{o}_{i}}+\sum_{i}m_{i}\ln\left(c_{i}+d_{i}e^{\omega_{i}\tau}\right)\,,\label{eq:IAPWS95-phi0}
+\end{equation}
+
+\end_inset
+
+where the last sum includes the Planck-Einstein terms 
+\begin_inset Formula $m_{i}\ln\left(1-e^{-\gamma_{i}\tau}\right)$
+\end_inset
+
+,
+ and the residual part is
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\phi^{r}= & \sum_{i}n_{i}\delta^{d_{i}}\tau^{t_{i}}e^{-\delta^{l_{i}}}+\sum_{i}n_{i}\delta^{d_{i}}\tau^{t_{i}}e^{-\eta_{i}\left(\delta-\varepsilon_{i}\right)^{2}-\beta_{i}\left(\tau-\gamma_{i}\right)^{2}}+\sum_{i}n_{i}\Delta^{b_{i}}_{i}\delta\psi_{i}\,,\\
+\Delta_{i}= & \theta^{2}_{i}+B_{i}\left[\left(\delta-1\right)^{2}\right]^{a_{i}}\,,\quad\theta_{i}=\left(1-\tau\right)+A_{i}\left[\left(\delta-1\right)^{2}\right]^{1/\left(2\beta_{i}\right)}\,,\quad\psi_{i}=e^{-C_{i}\left(\delta-1\right)^{2}-D_{i}\left(\tau-1\right)^{2}}\,,
+\end{aligned}
+\label{eq:IAPWS95-phir}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $d_{i}$
+\end_inset
+
+ and 
+\begin_inset Formula $l_{i}$
+\end_inset
+
+ are integers and the power terms with 
+\begin_inset Formula $l_{i}=0$
+\end_inset
+
+ have no exponential factor.
+ The terms of the last sum are nonanalytic at the critical point 
+\begin_inset Formula $\delta=\tau=1$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $\Delta_{i}$
+\end_inset
+
+ vanishes;
+ they make the isochoric heat capacity and the compressibility diverge there.
+ For IAPWS-95,
+ 
+\begin_inset Formula $T_{\mathrm{red}}=T_{c}=647.096\,\mathrm{K}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\rho_{\mathrm{red}}=\rho_{c}=322\,\mathrm{kg/m^{3}}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $R=461.51805\,\mathrm{J/\left(kg\,K\right)}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $\phi^{r}$
+\end_inset
+
+ has 51 power terms,
+ 3 Gaussian terms and 2 nonanalytic terms,
+ with the coefficients tabulated in 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Wagner02"
+literal "true"
+
+\end_inset
+
+.
+ The equations of state of nitrogen 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Span00"
+literal "true"
+
+\end_inset
+
+ and carbon dioxide 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Span96"
+literal "true"
+
+\end_inset
+
+ have the same form,
+ with 32 power and 4 Gaussian terms,
+ and 34 power,
+ 5 Gaussian and 3 nonanalytic terms,
+ respectively.
+\end_layout
+
+\begin_layout Standard
+With subscripts on 
+\begin_inset Formula $\phi$
+\end_inset
+
+ denoting partial derivatives with respect to 
+\begin_inset Formula $\delta$
+\end_inset
+
+ and 
+\begin_inset Formula $\tau$
+\end_inset
+
+,
+ the absolute pressure,
+ specific entropy and isochoric specific heat capacity are
+\begin_inset Formula 
+\begin{equation}
+p+P_{r}=\rho RT\left(1+\delta\phi^{r}_{\delta}\right)\,,\quad s=R\left(\tau\phi_{\tau}-\phi\right)\,,\quad c_{v}=-R\tau^{2}\phi_{\tau\tau}\,,\label{eq:IAPWS95-p-s-cv}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\phi=\phi^{o}+\phi^{r}$
+\end_inset
+
+ and 
+\begin_inset Formula $p$
+\end_inset
+
+ is the gauge pressure relative to 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+.
+ The derivatives of the pressure with respect to density and temperature are
+\begin_inset Formula 
+\begin{equation}
+\begin{aligned}\frac{\partial p}{\partial\rho} & =RT\left(1+2\delta\phi^{r}_{\delta}+\delta^{2}\phi^{r}_{\delta\delta}\right)\,, & \frac{\partial p}{\partial T} & =\rho R\left(1+\delta\phi^{r}_{\delta}-\delta\tau\phi^{r}_{\delta\tau}\right)\,,\\
+\frac{\partial^{2}p}{\partial\rho^{2}} & =\frac{RT}{\rho}\left(2\delta\phi^{r}_{\delta}+4\delta^{2}\phi^{r}_{\delta\delta}+\delta^{3}\phi^{r}_{\delta\delta\delta}\right)\,, & \frac{\partial^{2}p}{\partial T^{2}} & =\frac{\rho R}{T}\delta\tau^{2}\phi^{r}_{\delta\tau\tau}\,,\\
+\frac{\partial^{2}p}{\partial\rho\partial T} & =R\left(1+2\delta\phi^{r}_{\delta}+\delta^{2}\phi^{r}_{\delta\delta}-2\delta\tau\phi^{r}_{\delta\tau}-\delta^{2}\tau\phi^{r}_{\delta\delta\tau}\right)\,,
+\end{aligned}
+\label{eq:IAPWS95-dp}
+\end{equation}
+
+\end_inset
+
+and those of the isochoric heat capacity are
+\begin_inset Formula 
+\begin{equation}
+\frac{\partial c_{v}}{\partial\rho}=-\frac{R\tau^{2}}{\rho_{\mathrm{red}}}\phi^{r}_{\delta\tau\tau}\,,\quad\frac{\partial c_{v}}{\partial T}=\frac{R\tau^{2}}{T}\left(2\phi_{\tau\tau}+\tau\phi_{\tau\tau\tau}\right)\,.\label{eq:IAPWS95-dcv}
+\end{equation}
+
+\end_inset
+
+Since 
+\begin_inset Formula $\partial\rho/\partial J=-\rho/J$
+\end_inset
+
+,
+ the derivatives with respect to the volume ratio follow from
+\begin_inset Formula 
+\begin{equation}
+\frac{\partial p}{\partial J}=-\frac{\rho}{J}\frac{\partial p}{\partial\rho}\,,\quad\frac{\partial^{2}p}{\partial J^{2}}=\frac{1}{J^{2}}\left(\rho^{2}\frac{\partial^{2}p}{\partial\rho^{2}}+2\rho\frac{\partial p}{\partial\rho}\right)\,,\quad\frac{\partial^{2}p}{\partial J\partial T}=-\frac{\rho}{J}\frac{\partial^{2}p}{\partial\rho\partial T}\,,\quad\frac{\partial c_{v}}{\partial J}=-\frac{\rho}{J}\frac{\partial c_{v}}{\partial\rho}\,,\label{eq:IAPWS95-dJ}
+\end{equation}
+
+\end_inset
+
+and 
+\begin_inset Formula $c_{p}=c_{v}+T\left(\partial p/\partial T\right)^{2}/\left(\rho^{2}\partial p/\partial\rho\right)$
+\end_inset
+
+.
+ All derivatives of 
+\begin_inset Formula $\phi$
+\end_inset
+
+ up to third order are evaluated analytically;
+ at the critical point itself,
+ where the nonanalytic terms are indeterminate,
+ they are evaluated at 
+\begin_inset Formula $\delta=1+10^{-9}$
+\end_inset
+
+.
+ The strain energy is 
+\begin_inset Formula $a\left(\rho,T\right)-a\left(\rho_{r},T\right)$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The density at a given temperature and pressure is found by safeguarded Newton iterations on 
+\begin_inset Formula $p\left(\rho,T\right)$
+\end_inset
+
+.
+ Below the critical temperature,
+ the iterations are bracketed on the liquid branch when 
+\begin_inset Formula $\rho_{r}$
+\end_inset
+
+ exceeds the critical density and on the vapor branch otherwise,
+ starting from the saturated densities given by the ancillary equations that accompany each equation of state (for IAPWS-95,
+ the auxiliary equations of 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Wagner02"
+literal "true"
+
+\end_inset
+
+);
+ metastable states are accepted up to the spinodal,
+ where 
+\begin_inset Formula $\partial p/\partial\rho=0$
+\end_inset
+
+,
+ so that phase change is not modeled.
+\end_layout
+
+\begin_layout Standard
+The viscosity and thermal conductivity of water are evaluated with the IAPWS 2008 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Huber09"
+literal "true"
+
+\end_inset
+
+ and IAPWS 2011 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Huber12"
+literal "true"
+
+\end_inset
+
+ correlations,
+\begin_inset Formula 
+\begin{equation}
+\mu=\mu^{*}\bar{\mu}_{0}\left(\bar{T}\right)\bar{\mu}_{1}\left(\bar{T},\bar{\rho}\right)\bar{\mu}_{2}\left(\bar{T},\bar{\rho}\right)\,,\quad K=K^{*}\left[\bar{K}_{0}\left(\bar{T}\right)\bar{K}_{1}\left(\bar{T},\bar{\rho}\right)+\bar{K}_{2}\left(\bar{T},\bar{\rho}\right)\right]\,,\label{eq:IAPWS-transport}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\bar{T}=T/T_{c}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\bar{\rho}=\rho/\rho_{c}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\mu^{*}=10^{-6}\,\mathrm{Pa\,s}$
+\end_inset
+
+ and 
+\begin_inset Formula $K^{*}=10^{-3}\,\mathrm{W/\left(m\,K\right)}$
+\end_inset
+
+.
+ The critical enhancements 
+\begin_inset Formula $\bar{\mu}_{2}$
+\end_inset
+
+ and 
+\begin_inset Formula $\bar{K}_{2}$
+\end_inset
+
+ depend on the correlation length of density fluctuations,
+ which is computed from the isothermal compressibility 
+\begin_inset Formula $\left(\partial\rho/\partial p\right)_{T}$
+\end_inset
+
+ at 
+\begin_inset Formula $T$
+\end_inset
+
+ and at the reference temperature 
+\begin_inset Formula $1.5T_{c}$
+\end_inset
+
+;
+ 
+\begin_inset Formula $\bar{K}_{2}$
+\end_inset
+
+ also depends on 
+\begin_inset Formula $c_{p}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $c_{v}$
+\end_inset
+
+ and 
+\begin_inset Formula $\mu$
+\end_inset
+
+.
+ The derivatives of 
+\begin_inset Formula $\mu$
+\end_inset
+
+ and 
+\begin_inset Formula $K$
+\end_inset
+
+ with respect to 
+\begin_inset Formula $\rho$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ are therefore evaluated analytically from the second and third derivatives of 
+\begin_inset Formula $\phi$
+\end_inset
+
+,
+ except for the derivatives of the crossover functions of the critical enhancements with respect to their arguments,
+ which are evaluated by central differences.
+ The normalized functions of Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:Thermo-Fluid-Transport-Properties"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ are 
+\begin_inset Formula $\hat{\mu}=\mu\left(\rho,T\right)/\mu\left(\rho_{r},T_{r}\right)$
+\end_inset
+
+ and 
+\begin_inset Formula $\hat{K}=K\left(\rho,T\right)/K\left(\rho_{r},T_{r}\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $\partial\hat{\mu}/\partial J=-\left(\rho/J\right)\left(\partial\hat{\mu}/\partial\rho\right)$
+\end_inset
+
+ and similarly for 
+\begin_inset Formula $\hat{K}$
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+For other fluids,
+ the reference correlations of the viscosity and thermal conductivity have the form
+\begin_inset Formula 
+\begin{equation}
+\mu=\mu_{0}\left(T\right)\left[1+B\left(T\right)\frac{\rho}{M}\right]+\Delta\mu\left(\rho,T\right)\,,\quad K=K_{0}\left(T\right)+\Delta K\left(\rho,T\right)+K_{c}\left(\rho,T\right)\,,\label{eq:Helmholtz-transport}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $\mu_{0}$
+\end_inset
+
+ and 
+\begin_inset Formula $K_{0}$
+\end_inset
+
+ are the dilute-gas values,
+ 
+\begin_inset Formula $B$
+\end_inset
+
+ is the second viscosity virial coefficient,
+ 
+\begin_inset Formula $M$
+\end_inset
+
+ is the molar mass,
+ and the residual parts 
+\begin_inset Formula $\Delta\mu$
+\end_inset
+
+ and 
+\begin_inset Formula $\Delta K$
+\end_inset
+
+ are typically sums of terms 
+\begin_inset Formula $n\tau^{t}\delta^{d}\exp\left(-g\delta^{l}\right)$
+\end_inset
+
+,
+ with 
+\begin_inset Formula $\tau=T_{c}/T$
+\end_inset
+
+ and 
+\begin_inset Formula $\delta=\rho/\rho_{c}$
+\end_inset
+
+ (for nitrogen 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Lemmon04"
+literal "true"
+
+\end_inset
+
+,
+ and for carbon dioxide 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Laesecke17"
+literal "true"
+
+\end_inset
+
+ and 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Huber16"
+literal "true"
+
+\end_inset
+
+).
+ The critical enhancement of the thermal conductivity follows the simplified crossover model of Olchowy and Sengers 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Olchowy89"
+literal "true"
+
+\end_inset
+
+,
+\begin_inset Formula 
+\begin{equation}
+K_{c}=\frac{\rho c_{p}R_{0}k_{B}T}{6\pi\mu\xi}\left(\Omega-\Omega_{0}\right)\,,\quad\Omega=\frac{2}{\pi}\left[\frac{c_{p}-c_{v}}{c_{p}}\arctan\left(q_{D}\xi\right)+\frac{c_{v}}{c_{p}}q_{D}\xi\right]\,,\label{eq:Olchowy-Sengers}
+\end{equation}
+
+\end_inset
+
+where 
+\begin_inset Formula $k_{B}$
+\end_inset
+
+ is the Boltzmann constant,
+\begin_inset Formula 
+\begin{equation}
+\Omega_{0}=\frac{2}{\pi}\left\{ 1-\exp\left[-\frac{1}{\left(q_{D}\xi\right)^{-1}+\left(q_{D}\xi\rho_{c}/\rho\right)^{2}/3}\right]\right\} \,,\label{eq:Olchowy-Sengers-Omega0}
+\end{equation}
+
+\end_inset
+
+and the correlation length is
+\begin_inset Formula 
+\begin{equation}
+\xi=\xi_{0}\left(\frac{\Delta\chi}{\Gamma}\right)^{\nu/\gamma}\,,\quad\Delta\chi=\frac{p_{c}\rho}{\rho^{2}_{c}}\left[\left(\frac{\partial\rho}{\partial p}\right)_{T}-\frac{T_{\mathrm{ref}}}{T}\left(\frac{\partial\rho}{\partial p}\right)_{T_{\mathrm{ref}}}\right]\,,\label{eq:Olchowy-Sengers-xi}
+\end{equation}
+
+\end_inset
+
+with 
+\begin_inset Formula $K_{c}=0$
+\end_inset
+
+ when 
+\begin_inset Formula $\Delta\chi\leq0$
+\end_inset
+
+;
+ 
+\begin_inset Formula $R_{0}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\xi_{0}$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\Gamma$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\nu$
+\end_inset
+
+,
+ 
+\begin_inset Formula $\gamma$
+\end_inset
+
+,
+ 
+\begin_inset Formula $q_{D}$
+\end_inset
+
+ and 
+\begin_inset Formula $T_{\mathrm{ref}}$
+\end_inset
+
+ are constants of the fluid,
+ and the compressibility at 
+\begin_inset Formula $T_{\mathrm{ref}}$
+\end_inset
+
+ is evaluated at the same density.
+ Since the compressibility,
+ 
+\begin_inset Formula $c_{p}$
+\end_inset
+
+ and 
+\begin_inset Formula $\xi$
+\end_inset
+
+ diverge at the critical point,
+ 
+\begin_inset Formula $K_{c}$
+\end_inset
+
+ diverges there as well.
+ In the REFPROP program of NIST,
+ which produced the reference values of these fluids,
+ 
+\begin_inset Formula $K_{c}=0$
+\end_inset
+
+ for 
+\begin_inset Formula $T\geq T_{\mathrm{ref}}$
+\end_inset
+
+,
+ and 
+\begin_inset Formula $\Delta\chi$
+\end_inset
+
+ is replaced by 0.01 when it is smaller,
+ for 
+\begin_inset Formula $T<T_{\mathrm{ref}}$
+\end_inset
+
+ and 
+\begin_inset Formula $\rho>1.5\rho_{c}$
+\end_inset
+
+;
+ these limits are optional.
+ The derivatives of 
+\begin_inset Formula $\mu$
+\end_inset
+
+ and 
+\begin_inset Formula $K$
+\end_inset
+
+ with respect to 
+\begin_inset Formula $\rho$
+\end_inset
+
+ and 
+\begin_inset Formula $T$
+\end_inset
+
+ are evaluated exactly by forward-mode automatic differentiation,
+ using the second derivatives of the pressure and the first derivatives of 
+\begin_inset Formula $c_{v}$
+\end_inset
+
+ given by the equation of state,
+ with 
+\begin_inset Formula $c_{p}=c_{v}+T\left(\partial p/\partial T\right)^{2}/\left[\rho^{2}\left(\partial p/\partial\rho\right)\right]$
+\end_inset
+
+.
+ These models are available as the 
+\emph on
+Helmholtz
+\emph default
+ elastic response of thermo-fluid materials,
+ which reads the coefficients of an equation of state from a file,
+ the 
+\emph on
+IAPWS-95
+\emph default
+ elastic response,
+ which has the IAPWS-95 formulation built in,
+ and the 
+\emph on
+IAPWS viscosity
+\emph default
+ and 
+\emph on
+IAPWS thermal conductivity
+\emph default
+ thermo-fluid properties,
+ which apply only to water,
+ and the 
+\emph on
+Helmholtz viscosity
+\emph default
+ and 
+\emph on
+Helmholtz thermal conductivity
+\emph default
+ properties,
+ which evaluate the correlations given in the coefficient file of the fluid (or the IAPWS correlations for IAPWS-95 water).
 \end_layout
 
 \begin_layout Subsection
