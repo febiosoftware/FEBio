@@ -108814,7 +108814,7 @@ fluid
 
 \shape default
 .
- The following parameters must be defined:
+ The parent fluid accepts the following parameters:
 \end_layout
 
 \begin_layout Standard
@@ -108970,8 +108970,8 @@ nolink "false"
 \end_inset
 
 .
- The parameters <density> and <k> must be greater than 0.
- These parameters are always required.
+ For the default linear elastic response, set <density> and <k> to positive values.
+ See the ideal gas entries below for the corresponding settings for those materials.
 \end_layout
 
 \begin_layout Standard
@@ -109010,6 +109010,86 @@ Example:
 
 \begin_layout LyX-Code
 </material>
+\end_layout
+
+\begin_layout Subsubsection
+Ideal gas XML types
+\end_layout
+
+\begin_layout Standard
+To select an ideal gas elastic response, add an
+\family typewriter
+ <elastic>
+\family default
+ property to a material of type
+\family typewriter
+ fluid
+\family default
+ and set its
+\family typewriter
+ type
+\family default
+ attribute to one of the names below. Both materials use the gas constant
+\family typewriter
+ R
+\family default
+, the reference absolute temperature
+\family typewriter
+ T
+\family default
+, and the reference absolute pressure
+\family typewriter
+ P
+\family default
+ from the
+\emph on
+ Globals
+\emph default
+ section.
+\end_layout
+
+\begin_layout Standard
+Use
+\family typewriter
+ ideal gas isothermal
+\family default
+ or its legacy alias
+\family typewriter
+ IG-isothermal
+\family default
+. The elastic response holds temperature at the reference value. Specify the molar mass
+\family typewriter
+ <M>
+\family default
+ inside the elastic property. At the reference state the density follows the ideal gas law, and the bulk modulus equals the reference pressure.
+\end_layout
+
+\begin_layout Standard
+Use
+\family typewriter
+ ideal gas isentropic
+\family default
+ or its legacy alias
+\family typewriter
+ IG-isentropic
+\family default
+. The elastic response follows an isentrope from the reference state. Specify the ratio of specific heat capacities
+\family typewriter
+ <gamma>
+\family default
+, the molar mass
+\family typewriter
+ <M>
+\family default
+, and the isochoric specific heat capacity
+\family typewriter
+ <cv0>
+\family default
+ inside the elastic property. For an ideal gas, set the parent fluid's
+\family typewriter
+ <density>
+\family default
+ to the ideal gas density at the reference state.
 \end_layout
 
 \begin_layout Standard
