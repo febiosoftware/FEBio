@@ -39,6 +39,9 @@ public:
 	// spatial elasticity tangent
 	tens4ds Tangent(FEMaterialPoint& mp) override;
 
+	// strain energy density per reference volume
+	double StrainEnergyDensity(FEMaterialPoint& mp) override;
+
 public: // material parameter
 	double	m_G;	//!< shear modulus
 	double	m_K;	//!< bulk modulus

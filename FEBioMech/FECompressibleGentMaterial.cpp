@@ -24,6 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
 #include "FECompressibleGentMaterial.h"
+#include <cmath>
 
 BEGIN_FECORE_CLASS(FECompressibleGentMaterial, FEElasticMaterial)
 	ADD_PARAMETER(m_G , FE_RANGE_GREATER(0.0), "G")->setUnits(UNIT_PRESSURE);
@@ -87,4 +88,15 @@ tens4ds FECompressibleGentMaterial::Tangent(FEMaterialPoint& mp)
 	tens4ds c = BxB*(4.0*W11/J) + IxI*(WJ + J*WJJ) - I4*(2*WJ);
 
 	return c;
+}
+
+double FECompressibleGentMaterial::StrainEnergyDensity(FEMaterialPoint& mp)
+{
+	const FEElasticMaterialPoint& ep = *mp.ExtractData<FEElasticMaterialPoint>();
+	const double J = ep.m_J;
+	const double I1 = ep.LeftCauchyGreen().tr();
+
+	const double h = 0.5*(J*J - 1.0) - std::log(J);
+	const double h2 = h*h;
+	return -0.5*m_G*m_Jm*std::log1p(-(I1 - 3.0)/m_Jm) + 0.5*m_K*h2*h2;
 }
