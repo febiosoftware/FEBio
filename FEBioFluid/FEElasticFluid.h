@@ -93,7 +93,7 @@ public:
 
 public:
     //! specific internal energy
-    double SpecificInternalEnergy(FEMaterialPoint& mp);
+    virtual double SpecificInternalEnergy(FEMaterialPoint& mp);
     
     //! specific gauge enthalpy
     double SpecificGaugeEnthalpy(FEMaterialPoint& mp);

@@ -23,15 +23,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.*/
-
-
-
-#include "stdafx.h"
 #include "FEIdealGasIsothermal.h"
+#include "FEFluidMaterialPoint.h"
 #include <FECore/log.h>
+#include <cmath>
 
 // define the material parameters
-BEGIN_FECORE_CLASS(FEIdealGasIsothermal, FEFluid)
+BEGIN_FECORE_CLASS(FEIdealGasIsothermal, FEElasticFluid)
 	ADD_PARAMETER(m_M    , FE_RANGE_GREATER(0.0), "M"    )->setUnits(UNIT_MOLAR_MASS)->setLongName("molar mass");
 END_FECORE_CLASS();
 
@@ -42,11 +40,8 @@ END_FECORE_CLASS();
 //-----------------------------------------------------------------------------
 //! FEIdealGasIsothermal constructor
 
-FEIdealGasIsothermal::FEIdealGasIsothermal(FEModel* pfem) : FEFluid(pfem)
+FEIdealGasIsothermal::FEIdealGasIsothermal(FEModel* pfem) : FEElasticFluid(pfem)
 {
-    m_rhor = 0;
-    m_k = 0;
-    m_M = 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -57,10 +52,15 @@ bool FEIdealGasIsothermal::Init()
     m_Tr = GetGlobalConstant("T");
     m_Pr = GetGlobalConstant("P");
     
-    if (m_R  <= 0) { feLogError("A positive universal gas constant R must be defined in Globals section");    return false; }
-    if (m_Pr <= 0) { feLogError("A positive ambient absolute pressure P must be defined in Globals section"); return false; }
+    if (!(m_R > 0)) { feLogError("A positive universal gas constant R must be defined in Globals section"); return false; }
+    if (!(m_Tr > 0)) { feLogError("A positive ambient absolute temperature T must be defined in Globals section"); return false; }
+    if (!(m_Pr > 0)) { feLogError("A positive ambient absolute pressure P must be defined in Globals section"); return false; }
     
     m_rhor = m_M*m_Pr/(m_R*m_Tr);
+    if (!(m_rhor > 0) || !std::isfinite(m_rhor)) {
+        feLogError("The isothermal ideal gas must have a positive, finite reference density");
+        return false;
+    }
     
     return true;
 }
@@ -68,7 +68,7 @@ bool FEIdealGasIsothermal::Init()
 //-----------------------------------------------------------------------------
 void FEIdealGasIsothermal::Serialize(DumpStream& ar)
 {
-    FEFluid::Serialize(ar);
+    FEElasticFluid::Serialize(ar);
     if (ar.IsShallow()) return;
     
     ar & m_R & m_Pr & m_Tr & m_rhor;
@@ -92,47 +92,57 @@ double FEIdealGasIsothermal::Pressure(const double e, const double T)
 
 //-----------------------------------------------------------------------------
 //! tangent of elastic pressure with respect to strain J
-double FEIdealGasIsothermal::Tangent_Pressure_Strain(FEMaterialPoint& mp)
+double FEIdealGasIsothermal::Tangent_Strain(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double dp = -m_Pr/J;
+    double dp = -m_Pr/(J*J);
     return dp;
 }
 
 //-----------------------------------------------------------------------------
 //! 2nd tangent of elastic pressure with respect to strain J
-double FEIdealGasIsothermal::Tangent_Pressure_Strain_Strain(FEMaterialPoint& mp)
+double FEIdealGasIsothermal::Tangent_Strain_Strain(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double d2p = 2*m_Pr/(J*J);
+    double d2p = 2*m_Pr/(J*J*J);
     return d2p;
 }
 
 //-----------------------------------------------------------------------------
-//! evaluate temperature
-double FEIdealGasIsothermal::Temperature(FEMaterialPoint& mp)
-{
-    return m_Tr;
-}
-
-//-----------------------------------------------------------------------------
-//! calculate free energy density (per reference volume)
-double FEIdealGasIsothermal::StrainEnergyDensity(FEMaterialPoint& mp)
+//! specific free energy
+double FEIdealGasIsothermal::SpecificFreeEnergy(FEMaterialPoint& mp)
 {
     FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
     double J = 1 + fp.m_ef;
-    double sed = m_Pr*(J-1-log(J));
+    double sed = m_Pr*(J-1-log(J))/m_rhor;
     return sed;
+}
+
+//-----------------------------------------------------------------------------
+//! specific entropy, relative to the ambient state
+double FEIdealGasIsothermal::SpecificEntropy(FEMaterialPoint& mp)
+{
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    double J = 1 + fp.m_ef;
+    return m_R/m_M*log(J);
+}
+
+//-----------------------------------------------------------------------------
+//! specific internal energy, u = a + T s, which reduces to (Pr/rhor)(J-1),
+//! the work of the ambient pressure (the internal energy of an ideal gas is constant at constant T)
+double FEIdealGasIsothermal::SpecificInternalEnergy(FEMaterialPoint& mp)
+{
+    return SpecificFreeEnergy(mp) + m_Tr*SpecificEntropy(mp);
 }
 
 //-----------------------------------------------------------------------------
 //! invert effective pressure-dilatation relation
 bool FEIdealGasIsothermal::Dilatation(const double T, const double p, double& e)
 {
-    double J = m_Pr/(p+m_Pr);
-    e = J - 1;
+    double absolutePressure = p + m_Pr;
+    if (m_Pr <= 0 || absolutePressure <= 0 || !std::isfinite(absolutePressure)) return false;
+    e = m_Pr/absolutePressure - 1;
     return true;
 }
-

@@ -34,6 +34,7 @@ SOFTWARE.*/
 #include "FENonlinearElasticFluid.h"
 #include "FELogNonlinearElasticFluid.h"
 #include "FEIdealGasIsentropic.h"
+#include "FEIdealGasIsothermal.h"
 
 // define the material parameters
 BEGIN_FECORE_CLASS(FEFluid, FEFluidMaterial)
@@ -88,6 +89,12 @@ bool FEFluid::Init()
         pIGH->m_k = m_k;
         pIGH->m_rhor = m_rhor;
         return pIGH->Init();
+    }
+    else if (auto* gas = dynamic_cast<FEIdealGasIsothermal*>(m_pElastic)) {
+        if (!FEFluidMaterial::Init()) return false;
+        m_rhor = gas->ReferentialDensity();
+        m_k = gas->m_Pr;
+        return true;
     }
     return false;
 }
@@ -192,6 +199,9 @@ double FEFluid::StrainEnergyDensity(FEMaterialPoint& mp)
 //! invert pressure-dilatation relation
 bool FEFluid::Dilatation(const double T, const double p, double& e)
 {
+    if (auto* gas = dynamic_cast<FEIdealGasIsothermal*>(m_pElastic))
+        return gas->Dilatation(T, p, e);
+
     e = -p/m_k;
     return true;
 }
