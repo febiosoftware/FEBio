@@ -45,6 +45,8 @@ public:
     
     // initialization
     bool Init() override;
+
+    void Serialize(DumpStream& ar) override;
     
 public:
     //! calculate contact forces
@@ -58,6 +60,8 @@ protected:
     vec3d           m_force;    //!< vector force
     bool            m_bshellb;  //!< flag to apply force on shell bottom
 private:
+    void UpdateTraction();
+
     vec3d           m_traction; //!< calculated uniform traction
     
     DECLARE_FECORE_CLASS();
