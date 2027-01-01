@@ -236,6 +236,14 @@ public:
 #define REGISTER_FECORE_CLASS(theClass, ...) \
 	static FERegisterClass_T<theClass> _##theClass##_rc(theClass::superClassID(), #theClass, theClass::BaseClassName(), __VA_ARGS__);
 
+// Register another type string for the same class, with an optional maximum file spec.
+#define FECORE_ALIAS_REGISTRATION_NAME_IMPL(prefix, line) prefix##line
+#define FECORE_ALIAS_REGISTRATION_NAME(prefix, line) FECORE_ALIAS_REGISTRATION_NAME_IMPL(prefix, line)
+#define REGISTER_FECORE_CLASS_ALIAS(theClass, ...) \
+	static FERegisterClass_T<theClass> \
+		FECORE_ALIAS_REGISTRATION_NAME(_##theClass##_alias_rc_, __LINE__)( \
+			theClass::superClassID(), #theClass, theClass::BaseClassName(), __VA_ARGS__);
+
 //-----------------------------------------------------------------------------
 // Register a class using default creation parameters
 #define REGISTER_FECORE_CLASS_EXPLICIT(theClass, theID, ...) \
