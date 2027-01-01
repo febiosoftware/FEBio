@@ -51,12 +51,6 @@ SOFTWARE.*/
 #include <FECore/FETimeStepController.h>
 #include "FEFluidSolutesAnalysis.h"
 
-// REGISTER_FECORE_CLASS names its static after the class, so a second use would redefine it.
-#define FEBIO_CAT_(a, b) a##b
-#define FEBIO_CAT(a, b) FEBIO_CAT_(a, b)
-#define REGISTER_FECORE_CLASS_ALIAS(theClass, ...) \
-	static FERegisterClass_T<theClass> FEBIO_CAT(_##theClass##_alias_rc_, __LINE__)(theClass::superClassID(), #theClass, theClass::BaseClassName(), __VA_ARGS__);
-
 //-----------------------------------------------------------------------------
 const char* FEBioFluidSolutes::GetVariableName(FEBioFluidSolutes::FLUID_SOLUTES_VARIABLE var)
 {
@@ -107,7 +101,7 @@ void FEBioFluidSolutes::InitModule()
 
     // bcs
     REGISTER_FECORE_CLASS(FEFluidSolutesPressureBC     , "actual fluid pressure");
-    REGISTER_FECORE_CLASS_ALIAS(FEFluidSolutesPressureBC, "fluid pressure", 0x0400); // deprecated name of "actual fluid pressure"
+    REGISTER_FECORE_CLASS_ALIAS(FEFluidSolutesPressureBC, "fluid pressure", FECORE_SPEC(4, 0)); // deprecated name of "actual fluid pressure"
     REGISTER_FECORE_CLASS(FEFluidSolutesResistanceBC   , "fluid resistance");
     REGISTER_FECORE_CLASS(FEFluidSolutesRCRBC          , "fluid RCR"       );
 
