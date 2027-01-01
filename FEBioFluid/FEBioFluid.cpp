@@ -149,6 +149,11 @@ REGISTER_FECORE_CLASS(FEPowellEyringFluid , "Powell-Eyring" );
 REGISTER_FECORE_CLASS(FECrossFluid        , "Cross"         );
 REGISTER_FECORE_CLASS(FEQuemadaFluid      , "Quemada"       );
 
+// viscosity matrials
+REGISTER_FECORE_CLASS(FEViscConst, "constant viscosity");
+REGISTER_FECORE_CLASS(FEViscBarus, "Barus viscosity");
+REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
+
 // elastic fluids
 REGISTER_FECORE_CLASS(FELinearElasticFluid      , "linear"       );
 REGISTER_FECORE_CLASS(FENonlinearElasticFluid   , "nonlinear"    );
@@ -158,11 +163,6 @@ REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsentropic, "ideal gas isentropic");
 REGISTER_FECORE_CLASS(FEIdealGasIsothermal      , "IG-isothermal");
 REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsothermal, "ideal gas isothermal");
 REGISTER_FECORE_CLASS(FERealVaporIsentropic     , "real vapor isentropic");
-
-// viscosity matrials
-REGISTER_FECORE_CLASS(FEViscConst, "constant viscosity");
-REGISTER_FECORE_CLASS(FEViscBarus, "Barus viscosity");
-REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
 
 //-----------------------------------------------------------------------------
 // Domain classes
