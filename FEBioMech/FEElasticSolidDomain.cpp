@@ -31,6 +31,8 @@ SOFTWARE.*/
 #include "FEElasticSolidDomain.h"
 #include "FEElasticMaterial.h"
 #include "FEBodyForce.h"
+#include "FESolidAnalysis.h"
+#include "FESolidSolver2.h"
 #include "FECore/log.h"
 #include <FECore/FEModel.h>
 #include <FECore/FEAnalysis.h>
@@ -597,11 +599,27 @@ void FEElasticSolidDomain::UpdateElementStress(int iel, const FETimeInfo& tp)
 	// update dynamic quantities
 	if (m_update_dynamic)
 	{
+		// The standard implicit solver advances the shell-bottom velocity and acceleration.
+		FEAnalysis* step = GetFEModel()->GetCurrentStep();
+		const bool useShellKinematics = step && (step->m_nanalysis == FESolidAnalysis::DYNAMIC)
+			&& (dynamic_cast<FESolidSolver2*>(step->GetFESolver()) != nullptr);
 		for (int j = 0; j<neln; ++j)
 		{
 			FENode& node = m_pMesh->Node(el.m_node[j]);
-			v[j] = node.get_vec3d(m_dofV[0], m_dofV[1], m_dofV[2])*m_alphaf + node.m_vp*(1 - m_alphaf);
-			a[j] = node.m_at*m_alpham + node.m_ap*(1 - m_alpham);
+			if (useShellKinematics && !el.m_bitfc.empty() && el.m_bitfc[j])
+			{
+				const vec3d vt = node.get_vec3d(m_dofSV[0], m_dofSV[1], m_dofSV[2]);
+				const vec3d vp = node.get_vec3d_prev(m_dofSV[0], m_dofSV[1], m_dofSV[2]);
+				const vec3d at = node.get_vec3d(m_dofSA[0], m_dofSA[1], m_dofSA[2]);
+				const vec3d ap = node.get_vec3d_prev(m_dofSA[0], m_dofSA[1], m_dofSA[2]);
+				v[j] = vt*m_alphaf + vp*(1 - m_alphaf);
+				a[j] = at*m_alpham + ap*(1 - m_alpham);
+			}
+			else
+			{
+				v[j] = node.get_vec3d(m_dofV[0], m_dofV[1], m_dofV[2])*m_alphaf + node.m_vp*(1 - m_alphaf);
+				a[j] = node.m_at*m_alpham + node.m_ap*(1 - m_alpham);
+			}
 		}
 	}
 
