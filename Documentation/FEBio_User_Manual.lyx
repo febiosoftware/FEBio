@@ -112806,7 +112806,11 @@ The elastic response type
 \family typewriter
 IG-isothermal
 \family default
- describes an ideal gas that undergoes isothermal processes at the ambient absolute temperature 
+ (also accepted as
+\family typewriter
+ ideal gas isothermal
+\family default
+) describes an ideal gas that undergoes isothermal processes at the ambient absolute temperature 
 \begin_inset Formula $T_{0}$
 \end_inset
 
@@ -113000,7 +113004,11 @@ The elastic response type
 \family typewriter
 IG-isentropic
 \family default
- describes an ideal gas with constant specific heat capacities that undergoes isentropic processes from the ambient state,
+ (also accepted as
+\family typewriter
+ ideal gas isentropic
+\family default
+) describes an ideal gas with constant specific heat capacities that undergoes isentropic processes from the ambient state,
  whose absolute temperature 
 \begin_inset Formula $T_{0}$
 \end_inset
