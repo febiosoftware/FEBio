@@ -28,6 +28,8 @@ FEBio makes use of the following third party packages to add additional function
 
 * HYPRE is used by FEBio for the BoomerAMG iterative linear solver, which is an algebraic multi-grid solver. To use this library, you will need to download the source and compile it yourself. The source for this library can be downloaded from [HYPRE's GitHub account](https://github.com/hypre-space/hypre).
 
+* [MUMPS](https://mumps-solver.org) (CeCILL-C), its sequential build without MPI, is an open direct solver for symmetric and unsymmetric matrices. Where MKL is not used it is the default linear solver, and models that name `pardiso` or `mkl_dss` are solved by it. On Debian and Ubuntu: `libmumps-seq-dev`. Set `MUMPS_INC` and `MUMPS_LIB` if CMake does not find it. Its speed on several threads comes mostly from the BLAS it is linked with.
+
 * zlib is an open-source, lossless data-compression library that is used by FEBio to optionally compress plot files to save disc space. This library is generally pre-installed on macOS, and most Linux distributions. For Windows, you will need to download the latest source from zlib's website, and compile the library yourself.
 
 * FFTW: Fastest Fourier Transform in the West. Alternate library to perform FFTs since certain solvers use conflicting versions of MKL. The library can be found at [FFTW's wegpage](https://fftw.org/)

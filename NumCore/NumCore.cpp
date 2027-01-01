@@ -48,6 +48,7 @@ SOFTWARE.*/
 #include "TestSolver.h"
 #include "AccelerateSparseSolver.h"
 #include "SuperLU_MT.h"
+#include "MumpsSolver.h"
 #include "MKLDSSolver.h"
 #include "numcore_api.h"
 
@@ -76,6 +77,14 @@ NUMCORE_API void NumCore::InitModule()
 	REGISTER_FECORE_CLASS(TestSolver          , "test");
     REGISTER_FECORE_CLASS(AccelerateSparseSolver, "accelerate");
     REGISTER_FECORE_CLASS(SuperLU_MT_Solver     , "superlu_mt");
+#ifdef HAVE_MUMPS
+	REGISTER_FECORE_CLASS(MumpsSolver, "mumps");
+#ifndef PARDISO
+	// Model files name MKL's solvers; without MKL, MUMPS does their work.
+	{ REGISTER_FECORE_CLASS(MumpsSolver, "pardiso"); }
+	{ REGISTER_FECORE_CLASS(MumpsSolver, "mkl_dss"); }
+#endif
+#endif
 
 	// register preconditioners
 	REGISTER_FECORE_CLASS(ILU0_Preconditioner, "ilu0");
@@ -91,6 +100,8 @@ NUMCORE_API void NumCore::InitModule()
 	FECoreKernel& fecore = FECoreKernel::GetInstance();
 #ifdef PARDISO
 	fecore.SetDefaultSolverType("pardiso");
+#elif defined(HAVE_MUMPS)
+	fecore.SetDefaultSolverType("mumps");
 #elif defined(PARDISODL_RUNTIME)
 	// Use Panua Pardiso if the user has installed and licensed it, otherwise
 	// fall back to Accelerate (macOS) or skyline.
