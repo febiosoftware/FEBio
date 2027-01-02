@@ -155,9 +155,7 @@ REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
 
 // elastic fluids
 REGISTER_FECORE_CLASS(FEIdealGasIsentropic, "ideal gas isentropic");
-REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsentropic, "IG-isentropic");
 REGISTER_FECORE_CLASS(FEIdealGasIsothermal, "ideal gas isothermal");
-REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsothermal, "IG-isothermal");
 REGISTER_FECORE_CLASS(FELinearElasticFluid, "linear"        );
 REGISTER_FECORE_CLASS(FENonlinearElasticFluid, "nonlinear"  );
 REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");

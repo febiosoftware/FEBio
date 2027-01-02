@@ -109053,10 +109053,6 @@ Use
 \family typewriter
  ideal gas isothermal
 \family default
- or its legacy alias
-\family typewriter
- IG-isothermal
-\family default
 . The elastic response holds temperature at the reference value. Specify the molar mass
 \family typewriter
  <M>
@@ -109068,10 +109064,6 @@ Use
 Use
 \family typewriter
  ideal gas isentropic
-\family default
- or its legacy alias
-\family typewriter
- IG-isentropic
 \family default
 . The elastic response follows an isentrope from the reference state. Specify the ratio of specific heat capacities
 \family typewriter
