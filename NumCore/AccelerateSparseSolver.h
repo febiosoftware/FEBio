@@ -73,10 +73,21 @@ public:
     //  the velocity/dilatation block structure. For LU the framework default is
     //  no scaling, so "equilibriation_inf" is worth trying on ill-conditioned
     //  systems before reaching for anything custom.
+    //
+    //  The two Hungarian options (macOS 26 / iOS 26 or later, LU only) use a
+    //  maximum-weight matching, similar to HSL MC64, to compute the row and
+    //  column scalings. "hungarian_ordering" also uses the matching to permute
+    //  large entries onto the diagonal, which is what makes LU usable on
+    //  matrices with zero diagonal entries (saddle-point systems); Accelerate
+    //  only allows it in a combined symbolic + numeric factorization, so the
+    //  symbolic analysis is redone at every factorization. On older systems,
+    //  or with a non-LU factorization, both fall back to "default" with a warning.
     enum FactorScaling {
         FSDefault           = 0,   // "default"             (LDLT: equilibriation; Cholesky/LU: none)
         FSNone              = 1,   // "none"
         FSEquilibriationInf = 2,   // "equilibriation_inf"
+        FSHungarian         = 3,   // "hungarian"           (MC64-like scaling; LU, macOS 26+)
+        FSHungarianOrdering = 4,   // "hungarian_ordering"  (scaling + matching on the diagonal; LU, macOS 26+)
     };
 
     enum OrderMethod {
