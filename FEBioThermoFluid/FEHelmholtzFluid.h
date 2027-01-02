@@ -42,6 +42,8 @@
 class FEBIOTHERMOFLUID_API FEHelmholtzFluid : public FEThermoElasticFluid
 {
 public:
+    enum { PHASE_AUTO, PHASE_LIQUID, PHASE_VAPOR };
+
     FEHelmholtzFluid(FEModel* pfem);
 
     bool Init() override;
@@ -87,6 +89,7 @@ public:
     double  m_Pf;       //!< SI value of the model pressure unit
     double  m_Ef;       //!< SI value of the model specific energy unit
     bool    m_bliq;     //!< referential state is on the liquid branch
+    int     m_phase;    //!< branch of the referential state: PHASE_AUTO (from the referential density), PHASE_LIQUID or PHASE_VAPOR
     std::string m_coefFile;     //!< coefficient file
     std::string m_coefPath;     //!< m_coefFile resolved against the input file's folder
 

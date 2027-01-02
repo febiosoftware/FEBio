@@ -35,6 +35,7 @@ SOFTWARE.*/
 #include "FECoreKernel.h"
 #include "FEDataValue.h"
 #include <string>
+#include <vector>
 
 //-----------------------------------------------------------------------------
 // forward declarations
@@ -479,8 +480,15 @@ public:
 
 	//! Resolve a file name given in the input file: absolute names are returned as is;
 	//! a relative name is looked up in the input file's folder first, then in the
-	//! current working directory.
+	//! current working directory, then in the data folders (see AddDataFolder), and
+	//! finally in the folders listed in the environment variable FEBIO_DATA_PATH.
 	std::string ResolveInputPath(const std::string& filename) const;
+
+	//! Add a folder to search for data files (e.g. fluid coefficient files) that are
+	//! not found next to the input file. Shared by all models.
+	static void AddDataFolder(const std::string& folder);
+	static void ClearDataFolders();
+	static const std::vector<std::string>& DataFolders();
 
 protected:
 	FEParamValue GetMeshParameter(const ParamString& paramString);

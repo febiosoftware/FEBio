@@ -29,6 +29,7 @@ SOFTWARE.*/
 #include "stdafx.h"
 #include "FEModel.h"
 #include <cstdio>
+#include <cstdlib>
 #include "FELoadController.h"
 #include "FEMaterial.h"
 #include "FEModelLoad.h"
@@ -2711,14 +2712,87 @@ std::string FEModel::ResolveInputPath(const std::string& filename) const
 		((filename.size() > 1) && (filename[1] == ':'));
 	if (isAbsolute) return filename;
 
+	auto exists = [](const std::string& path) -> bool {
+		FILE* fp = fopen(path.c_str(), "rb");
+		if (fp) { fclose(fp); return true; }
+		return false;
+	};
+	auto join = [](std::string folder, const std::string& file) -> std::string {
+		if (folder.empty()) return file;
+		char c = folder.back();
+		if ((c != '/') && (c != '\\')) folder += '/';
+		return folder + file;
+	};
+
+	// the input file's folder
 	const std::string& folder = m_imp->m_inputFolder;
 	if (folder.empty() == false)
 	{
 		std::string path = folder + filename;
-		FILE* fp = fopen(path.c_str(), "rb");
-		if (fp) { fclose(fp); return path; }
+		if (exists(path)) return path;
 	}
+
+	// the current working directory
+	if (exists(filename)) return filename;
+
+	// the data folders
+	for (const std::string& dir : DataFolders())
+	{
+		std::string path = join(dir, filename);
+		if (exists(path)) return path;
+	}
+
+	// the folders in FEBIO_DATA_PATH
+	const char* szenv = getenv("FEBIO_DATA_PATH");
+	if (szenv)
+	{
+#ifdef WIN32
+		const char sep = ';';
+#else
+		const char sep = ':';
+#endif
+		std::string env(szenv);
+		size_t i0 = 0;
+		while (i0 <= env.size())
+		{
+			size_t i1 = env.find(sep, i0);
+			if (i1 == std::string::npos) i1 = env.size();
+			std::string dir = env.substr(i0, i1 - i0);
+			if (dir.empty() == false)
+			{
+				std::string path = join(dir, filename);
+				if (exists(path)) return path;
+			}
+			i0 = i1 + 1;
+		}
+	}
+
 	return filename;
+}
+
+//-----------------------------------------------------------------------------
+static std::vector<std::string>& dataFolders()
+{
+	static std::vector<std::string> folders;
+	return folders;
+}
+
+void FEModel::AddDataFolder(const std::string& folder)
+{
+	if (folder.empty()) return;
+	std::vector<std::string>& v = dataFolders();
+	for (const std::string& f : v) if (f == folder) return;
+	v.push_back(folder);
+}
+
+void FEModel::ClearDataFolders()
+{
+	dataFolders().clear();
+}
+
+const std::vector<std::string>& FEModel::DataFolders()
+{
+	return dataFolders();
 }
 
 bool FEModel::AddScript(const std::string& name, const std::string& script)

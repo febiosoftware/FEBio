@@ -57963,7 +57963,7 @@ literal "true"
  and the absolute temperature,
 \begin_inset Formula 
 \begin{equation}
-a\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:IAPWS95-a}
+\bar{a}\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:IAPWS95-a}
 \end{equation}
 
 \end_inset
@@ -58120,6 +58120,58 @@ where
 \end_inset
 
 .
+ Since
+\begin_inset Formula $\rho^{2}\partial\bar{a}/\partial\rho=p+P_{r}$
+\end_inset
+
+,
+ the function 
+\begin_inset Formula $\bar{a}$
+\end_inset
+
+ is the free energy of the absolute pressure,
+ from which thermodynamics tables such as those of NIST are generated.
+ Since the gauge pressure is the one that enters the balance of linear momentum and the energy balance,
+ the specific free energy of the fluid is 
+\begin_inset Formula $a=\bar{a}+P_{r}/\rho$
+\end_inset
+
+,
+ which satisfies 
+\begin_inset Formula $p=\rho^{2}\partial a/\partial\rho$
+\end_inset
+
+ and leaves the entropy 
+\begin_inset Formula $s=-\partial a/\partial T$
+\end_inset
+
+ unchanged 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Ateshian24b"
+literal "true"
+
+\end_inset
+
+.
+ It follows that the specific enthalpy 
+\begin_inset Formula $h=a+Ts+p/\rho$
+\end_inset
+
+ equals the tabulated enthalpy,
+ whereas the specific internal energy 
+\begin_inset Formula $u=a+Ts=h-p/\rho$
+\end_inset
+
+ exceeds the tabulated internal energy 
+\begin_inset Formula $\bar{a}+Ts$
+\end_inset
+
+ by
+\begin_inset Formula $P_{r}/\rho$
+\end_inset
+
+.
  The derivatives of the pressure with respect to density and temperature are
 \begin_inset Formula 
 \begin{equation}
@@ -58174,6 +58226,10 @@ and
 \begin_inset Formula $a\left(\rho,T\right)-a\left(\rho_{r},T\right)$
 \end_inset
 
+
+\begin_inset Formula $=\bar{a}\left(\rho,T\right)-\bar{a}\left(\rho_{r},T\right)+P_{r}\left(J-1\right)/\rho_{r}$
+\end_inset
+
 .
 \end_layout
 
@@ -58188,7 +58244,14 @@ The density at a given temperature and pressure is found by safeguarded Newton i
 \begin_inset Formula $\rho_{r}$
 \end_inset
 
- exceeds the critical density and on the vapor branch otherwise,
+ exceeds the critical density and on the vapor branch otherwise (unless the parameter
+\family typewriter
+ 
+\emph on
+phase
+\family default
+\emph default
+ selects one of them),
  starting from the saturated densities given by the ancillary equations that accompany each equation of state (for IAPWS-95,
  the auxiliary equations of 
 \begin_inset CommandInset citation

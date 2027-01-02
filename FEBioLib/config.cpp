@@ -55,10 +55,13 @@ namespace febio {
     bool parse_repo_plugins(XMLTag& tag);
 	bool parse_set(XMLTag& tag);
 	bool parse_output_negative_jacobians(XMLTag& tag);
+	bool parse_data_folder(XMLTag& tag);
+	bool process_aliases(char* szout, const char* szbuf);
 
 	// create a map for the variables (defined with set)
 	static std::map<string, string> vars;
 	static bool boutput = true;
+	static std::string configFolder;	// folder of the configuration file (with trailing separator)
 
 	//-----------------------------------------------------------------------------
 	// configure FEBio
@@ -67,6 +70,15 @@ namespace febio {
 		vars.clear();
 
 		boutput = (config.m_noutput != 0);
+
+		// relative paths in the configuration file are relative to its folder
+		configFolder.clear();
+		if (szfile)
+		{
+			std::string sf(szfile);
+			size_t n = sf.find_last_of("/\\");
+			if (n != std::string::npos) configFolder = sf.substr(0, n + 1);
+		}
 
 		// open the configuration file
 		XMLReader xml;
@@ -202,6 +214,10 @@ namespace febio {
 		{
 			if (parse_output_negative_jacobians(tag) == false) return false;
 		}
+		else if (tag == "data_folder")
+		{
+			if (parse_data_folder(tag) == false) return false;
+		}
 		else throw XMLReader::InvalidTag(tag);
 
 		return true;
@@ -215,6 +231,21 @@ namespace febio {
 		string key(szname);
 		string val(tag.szvalue());
 		vars[key] = val;
+		return true;
+	}
+
+	//-----------------------------------------------------------------------------
+	// folder searched for data files (e.g. fluid coefficient files) that are not
+	// found next to the input file; a relative path is relative to the configuration file
+	bool parse_data_folder(XMLTag& tag)
+	{
+		char szbuf[1024] = { 0 };
+		process_aliases(szbuf, tag.szvalue());
+		std::string folder(szbuf);
+		if (folder.empty()) return true;
+		bool isAbsolute = (folder[0] == '/') || (folder[0] == '\\') || ((folder.size() > 1) && (folder[1] == ':'));
+		if (!isAbsolute) folder = configFolder + folder;
+		FEModel::AddDataFolder(folder);
 		return true;
 	}
 

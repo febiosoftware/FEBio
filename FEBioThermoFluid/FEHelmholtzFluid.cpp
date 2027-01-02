@@ -33,7 +33,8 @@
 
 //-----------------------------------------------------------------------------
 BEGIN_FECORE_CLASS(FEHelmholtzFluid, FEThermoElasticFluid)
-    ADD_PARAMETER(m_coefFile, "coefficients")->setLongName("coefficient file");
+    ADD_PARAMETER(m_coefFile, "coefficients")->setLongName("coefficient file")->SetFlags(FE_PARAM_FILE);
+    ADD_PARAMETER(m_phase, "phase", 0, "auto\0liquid\0vapor\0");
 END_FECORE_CLASS();
 
 FEHelmholtzFluid::FEHelmholtzFluid(FEModel* pfem) : FEThermoElasticFluid(pfem)
@@ -41,6 +42,7 @@ FEHelmholtzFluid::FEHelmholtzFluid(FEModel* pfem) : FEThermoElasticFluid(pfem)
     m_Pr = m_Tr = m_rhor = 0;
     m_Df = m_Pf = m_Ef = 1;
     m_bliq = true;
+    m_phase = PHASE_AUTO;
     m_eos = nullptr;
 }
 
@@ -88,9 +90,12 @@ bool FEHelmholtzFluid::Init()
     m_Pf = M/(L*t*t);
     m_Ef = L*L/(t*t);
 
-    // the referential density selects the branch; check that it matches the referential state
+    // the branch is the one given by phase, or else the one of the referential density;
+    // check that the referential density matches the referential state
     const double rhoSI = m_rhor*m_Df;
-    m_bliq = (rhoSI > m_eos->rhoc);
+    if (m_phase == PHASE_LIQUID) m_bliq = true;
+    else if (m_phase == PHASE_VAPOR) m_bliq = false;
+    else m_bliq = (rhoSI > m_eos->rhoc);
     double rho0;
     if (!m_eos->Density(m_Tr, m_Pr*m_Pf, m_bliq, rho0)) {
         feLogError("%s: no %s state exists at the referential temperature and pressure", szname, (m_bliq ? "liquid" : "vapor"));
@@ -113,7 +118,7 @@ void FEHelmholtzFluid::Serialize(DumpStream& ar)
 {
     FEThermoElasticFluid::Serialize(ar);
     if (ar.IsShallow()) return;
-    ar & m_Pr & m_Tr & m_rhor & m_Df & m_Pf & m_Ef & m_bliq;
+    ar & m_Pr & m_Tr & m_rhor & m_Df & m_Pf & m_Ef & m_bliq & m_phase;
     ar & m_coefPath;
     if (ar.IsLoading()) SetupEOS();
 }
@@ -183,9 +188,17 @@ double FEHelmholtzFluid::Tangent_Strain_Temperature(FEMaterialPoint& mp)
 }
 
 //-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+// The equation of state gives the free energy a_abs whose density derivative is the
+// absolute pressure, P = rho^2 da_abs/drho. The model uses the gauge pressure
+// p = P - Pr, so its free energy is a = a_abs + Pr/rho (rho^2 d(Pr/rho)/drho = -Pr).
+// Then u = a + T s = h - p/rho and h = u + p/rho equals the tabulated (NIST) enthalpy,
+// while s is unchanged.
 double FEHelmholtzFluid::SpecificFreeEnergy(FEMaterialPoint& mp)
 {
-    return State(mp).a/m_Ef;
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    const double J = 1 + fp.m_ef;
+    return State(mp).a/m_Ef + m_Pr*J/m_rhor;
 }
 
 double FEHelmholtzFluid::SpecificEntropy(FEMaterialPoint& mp)
@@ -195,12 +208,14 @@ double FEHelmholtzFluid::SpecificEntropy(FEMaterialPoint& mp)
 
 double FEHelmholtzFluid::SpecificStrainEnergy(FEMaterialPoint& mp)
 {
-    // part of the free energy that varies with J: a(rho,T) - a(rhor,T)
+    // part of the (gauge) free energy that varies with J: a(rho,T) - a(rhor,T)
     double rho, T;
     SIState(mp, rho, T);
     HelmholtzState st, sr;
     if (!m_eos->Evaluate(rho, T, st) || !m_eos->Evaluate(m_rhor*m_Df, T, sr)) return std::numeric_limits<double>::quiet_NaN();
-    return (st.a - sr.a)/m_Ef;
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    const double J = 1 + fp.m_ef;
+    return (st.a - sr.a)/m_Ef + m_Pr*(J - 1)/m_rhor;
 }
 
 double FEHelmholtzFluid::IsochoricSpecificHeatCapacity(FEMaterialPoint& mp)

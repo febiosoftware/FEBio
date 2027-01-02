@@ -76,7 +76,8 @@ enum FEParamFlag {
 	FE_PARAM_VOLATILE  = 0x10,		// parameter can change (e.g. via a load curve)
 	FE_PARAM_TOPLEVEL  = 0x20,		// parameter should only defined at top-level (materials only)
 	FE_PARAM_WATCH	   = 0x40,		// This is a watch parameter 
-	FE_PARAM_OBSOLETE  = 0x80		// Parameter is obsolete
+	FE_PARAM_OBSOLETE  = 0x80,		// Parameter is obsolete
+	FE_PARAM_FILE      = 0x100		// string parameter is a file name (FEBio Studio shows a file selector)
 };
 
 class FEParam;

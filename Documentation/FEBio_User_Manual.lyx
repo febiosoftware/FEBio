@@ -120416,10 +120416,10 @@ Helmholtz
 thermo-fluid
 \emph default
  material.
- The specific free energy is
+ The equation of state has the form
 \begin_inset Formula 
 \begin{equation}
-a\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:UM-Helmholtz-a}
+\bar{a}\left(\rho,T\right)=RT\left[\phi^{o}\left(\delta,\tau\right)+\phi^{r}\left(\delta,\tau\right)\right]\,,\quad\delta=\frac{\rho}{\rho_{\mathrm{red}}}\,,\quad\tau=\frac{T_{\mathrm{red}}}{T}\,,\label{eq:UM-Helmholtz-a}
 \end{equation}
 
 \end_inset
@@ -120457,6 +120457,50 @@ where
  exponential,
  Gaussian and nonanalytic terms (see the section Gases,
  Vapors and Liquids of the Theory Manual).
+ The function 
+\begin_inset Formula $\bar{a}$
+\end_inset
+
+ gives the absolute pressure,
+ 
+\begin_inset Formula $\rho^{2}\partial\bar{a}/\partial\rho=p+P_{r}$
+\end_inset
+
+,
+ where 
+\begin_inset Formula $p$
+\end_inset
+
+ is the gauge pressure and 
+\begin_inset Formula $P_{r}$
+\end_inset
+
+ the referential pressure (see below),
+ as in thermodynamics tables such as those of NIST.
+ Since FEBio uses the gauge pressure,
+ the specific free energy of the fluid is 
+\begin_inset Formula $a=\bar{a}+P_{r}/\rho$
+\end_inset
+
+ 
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Ateshian24b"
+literal "true"
+
+\end_inset
+
+:
+ its entropy and enthalpy equal the tabulated values,
+ whereas its internal energy 
+\begin_inset Formula $u=h-p/\rho$
+\end_inset
+
+ exceeds the tabulated internal energy by 
+\begin_inset Formula $P_{r}/\rho$
+\end_inset
+
+.
  The pressure,
  entropy,
  internal energy and heat capacities follow from this free energy,
@@ -120483,6 +120527,7 @@ real vapor ln-virial
 \end_layout
 
 \begin_layout Standard
+\align center
 \begin_inset VSpace defskip
 \end_inset
 
@@ -120510,7 +120555,17 @@ real vapor ln-virial
 
 \begin_layout Plain Layout
 name of the coefficient file,
- relative to the folder of the model file (or else to the working folder)
+ relative to the folder of the model file (or else to the working folder,
+ to the folders given by
+\family typewriter
+ <data_folder>
+\family default
+ in the FEBio configuration file,
+ or to the folders listed in the environment variable
+\family typewriter
+ FEBIO_DATA_PATH
+\family default
+)
 \end_layout
 
 \end_inset
@@ -120617,7 +120672,29 @@ um-nN-s
 Below the critical temperature,
  a given temperature and pressure correspond to a liquid state and a vapor state.
  The model remains on the liquid branch when the referential density is greater than the critical density,
- and on the vapor branch otherwise;
+ and on the vapor branch otherwise,
+ unless the optional parameter
+\family typewriter
+ <phase>
+\family default
+ is set to
+\family typewriter
+liquid
+\family default
+or
+\family typewriter
+vapor
+\family default
+(the default,
+
+\family typewriter
+ 
+\emph on
+auto
+\family default
+\emph default
+,
+ uses the referential density);
  an error is issued if no state exists on that branch at 
 \begin_inset Formula $T_{r}$
 \end_inset
@@ -121227,8 +121304,18 @@ nolink "false"
 ,
  and the residual part has 56 terms,
  two of which are nonanalytic terms that reproduce the behavior of water near its critical point.
- The internal energy and entropy follow the IAPWS-95 convention,
- which sets them to zero for the saturated liquid at the triple point.
+ The entropy and enthalpy follow the IAPWS-95 convention,
+ which sets the tabulated internal energy and entropy to zero for the saturated liquid at the triple point;
+ as for the
+\family typewriter
+Helmholtz
+\family default
+response,
+ the internal energy of the fluid exceeds the tabulated value by 
+\begin_inset Formula $P_{r}/\rho$
+\end_inset
+
+.
  The referential state,
  unit system,
  branch selection and warnings are those of the 
@@ -121477,6 +121564,7 @@ Fourier's law
 \end_layout
 
 \begin_layout Standard
+\align center
 \begin_inset VSpace defskip
 \end_inset
 
@@ -121796,6 +121884,7 @@ variable
 \end_layout
 
 \begin_layout Standard
+\align center
 \begin_inset VSpace defskip
 \end_inset
 
@@ -122727,6 +122816,7 @@ nolink "false"
 \end_layout
 
 \begin_layout Standard
+\align center
 \begin_inset VSpace defskip
 \end_inset
 
