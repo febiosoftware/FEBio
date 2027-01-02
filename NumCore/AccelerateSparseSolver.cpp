@@ -33,6 +33,7 @@
 #include "MatrixTools.h"
 #include <FECore/log.h>
 #include <cmath>
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <string.h>
@@ -52,6 +53,34 @@
 #else
 #define FEBIO_ACCELERATE_HAS_LU 0
 #endif
+
+// Hungarian (MC64-like) scaling was added to Accelerate in macOS 26 / iOS 26.
+#if (defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && (__MAC_OS_X_VERSION_MAX_ALLOWED >= 260000)) \
+ || (defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && (__IPHONE_OS_VERSION_MAX_ALLOWED >= 260000))
+#define FEBIO_ACCELERATE_HAS_HUNGARIAN 1
+#else
+#define FEBIO_ACCELERATE_HAS_HUNGARIAN 0
+#endif
+
+// Threshold partial pivoting (LU_TPP, LDLT_TPP, and the LU / LDLT defaults,
+// which are currently TPP) accepts a pivot only if it is at least
+// pivotTolerance times the largest entry in its column.
+//
+// When pivot_tolerance is not set, the threshold is adaptive. It starts at 0,
+// which is fastest whenever the matrix needs no pivoting, and every solve checks
+// the relative residual |b - A x|_inf / |b|_inf (one sparse matrix-vector
+// product). If that exceeds kPivotResidualTol, or is not finite, the matrix is
+// refactored with kDefaultPivotTolerance, which is kept for the rest of the run.
+// Measured: a threshold of 0 gave NaN on fl01 with zero diagonal entries (arm64)
+// or inaccurate solves (50 instead of 31 Newton iterations, develop); any
+// threshold >= 1e-6 fixes both, but makes fs01 (fluid-FSI, ~60 quasi-Newton
+// solves per factorization) about 2x slower than a threshold of 0, with which
+// fs01 is accurate. 0.01 is the usual fixed default (HSL MA57, SSIDS).
+// The residual cutoff sits between the worst accurate solve measured with a
+// threshold of 0 (1.05e-8, mp01; fs01 4.4e-9) and the inaccurate fl01 solves
+// on develop (6.1e-6).
+static const double kDefaultPivotTolerance = 0.01;
+static const double kPivotResidualTol      = 1e-7;
 
 #ifdef HAS_ACCEL
 
@@ -73,6 +102,7 @@ public:
     long* colS;
     std::vector<long> pointers;
     SparseIterativeStatus_t SStatus;
+    SparseFactorization_t m_factType;   // factorization used by the combined symbolic + numeric call
 #endif
 
     // partition-aware diagonal scaling
@@ -122,7 +152,7 @@ public:
     std::string m_sfscaling;
 
     int     m_fscaling;      // Accelerate's own scaling during numeric factorization
-    double  m_pivotTol;      // pivot tolerance for threshold partial pivoting, [0, 0.5]
+    double  m_pivotTol;      // pivot tolerance for threshold partial pivoting, [0, 0.5]; < 0: kDefaultPivotTolerance
 
     // Cholesky-first for symmetric matrices with factorization = "default".
     // m_cholAuto: the current symbolic factorization is the automatic Cholesky
@@ -134,17 +164,54 @@ public:
     bool    m_cholAuto;
     bool    m_cholFailed;
 
+    // factor_scaling = hungarian_ordering is in effect: Accelerate accepts it
+    // only in a combined symbolic + numeric SparseFactor() call, so FactorNow()
+    // redoes the symbolic analysis every time (the matching depends on values).
+    bool    m_hungarianCombined;
+
     // LU-first for general matrices with factorization = "default".
-    // Accelerate's LU (also LU_TPP) returns NaN for matrices with zero
-    // diagonal entries, e.g. the saddle-point tangent of steady-state fluid /
-    // fluid-FSI / multiphasic-FSI analyses (the continuity equation has no
-    // diagonal term when the time derivatives are dropped). QR handles them.
-    // m_luAuto: the current symbolic factorization is the automatic LU choice
-    //           (so a zero diagonal found at factorization time falls back to QR).
-    // m_qrFallback: a zero diagonal was found once in this run; use QR from now
-    //           on. Not reset by Destroy(), like m_cholFailed.
+    // With a nonzero pivot threshold, Accelerate's LU (TPP) also handles the
+    // saddle-point tangents with zero diagonal entries (steady-state fluid,
+    // fluid-FSI, multiphasic-FSI). As a safety net, a failed LU factorization or
+    // a non-finite LU solution switches to QR, which is slower but always stable.
+    // m_luAuto: the current factorization is the automatic LU choice
+    //           (so a failure may fall back to QR).
+    // m_qrFallback: LU failed once in this run; use QR from now on.
+    //           Not reset by Destroy(), like m_cholFailed.
     bool    m_luAuto;
     bool    m_qrFallback;
+
+    // Adaptive pivot threshold (pivot_tolerance not set; see kPivotResidualTol).
+    // m_tpp: the current factorization uses threshold partial pivoting.
+    // m_pivotRaised: a residual check failed with a threshold of 0; use
+    //           kDefaultPivotTolerance for the rest of the run (not reset by Destroy()).
+    bool    m_tpp;
+    bool    m_pivotRaised;
+    std::vector<double> m_res;   // scratch for the residual check
+
+#ifdef __APPLE__
+    // Abandon the automatic LU and redo the symbolic analysis for QR.
+    bool switchAutoLUToQR(const char* reason)
+    {
+        feLogWarningEx(m_fem, "Accelerate solver: %s.\n"
+                              "Switching to QR factorization for the rest of this run.", reason);
+        if (m_isFactored) { SparseCleanup(ASF); m_isFactored = false; }
+        if (m_isSymbolic) { SparseCleanup(ASS); m_isSymbolic = false; }
+        m_luAuto            = false;
+        m_qrFallback        = true;
+        m_tpp               = false;
+        m_hungarianCombined = false;
+        SNFO.scalingMethod  = SparseScalingDefault;   // QR: scaling is not supported
+        SSFO.orderMethod    = SparseOrderDefault;     // COLAMD, as for QR in PreProcess()
+        ASS = SparseFactor(SparseFactorizationQR, SMS, SSFO);
+        if (ASS.status != SparseStatusOK) {
+            feLogErrorEx(m_fem, "Accelerate solver: symbolic QR factorization failed (status = %d).", (int)ASS.status);
+            return false;
+        }
+        m_isSymbolic = true;
+        return true;
+    }
+#endif
 
 public:
     //! Resolved solve strategy. The legacy boolean "iterative" parameter is
@@ -175,15 +242,18 @@ public:
         m_print_level = 0;
         m_scaling     = PartitionScalingOff;
         m_fscaling    = FSDefault;
-        m_pivotTol    = 0;             // < 0 means "leave Accelerate's default alone"
+        m_pivotTol    = -1;            // < 0 means "use kDefaultPivotTolerance"
         m_strategy    = SSDirect;
         m_pcMaxAge    = 0;
         m_pcAge       = 0;
         m_pcRefactor  = false;
         m_cholAuto    = false;
         m_cholFailed  = false;
+        m_hungarianCombined = false;
         m_luAuto      = false;
         m_qrFallback  = false;
+        m_tpp         = false;
+        m_pivotRaised = false;
         m_n = m_nnz = m_nrhs = 0;
         colS = nullptr;
     }
@@ -219,7 +289,7 @@ BEGIN_FECORE_CLASS(AccelerateSparseSolver, LinearSolver)
     ADD_PARAMETER(imp->m_rtol       , "rtol");
     ADD_PARAMETER(imp->m_atol       , "atol");
     ADD_PARAMETER(imp->m_sscaling   , "partition_scaling")->setEnums("off\0on\0");
-    ADD_PARAMETER(imp->m_sfscaling  , "factor_scaling")->setEnums("none\0equilibration-inf\0default\0");
+    ADD_PARAMETER(imp->m_sfscaling  , "factor_scaling")->setEnums("none\0equilibriation_inf\0default\0hungarian\0hungarian_ordering\0");
     ADD_PARAMETER(imp->m_pivotTol   , "pivot_tolerance");
 END_FECORE_CLASS();
 
@@ -249,6 +319,10 @@ const EnumEntry g_fscaling[] = {
     { "default",            AccelerateSparseSolver::FSDefault           },
     { "none",               AccelerateSparseSolver::FSNone              },
     { "equilibriation_inf", AccelerateSparseSolver::FSEquilibriationInf },
+    { "equilibration_inf",  AccelerateSparseSolver::FSEquilibriationInf },   // correct spelling
+    { "equilibration-inf",  AccelerateSparseSolver::FSEquilibriationInf },   // spelling of older enum lists
+    { "hungarian",          AccelerateSparseSolver::FSHungarian         },
+    { "hungarian_ordering", AccelerateSparseSolver::FSHungarianOrdering },
     { nullptr, 0 }
 };
 
@@ -354,6 +428,22 @@ static bool luAvailable()
     if (__builtin_available(macOS 15.5, iOS 18.5, *)) return true;
 #endif
     return false;
+}
+
+static bool hungarianAvailable()
+{
+#if FEBIO_ACCELERATE_HAS_HUNGARIAN
+    if (__builtin_available(macOS 26.0, iOS 26.0, *)) return true;
+#endif
+    return false;
+}
+
+// True for the LU factorizations (Accelerate's values 80-83). Compared as
+// integers so that this compiles against SDKs older than macOS 15.5.
+static bool isLUFactorization(SparseFactorization_t ftype)
+{
+    const int n = (int) ftype;
+    return (n >= 80) && (n <= 83);
 }
 
 static bool toSparseFactorization(int ftype, bool bsymm, SparseFactorization_t& out)
@@ -677,6 +767,8 @@ bool AccelerateSparseSolver::PreProcess()
             switch (imp->m_fscaling) {
                 case FSNone:              imp->SNFO.scalingMethod = SparseScalingUser;              break;
                 case FSEquilibriationInf: imp->SNFO.scalingMethod = SparseScalingEquilibriationInf; break;
+                case FSHungarian:         // set below, once the factorization type is known
+                case FSHungarianOrdering:
                 case FSDefault:
                 default:                  imp->SNFO.scalingMethod = SparseScalingDefault;           break;
             }
@@ -685,7 +777,9 @@ bool AccelerateSparseSolver::PreProcess()
             // (LDLTTPP, LUTPP, and the LU/LDLT defaults which currently are
             // TPP). Accelerate clamps this to [0, 0.5]; a negative value here
             // means the user did not set it, so leave the struct's default.
-            if (imp->m_pivotTol >= 0.0) imp->SNFO.pivotTolerance = imp->m_pivotTol;
+            if      (imp->m_pivotTol >= 0.0) imp->SNFO.pivotTolerance = imp->m_pivotTol;
+            else if (imp->m_pivotRaised)     imp->SNFO.pivotTolerance = kDefaultPivotTolerance;
+            else                             imp->SNFO.pivotTolerance = 0.0;   // adaptive: start at 0
 
             const bool bsymm = (imp->m_mtype != 11);
 
@@ -734,6 +828,42 @@ bool AccelerateSparseSolver::PreProcess()
             if (!bsymm && (imp->m_ftype == FTSparseFactorizationDefault)) {
                 if (imp->m_qrFallback) ftype = SparseFactorizationQR;
                 else if (ftype != SparseFactorizationQR) imp->m_luAuto = true;
+            }
+
+            // Which factorizations use threshold partial pivoting (the LU and
+            // LDLT defaults are currently TPP). Compared as integers so that
+            // this compiles against SDKs older than macOS 15.5.
+            {
+                const int nf = (int) ftype;
+                imp->m_tpp = (nf == (int)SparseFactorizationLDLT) || (nf == (int)SparseFactorizationLDLTTPP)
+                          || (nf == 80) || (nf == 83);
+            }
+
+            // Hungarian (MC64-like) scaling: LU only, macOS 26 or later.
+            imp->m_hungarianCombined = false;
+            if ((imp->m_fscaling == FSHungarian) || (imp->m_fscaling == FSHungarianOrdering)) {
+                const char* szscl = (imp->m_fscaling == FSHungarian ? "hungarian" : "hungarian_ordering");
+                if (!isLUFactorization(ftype)) {
+                    feLogWarning("Accelerate solver: factor_scaling = %s applies to LU factorizations only.\n"
+                                 "Using the default scaling instead.", szscl);
+                }
+                else if (!hungarianAvailable()) {
+                    feLogWarning("Accelerate solver: factor_scaling = %s requires macOS 26 / iOS 26 or later.\n"
+                                 "Using the default scaling instead.", szscl);
+                }
+                else {
+#if FEBIO_ACCELERATE_HAS_HUNGARIAN
+                    if (__builtin_available(macOS 26.0, iOS 26.0, *)) {
+                        if (imp->m_fscaling == FSHungarian)
+                            imp->SNFO.scalingMethod = SparseScalingHungarianScalingOnly;
+                        else {
+                            imp->SNFO.scalingMethod = SparseScalingHungarianScalingAndOrdering;
+                            imp->m_hungarianCombined = true;
+                            imp->m_factType = ftype;
+                        }
+                    }
+#endif
+                }
             }
 
             // COLAMD computes an ordering for A^T A. That is exactly what the
@@ -918,32 +1048,14 @@ bool AccelerateSparseSolver::FactorNow()
             imp->m_isFactored = false;
         }
 
-        // Automatic LU: Accelerate's LU produces NaN solutions when the matrix has zero
-        // diagonal entries (saddle-point systems, e.g. steady-state fluid analyses).
-        // Detect them here and redo the symbolic analysis for QR (COLAMD ordering).
-        if (imp->m_luAuto && !imp->m_qrFallback)
-        {
-            int nzd = 0;
-            const int nrow = imp->m_pA->Rows();
-            for (int i=0; i<nrow; ++i) if (imp->m_pA->diag(i) == 0.0) ++nzd;
-            if (nzd > 0)
-            {
-                feLogWarning("Accelerate solver: the matrix has %d zero diagonal entries, for which LU is unreliable.\n"
-                             "Switching to QR factorization for the rest of this run.", nzd);
-                SparseCleanup(imp->ASS);
-                imp->m_isSymbolic = false;
-                imp->m_luAuto     = false;
-                imp->m_qrFallback = true;
-                imp->SSFO.orderMethod = SparseOrderDefault;   // COLAMD, as for QR in PreProcess()
-                imp->ASS = SparseFactor(SparseFactorizationQR, imp->SMS, imp->SSFO);
-                if (imp->ASS.status != SparseStatusOK) {
-                    feLogError("Accelerate solver: symbolic QR factorization failed (status = %d).", (int)imp->ASS.status);
-                    return false;
-                }
-                imp->m_isSymbolic = true;
-            }
+#if FEBIO_ACCELERATE_HAS_HUNGARIAN
+        if (imp->m_hungarianCombined) {
+            // hungarian_ordering: Accelerate requires the combined symbolic + numeric call.
+            if (__builtin_available(macOS 26.0, iOS 26.0, *))
+                imp->ASF = SparseFactor(imp->m_factType, imp->A, imp->SSFO, imp->SNFO);
         }
-
+        else
+#endif
         imp->ASF = SparseFactor(imp->ASS, imp->A, imp->SNFO);
 
         // Automatic Cholesky failed: the matrix is not (numerically) positive
@@ -961,6 +1073,7 @@ bool AccelerateSparseSolver::FactorNow()
             imp->m_isSymbolic = false;
             imp->m_cholAuto   = false;
             imp->m_cholFailed = true;
+            imp->m_tpp        = true;
 
             imp->ASS = SparseFactor(SparseFactorizationLDLTTPP, imp->SMS, imp->SSFO);
             if (imp->ASS.status != SparseStatusOK) {
@@ -969,6 +1082,14 @@ bool AccelerateSparseSolver::FactorNow()
             }
             imp->m_isSymbolic = true;
 
+            imp->ASF = SparseFactor(imp->ASS, imp->A, imp->SNFO);
+        }
+
+        // Automatic LU failed: fall back to QR for the rest of the run.
+        if (imp->m_luAuto && (imp->ASF.status != SparseStatusOK))
+        {
+            SparseCleanup(imp->ASF);
+            if (!imp->switchAutoLUToQR("LU factorization failed")) return false;
             imp->ASF = SparseFactor(imp->ASS, imp->A, imp->SNFO);
         }
 
@@ -1032,6 +1153,47 @@ bool AccelerateSparseSolver::BackSolve(double* x, double* b)
     if (__builtin_available(macOS 10.13, *)) {
         if (strat == SSDirect) {
             SparseSolve(imp->ASF, B, X);
+
+            // Adaptive pivot threshold: check the residual of a solve done with
+            // a threshold of 0; if it is poor, refactor with the default threshold.
+            if (imp->m_tpp && (imp->m_pivotTol < 0.0) && !imp->m_pivotRaised) {
+                imp->m_res.resize(n);
+                DenseVector_Double R; R.count = n; R.data = imp->m_res.data();
+                SparseMultiply(imp->A, X, R);            // R = A x
+                double rmax = 0.0, bmax = 0.0;
+                for (int i = 0; i < n; ++i) {
+                    const double ri = std::fabs(rhs[i] - imp->m_res[i]);
+                    rmax = (std::isfinite(ri) ? std::max(rmax, ri) : INFINITY);
+                    bmax = std::max(bmax, std::fabs(rhs[i]));
+                }
+                const double rel = (bmax > 0.0 ? rmax / bmax : rmax);
+                if (imp->m_print_level > 0) feLog("\tAccelerate solver: relative residual = %lg\n", rel);
+                if (!(rel <= kPivotResidualTol)) {
+                    feLog("\tAccelerate solver: relative residual %lg with no pivot threshold; "
+                          "refactoring with pivot_tolerance = %lg for the rest of the run.\n", rel, kDefaultPivotTolerance);
+                    imp->m_pivotRaised = true;
+                    imp->SNFO.pivotTolerance = kDefaultPivotTolerance;
+                    if (!FactorNow()) return false;
+                    SparseSolve(imp->ASF, B, X);
+                }
+            }
+
+            // Safety net for the automatic LU: a non-finite solution means LU
+            // broke down on this matrix. Refactor with QR and solve again.
+            if (imp->m_luAuto) {
+                bool bfinite = true;
+                for (int i = 0; i < n; ++i) if (!std::isfinite(x[i])) { bfinite = false; break; }
+                if (!bfinite) {
+                    if (!imp->switchAutoLUToQR("LU produced a non-finite solution")) return false;
+                    imp->ASF = SparseFactor(imp->ASS, imp->A, imp->SNFO);
+                    if (imp->ASF.status != SparseStatusOK) {
+                        feLogError("Accelerate solver: QR factorization failed (status = %d).", (int)imp->ASF.status);
+                        return false;
+                    }
+                    imp->m_isFactored = true;
+                    SparseSolve(imp->ASF, B, X);
+                }
+            }
         }
         else if (strat == SSFactorPreconditioned) {
             // GMRES preconditioned by the stored (stale) factorization.

@@ -138944,7 +138944,7 @@ pivot_tolerance
 \begin_inset Text
 
 \begin_layout Plain Layout
-threshold use by partial pivoting
+threshold used by partial pivoting (0 to 0.5)
 \end_layout
 
 \end_inset
@@ -138953,7 +138953,7 @@ threshold use by partial pivoting
 \begin_inset Text
 
 \begin_layout Plain Layout
--1 (Accelerate's default)
+-1 (adaptive)
 \end_layout
 
 \end_inset
@@ -138976,13 +138976,23 @@ The factorization methods include:
  1=LDLT,
  2=LDLTUnpivoted,
  3=LDLTSBK,
- 4=LDLTTPP ,
+ 4=LDLTTPP,
  5=QR,
  6=CholeskyAtA,
- 7=LU (default),
- 8=LUUnpivoted,
- 9=LUSPP,
- 10=LUTPP (use lower-case textual versions in configuration file).
+ 7=default,
+ 8=LU,
+ 9=LUUnpivoted,
+ 10=LUSPP,
+ 11=LUTPP (use lower-case textual versions in configuration file; the LU methods require macOS 15.5 or later).
+ With the default, a symmetric matrix is factored with Cholesky, switching to LDLTTPP for the rest of the run if Cholesky fails because the matrix is not positive definite.
+ A non-symmetric matrix is factored with LU (QR before macOS 15.5), switching to QR for the rest of the run if the LU factorization fails or gives a non-finite solution.
+ An explicitly requested factorization is always used as is.
+ When pivot_tolerance is not set, the pivot threshold of the threshold partial pivoting factorizations (LU,
+ LUTPP, LDLT, LDLTTPP) is adaptive: it starts at 0, which is fastest when the matrix needs no pivoting, and each solve checks the relative residual; if it exceeds 
+\begin_inset Formula $10^{-7}$
+\end_inset
+
+, the matrix is refactored with a threshold of 0.01, which is kept for the rest of the run.
  (
 \begin_inset Flex URL
 status open
@@ -138996,7 +139006,12 @@ https://developer.apple.com/documentation/accelerate/sparsefactorization_t
 ).
  factor_scaling includes 0=default,
  1=none,
- 2=equilibrium-inf).
+ 2=equilibrium-inf,
+ 3=hungarian,
+ 4=hungarian_ordering).
+ The two Hungarian options apply to LU factorizations only and require macOS 26 or later; otherwise the default scaling is used, with a warning.
+ They compute the row and column scalings from a maximum-weight matching (similar to MC64).
+ hungarian_ordering also uses the matching to move large entries onto the diagonal, at the cost of redoing the symbolic factorization at every factorization.
  The ordering algorithms include:
  0=AMD,
  1=Metis,
