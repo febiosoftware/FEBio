@@ -24087,7 +24087,8 @@ To set the actual fluid pressure
 
  in a fluid,
  fluid-FSI,
- or fluid-solutes analysis,
+ fluid-solutes,
+ or multiphasic-FSI analysis,
  use the 
 \emph on
 fluid pressure
@@ -24146,6 +24147,46 @@ nolink "false"
 \end_inset
 
 ).
+\end_layout
+
+\begin_layout Standard
+In fluid-solutes and multiphasic-FSI analyses the nodal degree of freedom (the fluid dilatation) determines the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+,
+ which differs from the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+ by the osmotic pressure.
+ In these analyses the value of <pressure> in the 
+\emph on
+fluid pressure
+\emph default
+ boundary condition is always the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ which is why FEBio Studio labels this parameter 
+\emph on
+actual fluid pressure
+\emph default
+.
+ FEBio converts 
+\begin_inset Formula $p$
+\end_inset
+
+ to 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ on the surface,
+ using the osmotic coefficient and solute concentrations of the underlying elements.
+ In a fluid or fluid-FSI analysis,
+ where there are no solutes,
+ the actual and effective fluid pressures are the same.
 \end_layout
 
 \begin_layout Subsection
