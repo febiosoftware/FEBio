@@ -317,6 +317,12 @@ void FEHexRefine2D::UpdateNewNodes(FEModel& fem)
 	// for now, store the position of these new nodes in an array
 	vector<vec3d> newPos(newNodes);
 
+	// squared tolerance for matching a new node to an existing node. This must be
+	// relative to the size of the edge or face that is split, since an absolute
+	// tolerance matches the midpoint of a small edge to one of its end nodes.
+	const double reltol = 1e-6;
+	vector<double> newTol(newNodes);
+
 	// get the position of new nodes
 	int n = 0;
 	for (int i = 0; i < topo.Edges(); ++i)
@@ -326,6 +332,7 @@ void FEHexRefine2D::UpdateNewNodes(FEModel& fem)
 			const FEEdgeList::EDGE& edge = topo.Edge(i);
 			vec3d r0 = mesh.Node(edge.node[0]).m_r0;
 			vec3d r1 = mesh.Node(edge.node[1]).m_r0;
+			newTol[n] = reltol * reltol * (r1 - r0).norm2();
 			newPos[n++] = (r0 + r1)*0.5;
 		}
 	}
@@ -338,6 +345,13 @@ void FEHexRefine2D::UpdateNewNodes(FEModel& fem)
 			int nn = face.ntype;
 			for (int j = 0; j < nn; ++j) r0 += mesh.Node(face.node[j]).m_r0;
 			r0 /= (double)nn;
+			double h2 = 0.0;
+			for (int j = 0; j < nn; ++j)
+			{
+				double d2 = (mesh.Node(face.node[j]).m_r0 - r0).norm2();
+				if (d2 > h2) h2 = d2;
+			}
+			newTol[n] = reltol * reltol * h2;
 			newPos[n++] = r0;
 		}
 	}
@@ -350,7 +364,7 @@ void FEHexRefine2D::UpdateNewNodes(FEModel& fem)
 	{
 		if (m_edgeList[i] >= 0)
 		{
-			int nodeId = findNodeInMesh(mesh, newPos[n++]);
+			int nodeId = findNodeInMesh(mesh, newPos[n], newTol[n]); n++;
 			if (nodeId >= 0)
 			{
 				assert(nodeId < m_N0);
@@ -365,7 +379,7 @@ void FEHexRefine2D::UpdateNewNodes(FEModel& fem)
 	{
 		if (m_faceList[i] >= 0)
 		{
-			int nodeId = findNodeInMesh(mesh, newPos[n++]);
+			int nodeId = findNodeInMesh(mesh, newPos[n], newTol[n]); n++;
 			if (nodeId >= 0)
 			{
 				assert(nodeId < m_N0);

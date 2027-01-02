@@ -79,6 +79,7 @@ SOFTWARE.*/
 #include "FEFluidDomainFactory.h"
 #include "FEFSIErosionVolumeRatio.h"
 #include "FEFluidStressCriterion.h"
+#include "FEFluidDilatationGradientCriterion.h"
 #include "FEFixedFluidVelocity.h"
 #include "FEPrescribedFluidVelocity.h"
 #include "FEFixedFluidDilatation.h"
@@ -319,6 +320,7 @@ REGISTER_FECORE_CLASS(FEFSIErosionVolumeRatio, "fsi-volume-erosion");
 //-----------------------------------------------------------------------------
 // Derived from FEMeshAdaptorCriterion
 REGISTER_FECORE_CLASS(FEFluidStressCriterion     , "fluid shear stress");
+REGISTER_FECORE_CLASS(FEFluidDilatationGradientCriterion, "fluid dilatation gradient");
 
 febio.SetActiveModule(0);
 }

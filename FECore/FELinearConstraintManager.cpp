@@ -34,6 +34,9 @@ SOFTWARE.*/
 #include "DumpStream.h"
 #include "FEDomain.h"
 #include "FEGlobalMatrix.h"
+#include "log.h"
+#include <functional>
+#include <string>
 
 //-----------------------------------------------------------------------------
 FELinearConstraintManager::FELinearConstraintManager(FEModel* fem) : m_fem(fem)
@@ -130,6 +133,10 @@ void FELinearConstraintManager::Serialize(DumpStream& ar)
 			m_LCT.resize(nr, nc);
 			ar.read(&m_LCT(0,0), sizeof(int), nr*nc);
 		}
+
+		// rebuild the resolved (flattened) constraints
+		ResolveConstraints();
+		m_up.assign(m_LinC.size(), 0.0);
 	}
 }
 
@@ -178,19 +185,17 @@ void FELinearConstraintManager::BuildMatrixProfile(FEGlobalMatrix& G)
 					{
 						// ... it does so we need to connect the 
 						// element to the linear constraint
-						FELinearConstraint* plc = m_LinC[n];
+						const vector<ResolvedDof>& cl = m_childList[n];
 						constraintList.push_back(n);
 						
-						int ns = (int)plc->Size();
+						int ns = (int)cl.size();
 
 						lm.resize(ne + ns);
 						for (int l = 0; l<ne; ++l) lm[l] = elm[l];
 
-						FELinearConstraint::dof_iterator is = plc->begin();
-						for (int l = ne; l<ne + ns; ++l, ++is) 
+						for (int l = 0; l<ns; ++l) 
 						{
-							int neq = mesh.Node((*is)->node).m_ID[(*is)->dof];
-							lm[l] = neq;
+							lm[ne + l] = mesh.Node(cl[l].node).m_ID[cl[l].dof];
 						}
 
 						G.build_add(lm);
@@ -209,18 +214,15 @@ void FELinearConstraintManager::BuildMatrixProfile(FEGlobalMatrix& G)
 			{
 				// do the constraint term
 				int n = 0;
-				for (int i = 0; i<constraintList.size(); ++i) n += (int)m_LinC[constraintList[i]]->Size();
+				for (int i = 0; i<constraintList.size(); ++i) n += (int)m_childList[constraintList[i]].size();
 				lm.resize(n);
 				n = 0;
 				for (int i = 0; i<constraintList.size(); ++i)
 				{
-					FELinearConstraint& lc = *m_LinC[constraintList[i]];
-					int ni = (int)lc.Size();
-					for (int j = 0; j<ni; ++j)
+					const vector<ResolvedDof>& cl = m_childList[constraintList[i]];
+					for (const ResolvedDof& sj : cl)
 					{
-						const FELinearConstraintDOF& sj = lc.GetChildDof(j);
-						int neq = mesh.Node(sj.node).m_ID[sj.dof];
-						lm[n++] = neq;
+						lm[n++] = mesh.Node(sj.node).m_ID[sj.dof];
 					}
 				}
 				G.build_add(lm);
@@ -274,23 +276,25 @@ void FELinearConstraintManager::PrepStep()
 {
 	FEMesh& mesh = m_fem->GetMesh();
 
+
+	if (m_up.size() != m_LinC.size()) m_up.assign(m_LinC.size(), 0.0);
+
 	for (int i=0; i<m_LinC.size(); ++i)
 	{
 		FELinearConstraint& lc = *m_LinC[i];
-		if (lc.IsActive())
+		if (lc.IsActive() && (i < (int)m_childList.size()))
 		{
 			FENode& node = mesh.Node(lc.GetParentNode());
 			double u = node.get(lc.GetParentDof());
 
 			double v = 0;
-			for (int j = 0; j < lc.Size(); ++j)
+			for (const ResolvedDof& dofj : m_childList[i])
 			{
-				const FELinearConstraintDOF& dofj = lc.GetChildDof(j);
 				FENode& nj = mesh.Node(dofj.node);
-				v += dofj.val * nj.get(dofj.dof);
+				v += dofj.Value() * nj.get(dofj.dof);
 			}
 
-			m_up[i] = v + lc.GetOffset() - u;
+			m_up[i] = v + ResolvedOffset(i) - u;
 		}
 	}
 }
@@ -318,6 +322,9 @@ void FELinearConstraintManager::InitTable()
 			m_LCT(n, m) = i;
 		}
 	}
+
+	// flatten chained constraints
+	ResolveConstraints();
 }
 
 //-----------------------------------------------------------------------------
@@ -330,24 +337,9 @@ bool FELinearConstraintManager::Activate()
 	// initialize the lookup table
 	InitTable();
 
-	// ensure that none of the parent nodes are child nodes in any of the active linear constraints
-	for (int i = 0; i<nlin; ++i)
-	{
-		FELinearConstraint& lci = *m_LinC[i];
-		if (lci.IsActive())
-		{
-			int n = (int)lci.Size();
-			for (int k = 0; k<n; ++k)
-			{
-				const FELinearConstraintDOF& childDOF = lci.GetChildDof(k);
-				int n = m_LCT(childDOF.node, childDOF.dof);
-				if (n != -1)
-				{
-					return false;
-				}
-			}
-		}
-	}
+	// chained constraints (a child dof that is the parent dof of another
+	// constraint) are flattened by ResolveConstraints, but cycles are not allowed
+	if (m_resolveError) return false;
 
 	// set the prescribed value array
 	m_up.assign(m_LinC.size(), 0.0);
@@ -364,40 +356,216 @@ bool FELinearConstraintManager::Activate()
 }
 
 //-----------------------------------------------------------------------------
+// A child dof of a linear constraint may itself be the parent dof of another
+// active linear constraint, e.g. when adaptive refinement places a hanging node
+// on an edge whose end node is also hanging. Such a child dof has no equation,
+// so the constraint is expressed in terms of free dofs by substituting the
+// child's own constraint (recursively):
+//   u_p = sum_c a_c u_c + d,  u_c = sum_k b_k u_k + e  =>  u_p = ... + a_c*(sum_k b_k u_k + e)
+// The resolved child lists and offsets are stored here, and the stored linear
+// constraints are left untouched, so that they remain valid when a constraint
+// in the chain is removed (e.g. when a hanging node is no longer hanging).
+// The coefficients and offsets may depend on time (load curves), so the resolved
+// lists store pointers to the coefficients, which are multiplied when used.
+// Returns false (and logs an error) if the constraints form a cycle.
+bool FELinearConstraintManager::ResolveConstraints()
+{
+	const int nlin = LinearConstraints();
+	m_childList.assign(nlin, vector<ResolvedDof>());
+	m_offsetTerms.assign(nlin, vector<ResolvedOffsetTerm>());
+	m_resolveError = false;
+	int nsubs = 0;
+
+	// 0 = not resolved, 1 = being resolved, 2 = resolved
+	vector<int> state(nlin, 0);
+	vector<int> stack;	// constraints being resolved (to report cycles)
+	const int nrows = m_LCT.rows();
+	const int ncols = m_LCT.columns();
+
+	// depth-first resolution
+	std::function<bool(int)> resolve = [&](int i) -> bool
+	{
+		if (state[i] == 2) return true;
+		if (state[i] == 1)
+		{
+			// report the parent dofs of the constraints in the cycle
+			std::string s;
+			size_t k0 = 0;
+			for (size_t k = 0; k < stack.size(); ++k) if (stack[k] == i) k0 = k;
+			for (size_t k = k0; k < stack.size(); ++k)
+			{
+				const FELinearConstraint& lk = *m_LinC[stack[k]];
+				s += "node " + std::to_string(lk.GetParentNode() + 1) + " (dof " + std::to_string(lk.GetParentDof()) + ") -> ";
+			}
+			s += "node " + std::to_string(m_LinC[i]->GetParentNode() + 1);
+			feLogErrorEx(m_fem, "Linear constraints form a cycle:\n%s", s.c_str());
+			return false;
+		}
+		state[i] = 1;
+		stack.push_back(i);
+
+		FELinearConstraint& lc = *m_LinC[i];
+		vector<ResolvedDof>& cl = m_childList[i];
+		vector<ResolvedOffsetTerm>& ot = m_offsetTerms[i];
+		ot.push_back({ i, {} });
+
+		FELinearConstraint::dof_iterator it = lc.begin();
+		for (int k = 0; k < (int)lc.Size(); ++k, ++it)
+		{
+			FELinearConstraintDOF& c = *(*it);
+			int l = -1;
+			if ((c.node >= 0) && (c.node < nrows) && (c.dof >= 0) && (c.dof < ncols)) l = m_LCT(c.node, c.dof);
+			if (l < 0) cl.push_back({ c.node, c.dof, { &c.val } });
+			else
+			{
+				// the child dof is constrained: substitute its constraint
+				if (resolve(l) == false) return false;
+				for (const ResolvedDof& d : m_childList[l])
+				{
+					ResolvedDof r = d;
+					r.coef.insert(r.coef.begin(), &c.val);
+					cl.push_back(r);
+				}
+				for (const ResolvedOffsetTerm& t : m_offsetTerms[l])
+				{
+					ResolvedOffsetTerm r = t;
+					r.coef.insert(r.coef.begin(), &c.val);
+					ot.push_back(r);
+				}
+				nsubs++;
+			}
+		}
+
+		state[i] = 2;
+		stack.pop_back();
+		return true;
+	};
+
+	for (int i = 0; i < nlin; ++i)
+	{
+		if (m_LinC[i]->IsActive() && (resolve(i) == false))
+		{
+			m_resolveError = true;
+			return false;
+		}
+	}
+	if (nsubs > 0) feLogEx(m_fem, "\tChained linear constraints resolved : %d\n", nsubs);
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+// the (current) offset of the resolved constraint i
+double FELinearConstraintManager::ResolvedOffset(int i) const
+{
+	double off = 0.0;
+	for (const ResolvedOffsetTerm& t : m_offsetTerms[i])
+	{
+		double w = 1.0;
+		for (const double* c : t.coef) w *= *c;
+		off += w * m_LinC[t.lc]->GetOffset();
+	}
+	return off;
+}
+
+//-----------------------------------------------------------------------------
+// Returns true if any of the nodes in en is the parent node of an active linear
+// constraint. This is used to skip the (many) elements that are not affected.
+bool FELinearConstraintManager::HasConstrainedNode(const vector<int>& en) const
+{
+	const int nrows = m_LCT.rows();
+	const int ncols = m_LCT.columns();
+	for (int n : en)
+	{
+		if ((n < 0) || (n >= nrows)) continue;
+		for (int k = 0; k < ncols; ++k)
+			if (m_LCT(n, k) >= 0) return true;
+	}
+	return false;
+}
+
+//-----------------------------------------------------------------------------
+// Element vectors and matrices store, for each node, the dofs in the order of the
+// dof list of the domain (or surface) that assembled them. That order need not
+// match the global dof indices: fluid elements, for instance, store wx, wy, wz, ef,
+// which are not global dofs 0..3. This function finds the global dof index of each
+// of the ndn dof slots of a node. A slot is identified from the equation number it
+// carries on any node of the element, since an equation number (or prescribed-dof
+// code) belongs to exactly one dof of a node. The parent dof of a linear constraint
+// carries no equation number (-1), so it is identified from the other nodes.
+// A slot that is -1 on all nodes of the element (fixed, inactive or constrained
+// on every node) cannot be identified and is set to -1. Such a slot is skipped by
+// the assembly, which only loses contributions in the unusual case where the dof
+// is fixed on every node of the element, but free on a child node outside it.
+void FELinearConstraintManager::ElementDofMap(const vector<int>& en, const vector<int>& lm, int ndn, vector<int>& dofs) const
+{
+	FEMesh& mesh = m_fem->GetMesh();
+	const int nodes = (int)en.size();
+	dofs.assign(ndn, -1);
+	for (int k = 0; k < ndn; ++k)
+	{
+		for (int n = 0; n < nodes; ++n)
+		{
+			int i = n * ndn + k;
+			if ((en[n] < 0) || (i >= (int)lm.size()) || (lm[i] == -1)) continue;
+
+			const vector<int>& id = mesh.Node(en[n]).m_ID;
+			for (int d = 0; d < (int)id.size(); ++d)
+			{
+				if (id[d] == lm[i]) { dofs[k] = d; break; }
+			}
+			if (dofs[k] >= 0) break;
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Returns the linear constraint of element-local dof i, or -1 if it is not the
+// parent dof of a linear constraint.
+int FELinearConstraintManager::LocalConstraint(const vector<int>& en, const vector<int>& dofs, int i) const
+{
+	const int ndn = (int)dofs.size();
+	if (ndn == 0) return -1;
+	int nodei = i / ndn;
+	if (nodei >= (int)en.size()) return -1;
+	int node = en[nodei];
+	int dof = dofs[i % ndn];
+	if ((node < 0) || (node >= m_LCT.rows()) || (dof < 0) || (dof >= m_LCT.columns())) return -1;
+	return m_LCT(node, dof);
+}
+
+//-----------------------------------------------------------------------------
 void FELinearConstraintManager::AssembleResidual(vector<double>& R, vector<int>& en, vector<int>& elm, vector<double>& fe)
 {
+	if (en.empty() || !HasConstrainedNode(en)) return;
+
 	FEMesh& mesh = m_fem->GetMesh();
 
 	int ndof = (int)fe.size();
 	int ndn = ndof / (int)en.size();
-	const int nodes = (int)en.size();
+
+	// global dof index of each dof slot of the element's nodes
+	vector<int> dofs;
+	ElementDofMap(en, elm, ndn, dofs);
 
 	// loop over all degrees of freedom of this element
 	for (int i = 0; i<ndof; ++i)
 	{
-		int nodei = i / ndn;
-		if (nodei < nodes) {
-			// see if this dof belongs to a linear constraint
-			int l = m_LCT(en[nodei], i%ndn);
-			if (l >= 0)
-			{
-				// if so, get the linear constraint
-				FELinearConstraint& lc = *m_LinC[l];
-				assert(elm[i] == -1);
+		// see if this dof belongs to a linear constraint
+		int l = LocalConstraint(en, dofs, i);
+		if (l >= 0)
+		{
+			assert(elm[i] == -1);
 
-				// now loop over all child nodes and
-				// add the contribution to the residual
-				int ns = (int)lc.Size();
-				FELinearConstraint::dof_iterator is = lc.begin();
-				for (int j = 0; j < ns; ++j, ++is)
+			// now loop over all (resolved) child dofs and
+			// add the contribution to the residual
+			for (const ResolvedDof& cj : m_childList[l])
+			{
+				int I = mesh.Node(cj.node).m_ID[cj.dof];
+				if (I >= 0)
 				{
-					int I = mesh.Node((*is)->node).m_ID[(*is)->dof];
-					if (I >= 0)
-					{
-						double A = (*is)->val;
+					double A = cj.Value();
 #pragma omp atomic
-						R[I] += A*fe[i];
-					}
+					R[I] += A*fe[i];
 				}
 			}
 		}
@@ -413,36 +581,39 @@ void FELinearConstraintManager::AssembleStiffness(FEGlobalMatrix& G, vector<doub
 	// (rigid matrices will not have the node list set and therefore should be ignored, since
 	// you cannot use rigid nodes in linear constraints)
 	if (en.size() == 0) return;
+	if (!HasConstrainedNode(en)) return;
 
-	int ndof = ke.rows();
-	int ndn = ndof / (int)en.size();
-	const int nodes = (int)en.size();
+	int nrows = ke.rows();
+	int ncols = ke.columns();
+	int ndni = nrows / (int)en.size();
+	int ndnj = ncols / (int)en.size();
+
+	// global dof index of each dof slot of the element's nodes,
+	// for the rows and for the columns
+	vector<int> dofi, dofj;
+	ElementDofMap(en, lmi, ndni, dofi);
+	ElementDofMap(en, lmj, ndnj, dofj);
 
 	SparseMatrix& K = *(&G);
 
 	// loop over all stiffness components 
 	// and correct for linear constraints
-	for (int i = 0; i<ndof; ++i)
+	for (int i = 0; i<nrows; ++i)
 	{
-		int nodei = i / ndn;
-		int li = (nodei < nodes ? m_LCT(en[nodei], i%ndn) : -1);
-		for (int j = 0; j < ndof; ++j)
+		int li = LocalConstraint(en, dofi, i);
+		for (int j = 0; j < ncols; ++j)
 		{
-			int nodej = j / ndn;
-			int lj = (nodej < nodes ? m_LCT(en[nodej], j%ndn) : -1);
+			int lj = LocalConstraint(en, dofj, j);
 			if ((li >= 0) && (lj < 0))
 			{
 				// dof i is constrained
-				FELinearConstraint& Li = *m_LinC[li];
-
 				assert(lmi[i] == -1);
 
-				FELinearConstraint::dof_iterator is = Li.begin();
-				for (int k = 0; k < (int)Li.Size(); ++k, ++is)
+				for (const ResolvedDof& ci : m_childList[li])
 				{
-					int I = mesh.Node((*is)->node).m_ID[(*is)->dof];
+					int I = mesh.Node(ci.node).m_ID[ci.dof];
 					int J = lmj[j];
-					double kij = (*is)->val*ke[i][j];
+					double kij = ci.Value()*ke[i][j];
 					if ((J >= 0) && (I >= 0)) K.add(I, J, kij);
 					else
 					{
@@ -455,16 +626,13 @@ void FELinearConstraintManager::AssembleStiffness(FEGlobalMatrix& G, vector<doub
 			else if ((lj >= 0) && (li < 0))
 			{
 				// dof j is constrained
-				FELinearConstraint& Lj = *m_LinC[lj];
-
 				assert(lmj[j] == -1);
 
-				FELinearConstraint::dof_iterator js = Lj.begin();
-				for (int k = 0; k < (int)Lj.Size(); ++k, ++js)
+				for (const ResolvedDof& cj : m_childList[lj])
 				{
 					int I = lmi[i];
-					int J = mesh.Node((*js)->node).m_ID[(*js)->dof];
-					double kij = (*js)->val*ke[i][j];
+					int J = mesh.Node(cj.node).m_ID[cj.dof];
+					double kij = cj.Value()*ke[i][j];
 					if ((J >= 0) && (I >= 0)) K.add(I, J, kij);
 					else
 					{
@@ -475,7 +643,7 @@ void FELinearConstraintManager::AssembleStiffness(FEGlobalMatrix& G, vector<doub
 				}
 
 				// adjust right-hand side for inhomogeneous linear constraints
-				if (Lj.GetOffset() != 0.0)
+				if (ResolvedOffset(lj) != 0.0)
 				{
 					double ri = ke[i][j] * m_up[lj];
 					int I = lmi[i];
@@ -485,23 +653,16 @@ void FELinearConstraintManager::AssembleStiffness(FEGlobalMatrix& G, vector<doub
 			else if ((li >= 0) && (lj >= 0))
 			{
 				// both dof i and j are constrained
-				FELinearConstraint& Li = *m_LinC[li];
-				FELinearConstraint& Lj = *m_LinC[lj];
-
-				FELinearConstraint::dof_iterator is = Li.begin();
-				FELinearConstraint::dof_iterator js = Lj.begin();
-
 				assert(lmi[i] == -1);
 				assert(lmj[j] == -1);
 
-				for (int k = 0; k < (int)Li.Size(); ++k, ++is)
+				for (const ResolvedDof& ci : m_childList[li])
 				{
-					js = Lj.begin();
-					for (int l = 0; l < (int)Lj.Size(); ++l, ++js)
+					for (const ResolvedDof& cj : m_childList[lj])
 					{
-						int I = mesh.Node((*is)->node).m_ID[(*is)->dof];
-						int J = mesh.Node((*js)->node).m_ID[(*js)->dof];;
-						double kij = ke[i][j] * (*is)->val*(*js)->val;
+						int I = mesh.Node(ci.node).m_ID[ci.dof];
+						int J = mesh.Node(cj.node).m_ID[cj.dof];
+						double kij = ke[i][j] * ci.Value()*cj.Value();
 
 						if ((J >= 0) && (I >= 0)) K.add(I, J, kij);
 						else
@@ -514,13 +675,12 @@ void FELinearConstraintManager::AssembleStiffness(FEGlobalMatrix& G, vector<doub
 				}
 
 				// adjust for inhomogeneous linear constraints
-				if (Lj.GetOffset() != 0.0)
+				if (ResolvedOffset(lj) != 0.0)
 				{
-					is = Li.begin();
-					for (int k = 0; k < (int)Li.Size(); ++k, ++is)
+					for (const ResolvedDof& ci : m_childList[li])
 					{
-						int I = mesh.Node((*is)->node).m_ID[(*is)->dof];
-						double ri = (*is)->val * ke[i][j] * m_up[lj];
+						int I = mesh.Node(ci.node).m_ID[ci.dof];
+						double ri = ci.Value() * ke[i][j] * m_up[lj];
 						if (I >= 0) R[I] -= ri;
 					}
 				}
@@ -535,25 +695,25 @@ void FELinearConstraintManager::Update()
 {
 	FEMesh& mesh = m_fem->GetMesh();
 
+
 	int nlin = LinearConstraints();
 	for (int n = 0; n<nlin; ++n)
 	{
 		FELinearConstraint& lc = LinearConstraint(n);
-		if (lc.IsActive())
+		if (lc.IsActive() && (n < (int)m_childList.size()))
 		{
-			// evaluate the linear constraint
+			// evaluate the linear constraint, using the resolved child dofs,
+			// which are not parent dofs of other constraints
 			double d = 0;
-			int ns = (int)lc.Size();
-			FELinearConstraint::dof_iterator si = lc.begin();
-			for (int i = 0; i < ns; ++i, ++si)
+			for (const ResolvedDof& cj : m_childList[n])
 			{
-				FENode& childNode = mesh.Node((*si)->node);
-				d += (*si)->val * childNode.get((*si)->dof);
+				FENode& childNode = mesh.Node(cj.node);
+				d += cj.Value() * childNode.get(cj.dof);
 			}
 
 			// assign to parent node
 			FENode& parentNode = mesh.Node(lc.GetParentNode());
-			parentNode.set(lc.GetParentDof(), d + lc.GetOffset());
+			parentNode.set(lc.GetParentDof(), d + ResolvedOffset(n));
 		}
 	}
 

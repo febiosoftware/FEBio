@@ -743,6 +743,10 @@ void FEBiphasicSolver::UpdateKinematics(vector<double>& ui)
 
 	// update poroelastic data
 	UpdatePoro(ui);
+
+	// the linear constraints were enforced above, before the nodal pressures
+	// were updated, so enforce them again for the pressure dofs
+	if (LCM.LinearConstraints() > 0) LCM.Update();
 }
 
 //-----------------------------------------------------------------------------

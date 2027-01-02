@@ -44,7 +44,7 @@ FEFluidResidualVector::~FEFluidResidualVector()
 }
 
 //-----------------------------------------------------------------------------
-void FEFluidResidualVector::Assemble(vector<int>& en, vector<int>& elm, vector<double>& fe)
+void FEFluidResidualVector::Assemble(vector<int>& en, vector<int>& elm, vector<double>& fe, bool bdom)
 {
     
     vector<double>& R = m_R;

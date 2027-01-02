@@ -90,9 +90,36 @@ public:
 protected:
 	void InitTable();
 
+	// true if any node in en is the parent node of an active linear constraint
+	bool HasConstrainedNode(const vector<int>& en) const;
+
+	// find the global dof index of each element-local dof slot
+	void ElementDofMap(const vector<int>& en, const vector<int>& lm, int ndn, vector<int>& dofs) const;
+
+	// linear constraint of element-local dof i (or -1)
+	int LocalConstraint(const vector<int>& en, const vector<int>& dofs, int i) const;
+
+	// flatten chained constraints into m_childList and m_offsetTerms
+	bool ResolveConstraints();
+
+	// current offset of a resolved constraint
+	double ResolvedOffset(int i) const;
+
 private:
 	FEModel* m_fem;
 	vector<FELinearConstraint*>	m_LinC;		//!< linear constraints data
 	table<int>					m_LCT;		//!< linear constraint table
 	vector<double>				m_up;		//!< the inhomogenous component of the linear constraint
+
+	// constraints expressed in terms of unconstrained dofs (chains flattened)
+	// The coefficient of a resolved dof is the product of the coefficients along
+	// the chain, which are stored as pointers since they may depend on time.
+	struct ResolvedDof {
+		int node; int dof; std::vector<const double*> coef;
+		double Value() const { double v = 1.0; for (const double* c : coef) v *= *c; return v; }
+	};
+	struct ResolvedOffsetTerm { int lc; std::vector<const double*> coef; };
+	vector< vector<ResolvedDof> >			m_childList;	//!< resolved child dofs of each constraint
+	vector< vector<ResolvedOffsetTerm> >	m_offsetTerms;	//!< terms of the resolved offset of each constraint
+	bool							m_resolveError = false;
 };

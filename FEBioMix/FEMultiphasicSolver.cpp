@@ -1038,6 +1038,10 @@ void FEMultiphasicSolver::UpdateKinematics(vector<double>& ui)
 
 	// update solute-poroelastic data
 	UpdateSolute(ui);
+
+	// the linear constraints were enforced above, before the nodal pressures
+	// and concentrations were updated, so enforce them again for those dofs
+	if (LCM.LinearConstraints() > 0) LCM.Update();
 }
 
 //-----------------------------------------------------------------------------
