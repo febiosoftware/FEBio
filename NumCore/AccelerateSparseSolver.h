@@ -95,6 +95,7 @@ public:
         OMSparseOrderMetis   = 1,   // "metis"
         OMSparseOrderCOLAMD  = 2,   // "colamd"
         OMSparseOrderDefault = 3,   // "default"
+        OMSparseOrderMTMetis = 4,   // "mtmetis" (multithreaded METIS; macOS 26 / iOS 26 or later)
     };
 
     enum IterativeMethod {

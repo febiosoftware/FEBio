@@ -126413,7 +126413,7 @@ order_method
 \begin_inset Text
 
 \begin_layout Plain Layout
-Ordering algorithm (0 to 3)
+Ordering algorithm (0 to 4)
 \end_layout
 
 \end_inset
@@ -126422,7 +126422,7 @@ Ordering algorithm (0 to 3)
 \begin_inset Text
 
 \begin_layout Plain Layout
-3 (let Accelerate choose)
+3 (METIS; COLAMD for QR)
 \end_layout
 
 \end_inset
@@ -126759,7 +126759,8 @@ https://developer.apple.com/documentation/accelerate/sparsefactorization_t
  0=AMD,
  1=Metis,
  2=COLAMD,
- 3=default (
+ 3=default,
+ 4=MTMETIS (
 \begin_inset Flex URL
 status open
 
@@ -126770,6 +126771,15 @@ https://developer.apple.com/documentation/accelerate/sparseorder_t
 \end_inset
 
 ).
+ The default is METIS for the Cholesky,
+ LDLT and LU factorizations and COLAMD for QR.
+ MTMETIS is a multithreaded METIS that orders faster but may give somewhat more fill;
+ it requires macOS 26 or later,
+ otherwise METIS is used,
+ with a warning.
+ The log reports the time of each symbolic and numeric factorization,
+ with Accelerate's estimate of the factor size;
+ with print_level=1 it also reports the time of each solve.
  The iterative methods include:
  0=SparseConjugateGradient,
  1=GMRES,

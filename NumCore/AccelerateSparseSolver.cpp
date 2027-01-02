@@ -34,6 +34,7 @@
 #include <FECore/log.h>
 #include <cmath>
 #include <algorithm>
+#include <chrono>
 #include <vector>
 #include <string>
 #include <string.h>
@@ -280,7 +281,7 @@ BEGIN_FECORE_CLASS(AccelerateSparseSolver, LinearSolver)
     ADD_PARAMETER(imp->m_sstrategy  , "strategy")->setEnums("direct\0iterative\0factor_preconditioned\0");
     ADD_PARAMETER(imp->m_pcMaxAge   , "preconditioner_max_age");
     ADD_PARAMETER(imp->m_sftype     , "factorization")->setEnums("Cholesky\0LDLT\0LDLT_unpivoted\0LDLT_SBK\0LDLT_TPP\0QR\0CholeskyATA\0default\0LU\0LU_unpivoted\0LU_SPP\0LU_TPP\0");
-    ADD_PARAMETER(imp->m_sordmthd   , "order_method")->setEnums("AMD\0METIS\0COLAMD\0default\0");
+    ADD_PARAMETER(imp->m_sordmthd   , "order_method")->setEnums("AMD\0METIS\0COLAMD\0default\0MTMETIS\0");
     ADD_PARAMETER(imp->m_sitrmthd   , "iterative_method")->setEnums("CG\0GMRES\0DQGMRES\0FGMRES\0LSMR\0");
     ADD_PARAMETER(imp->m_sprecond   , "preconditioner")->setEnums("none\0diagonal\0diag_scaling\0");
     ADD_PARAMETER(imp->m_maxiter    , "max_iter");
@@ -331,6 +332,9 @@ const EnumEntry g_order[] = {
     { "metis",   AccelerateSparseSolver::OMSparseOrderMetis   },
     { "colamd",  AccelerateSparseSolver::OMSparseOrderCOLAMD  },
     { "default", AccelerateSparseSolver::OMSparseOrderDefault },
+    { "mtmetis", AccelerateSparseSolver::OMSparseOrderMTMetis },
+    { "mt-metis", AccelerateSparseSolver::OMSparseOrderMTMetis },
+    { "mt_metis", AccelerateSparseSolver::OMSparseOrderMTMetis },
     { nullptr, 0 }
 };
 
@@ -444,6 +448,51 @@ static bool isLUFactorization(SparseFactorization_t ftype)
 {
     const int n = (int) ftype;
     return (n >= 80) && (n <= 83);
+}
+
+static bool mtMetisAvailable()
+{
+#if FEBIO_ACCELERATE_HAS_HUNGARIAN   // same SDK / OS requirement (macOS 26 / iOS 26)
+    if (__builtin_available(macOS 26.0, iOS 26.0, *)) return true;
+#endif
+    return false;
+}
+
+// Names for the log. Compared as integers so that this compiles against older SDKs.
+static const char* factorizationName(int n)
+{
+    switch (n) {
+        case  0: return "Cholesky";
+        case  1: return "LDLT";
+        case  2: return "LDLT unpivoted";
+        case  3: return "LDLT SBK";
+        case  4: return "LDLT TPP";
+        case 40: return "QR";
+        case 41: return "Cholesky AtA";
+        case 80: return "LU";
+        case 81: return "LU unpivoted";
+        case 82: return "LU SPP";
+        case 83: return "LU TPP";
+    }
+    return "unknown";
+}
+
+static const char* orderName(int n)
+{
+    switch (n) {
+        case 0: return "Accelerate default";
+        case 1: return "user";
+        case 2: return "AMD";
+        case 3: return "METIS";
+        case 4: return "COLAMD";
+        case 5: return "MT-METIS";
+    }
+    return "unknown";
+}
+
+static double secondsSince(std::chrono::steady_clock::time_point t0)
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 
 static bool toSparseFactorization(int ftype, bool bsymm, SparseFactorization_t& out)
@@ -915,6 +964,21 @@ bool AccelerateSparseSolver::PreProcess()
                     imp->SSFO.orderMethod = SparseOrderMetis;
                     break;
 
+                case OMSparseOrderMTMetis:
+                    // Multithreaded METIS: faster ordering, slightly worse
+                    // ordering quality (Accelerate's documentation).
+                    imp->SSFO.orderMethod = SparseOrderMetis;
+                    if (!mtMetisAvailable()) {
+                        feLogWarning("Accelerate solver: order_method = mtmetis requires macOS 26 / iOS 26 or later.\n"
+                                     "Using METIS instead.");
+                    }
+#if FEBIO_ACCELERATE_HAS_HUNGARIAN
+                    else if (__builtin_available(macOS 26.0, iOS 26.0, *)) {
+                        imp->SSFO.orderMethod = SparseOrderMTMetis;
+                    }
+#endif
+                    break;
+
                 case OMSparseOrderCOLAMD:
                     if (!bQRbased) {
                         fprintf(stderr, "\nOrder method 'colamd' is only valid for the qr and cholesky_ata"
@@ -926,16 +990,21 @@ bool AccelerateSparseSolver::PreProcess()
 
                 default:
                     fprintf(stderr, "\nIncorrect order method (%d)!", imp->m_ordmthd);
-                    fprintf(stderr, "\nValid choices are: amd, metis, colamd, default.\n");
+                    fprintf(stderr, "\nValid choices are: amd, metis, mtmetis, colamd, default.\n");
                     return false;
             }
 
+            const auto tsym = std::chrono::steady_clock::now();
             imp->ASS = SparseFactor(ftype, imp->SMS, imp->SSFO);
 
             if (imp->ASS.status != SparseStatusOK) {
                 fprintf(stderr, "\n\tERROR during symbolic factorization (status = %d)\n", (int)imp->ASS.status);
                 return false;
             }
+            feLog("\tAccelerate symbolic factorization: %s, %s ordering, %.3f s\n"
+                  "\t    factor size >= %.3f GB, workspace %.3f GB\n",
+                  factorizationName((int)ftype), orderName((int)imp->SSFO.orderMethod), secondsSince(tsym),
+                  imp->ASS.factorSize_Double / 1.0e9, imp->ASS.workspaceSize_Double / 1.0e9);
             imp->m_isSymbolic = true;
             imp->m_pcRefactor = true;   // nothing factored yet
             imp->m_pcAge      = 0;
@@ -1042,6 +1111,7 @@ bool AccelerateSparseSolver::Factor()
 bool AccelerateSparseSolver::FactorNow()
 {
     if (__builtin_available(macOS 10.13, *)) {
+        const auto tnum = std::chrono::steady_clock::now();
 
         if (imp->m_isFactored) {
             SparseCleanup(imp->ASF);
@@ -1115,6 +1185,8 @@ bool AccelerateSparseSolver::FactorNow()
         }
 
         imp->m_isFactored = true;
+        feLog("\tAccelerate numeric factorization: %s, %.3f s\n",
+              factorizationName((int)imp->ASF.symbolicFactorization.type), secondsSince(tnum));
         return true;
     }
     return false;
@@ -1148,6 +1220,8 @@ bool AccelerateSparseSolver::BackSolve(double* x, double* b)
     DenseVector_Double X, B;
     X.count = B.count = n;
     X.data = x; B.data = rhs;
+
+    const auto tsolve = std::chrono::steady_clock::now();
 
     // solve the system
     if (__builtin_available(macOS 10.13, *)) {
@@ -1333,6 +1407,8 @@ bool AccelerateSparseSolver::BackSolve(double* x, double* b)
     if (bscale) {
         for (int i = 0; i < n; ++i) x[i] *= imp->m_scale[i];
     }
+
+    if (imp->m_print_level > 0) feLog("\tAccelerate solve: %.3f s\n", secondsSince(tsolve));
 
     // update stats
     UpdateStats(1);
