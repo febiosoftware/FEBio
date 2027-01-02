@@ -24224,7 +24224,8 @@ zero fluid dilatation
 \end_inset
 
 ,
- use the actual fluid pressure boundary condition (Section 
+ use the fluid pressure boundary condition,
+ which prescribes the actual fluid pressure (Section 
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:Multiphasic-Fluid-Pressure"
@@ -26553,7 +26554,7 @@ shell_bottom
 In fluid-solutes and multiphasic-FSI analyses,
  the 
 \family typewriter
-actual fluid pressure
+fluid pressure
 \family default
  boundary condition prescribes the actual fluid pressure 
 \begin_inset Formula $p$
@@ -26742,7 +26743,7 @@ Osmotic coefficient of the bath (used when
 \end_layout
 
 \begin_layout LyX-Code
-<bc type="actual fluid pressure" surface="BathPressure">
+<bc type="fluid pressure" surface="BathPressure">
 \end_layout
 
 \begin_layout LyX-Code
@@ -26762,29 +26763,55 @@ Osmotic coefficient of the bath (used when
 \end_layout
 
 \begin_layout Standard
-The name 
+Although this boundary condition is named 
 \family typewriter
 fluid pressure
 \family default
- is still accepted for this boundary condition in multiphasic-FSI analyses,
- but it is deprecated.
- The same 
+ in fluid-solutes and multiphasic-FSI analyses,
+ its 
+\family typewriter
+pressure
+\family default
+ parameter is always the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ not the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ that underlies the nodal degree of freedom;
+ FEBio Studio labels this parameter 
 \family typewriter
 actual fluid pressure
 \family default
- boundary condition,
- with the same parameters,
- is used in fluid-solutes analyses,
- where 
+.
+ The name 
 \family typewriter
 fluid pressure
 \family default
- is likewise a deprecated name.
- In fluid and fluid-FSI analyses the actual pressure is prescribed with the 
+ is kept for backward compatibility with earlier versions of FEBio.
+ The 
+\family typewriter
+bath
+\family default
+ and 
+\family typewriter
+bath_osmotic_coefficient
+\family default
+ parameters are available in multiphasic-FSI analyses.
+ In fluid and fluid-FSI analyses,
+ which have no solutes,
+ the same 
 \family typewriter
 fluid pressure
 \family default
- boundary condition (Section 
+ boundary condition prescribes 
+\begin_inset Formula $p=\tilde{p}$
+\end_inset
+
+ (Section 
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:Fluid-Pressure-BC"
@@ -26794,7 +26821,6 @@ noprefix "false"
 nolink "false"
 
 \end_inset
-
 ).
 \end_layout
 
@@ -26816,7 +26842,8 @@ To set the actual fluid pressure
 
  in a fluid,
  fluid-FSI,
- or fluid-solutes analysis,
+ fluid-solutes,
+ or multiphasic-FSI analysis,
  use the 
 \emph on
 fluid pressure
@@ -26880,7 +26907,17 @@ nolink "false"
 \begin_layout Standard
 In fluid-solutes and multiphasic-FSI analyses,
  which include solutes,
- this boundary condition is named 
+ the value of <pressure> is still the actual fluid pressure 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ which FEBio converts to the effective fluid pressure 
+\begin_inset Formula $\tilde{p}$
+\end_inset
+
+ on the surface;
+ FEBio Studio labels this parameter 
 \family typewriter
 actual fluid pressure
 \family default
@@ -26894,14 +26931,7 @@ noprefix "false"
 nolink "false"
 
 \end_inset
-
-);
- the name 
-\family typewriter
-fluid pressure
-\family default
- is deprecated there,
- and remains the name in fluid and fluid-FSI analyses.
+).
 \end_layout
 
 \begin_layout Standard
@@ -112775,12 +112805,12 @@ fluid
  material and have no parameters of their own,
  and 
 \family typewriter
-IG-isothermal
+ideal gas isothermal
 \family default
 ,
  
 \family typewriter
-IG-isentropic
+ideal gas isentropic
 \family default
  and 
 \family typewriter
@@ -112804,13 +112834,9 @@ name "subsec:IG-Isothermal"
 \begin_layout Standard
 The elastic response type 
 \family typewriter
-IG-isothermal
+ideal gas isothermal
 \family default
- (also accepted as
-\family typewriter
- ideal gas isothermal
-\family default
-) describes an ideal gas that undergoes isothermal processes at the ambient absolute temperature 
+ describes an ideal gas that undergoes isothermal processes at the ambient absolute temperature 
 \begin_inset Formula $T_{0}$
 \end_inset
 
@@ -113002,13 +113028,9 @@ name "subsec:IG-Isentropic"
 \begin_layout Standard
 The elastic response type 
 \family typewriter
-IG-isentropic
+ideal gas isentropic
 \family default
- (also accepted as
-\family typewriter
- ideal gas isentropic
-\family default
-) describes an ideal gas with constant specific heat capacities that undergoes isentropic processes from the ambient state,
+ describes an ideal gas with constant specific heat capacities that undergoes isentropic processes from the ambient state,
  whose absolute temperature 
 \begin_inset Formula $T_{0}$
 \end_inset
@@ -113309,7 +113331,7 @@ Example (air at 293.15 K and atmospheric pressure,
 \end_layout
 
 \begin_layout LyX-Code
-  <elastic type="IG-isentropic">
+  <elastic type="ideal gas isentropic">
 \end_layout
 
 \begin_layout LyX-Code
@@ -113358,7 +113380,7 @@ For isothermal air,
 \end_layout
 
 \begin_layout LyX-Code
-  <elastic type="IG-isothermal">
+  <elastic type="ideal gas isothermal">
 \end_layout
 
 \begin_layout LyX-Code
@@ -133473,6 +133495,17 @@ effective fluid pressure
 \end_inset
 
 ).
+ The 
+\family typewriter
+fluid pressure
+\family default
+ boundary condition of fluid-solutes and multiphasic-FSI analyses is an exception:
+ it keeps its original name for backward compatibility,
+ but it sets 
+\begin_inset Formula $p$
+\end_inset
+
+.
 \end_layout
 
 \begin_layout Standard
@@ -133786,9 +133819,14 @@ initial fluid pressure
 \begin_layout Plain Layout
 
 \family typewriter
-actual fluid pressure
+fluid pressure
 \family default
- (surface)
+ (surface;
+ sets 
+\begin_inset Formula $p$
+\end_inset
+
+)
 \end_layout
 
 \end_inset
@@ -133848,9 +133886,14 @@ initial fluid pressure
 \begin_layout Plain Layout
 
 \family typewriter
-actual fluid pressure
+fluid pressure
 \family default
- (surface),
+ (surface;
+ sets
+\begin_inset Formula $p$
+\end_inset
+
+),
  
 \family typewriter
 initial actual fluid pressure
@@ -133890,11 +133933,16 @@ In modules where the nodal degree of freedom is the dilatation,
 \end_inset
 
 .
- The name 
+ In fluid-solutes and multiphasic-FSI analyses the 
 \family typewriter
 fluid pressure
 \family default
- for a boundary condition in fluid-solutes and multiphasic-FSI analyses is deprecated in favor of 
+ boundary condition prescribes 
+\begin_inset Formula $p$
+\end_inset
+
+,
+ and FEBio Studio labels its parameter 
 \family typewriter
 actual fluid pressure
 \family default
@@ -133995,7 +134043,7 @@ initial actual fluid pressure
  Boundary conditions:
  use 
 \family typewriter
-actual fluid pressure
+fluid pressure
 \family default
  to prescribe 
 \begin_inset Formula $p$

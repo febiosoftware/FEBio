@@ -158,10 +158,8 @@ REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
 REGISTER_FECORE_CLASS(FELinearElasticFluid      , "linear"       );
 REGISTER_FECORE_CLASS(FENonlinearElasticFluid   , "nonlinear"    );
 REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");
-REGISTER_FECORE_CLASS(FEIdealGasIsentropic      , "IG-isentropic");
-REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsentropic, "ideal gas isentropic");
-REGISTER_FECORE_CLASS(FEIdealGasIsothermal      , "IG-isothermal");
-REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsothermal, "ideal gas isothermal");
+REGISTER_FECORE_CLASS(FEIdealGasIsentropic, "ideal gas isentropic");
+REGISTER_FECORE_CLASS(FEIdealGasIsothermal, "ideal gas isothermal");
 REGISTER_FECORE_CLASS(FERealVaporIsentropic     , "real vapor isentropic");
 
 //-----------------------------------------------------------------------------

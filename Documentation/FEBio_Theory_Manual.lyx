@@ -31965,10 +31965,19 @@ Fluid pressure boundary conditions deserve a separate remark.
  FEBio provides this as the surface boundary condition 
 \family typewriter
 \emph on
-actual fluid pressure
+fluid pressure
 \family default
 \emph default
 ,
+ whose 
+\family typewriter
+pressure
+\family default
+ parameter is the actual fluid pressure (FEBio Studio labels it 
+\family typewriter
+actual fluid pressure
+\family default
+),
  which evaluates the osmotic term from the current effective concentrations at the nodes of the face and the fluid constitutive relation.
  When the concentrations of the surrounding bath are known,
  the osmotic term may instead be evaluated from the bath concentrations (the option 
@@ -32002,11 +32011,7 @@ initial fluid pressure
 \family typewriter
 fluid pressure
 \family default
- is a deprecated name of 
-\family typewriter
-actual fluid pressure
-\family default
- and prescribes the actual pressure 
+ prescribes the actual pressure 
 \begin_inset Formula $p$
 \end_inset
 
@@ -32183,9 +32188,10 @@ nolink "false"
 .
  This boundary condition is implemented as the 
 \emph on
-actual fluid pressure
+fluid pressure
 \emph default
- (Section 
+ boundary condition,
+ which prescribes the actual fluid pressure (Section 
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "sec:Weak-Fluid-Solutes"
@@ -35298,7 +35304,7 @@ The fluid dilatation
 \end_layout
 
 \begin_layout Standard
-The initial condition initial actual fluid pressure and the boundary condition actual fluid pressure prescribe the actual pressure 
+The initial condition initial actual fluid pressure and the boundary condition fluid pressure prescribe the actual pressure 
 \begin_inset Formula $p$
 \end_inset
 
@@ -35363,7 +35369,8 @@ bath_osmotic_coefficient
 \end_inset
 
  directly (no osmotic conversion),
- and the boundary condition type fluid pressure is a deprecated name of actual fluid pressure.
+ whereas the boundary condition fluid pressure prescribes the actual pressure,
+ as in the fluid-solutes module.
  The plot variables follow the opposite convention:
  fluid pressure is the actual pressure and effective fluid pressure is 
 \begin_inset Formula $\tilde{p}$
@@ -57126,11 +57133,11 @@ The isentropic speed of sound is
 \begin_layout Standard
 These relations are implemented in the 
 \family typewriter
-IG-isothermal
+ideal gas isothermal
 \family default
  and 
 \family typewriter
-IG-isentropic
+ideal gas isentropic
 \family default
  elastic responses of fluid materials,
  where 

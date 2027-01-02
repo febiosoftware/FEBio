@@ -31,7 +31,7 @@ SOFTWARE.*/
 
 //=============================================================================
 BEGIN_FECORE_CLASS(FEFluidSolutesPressureBC, FEPrescribedSurface)
-    ADD_PARAMETER(m_p, "pressure")->setUnits("P")->setLongName("fluid pressure");
+    ADD_PARAMETER(m_p, "pressure")->setUnits("P")->setLongName("actual fluid pressure");
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------

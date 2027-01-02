@@ -100,8 +100,7 @@ void FEBioFluidSolutes::InitModule()
     REGISTER_FECORE_CLASS(FESoluteConvectiveFlow       , "solute convective flow"       , FECORE_EXPERIMENTAL);
 
     // bcs
-    REGISTER_FECORE_CLASS(FEFluidSolutesPressureBC     , "actual fluid pressure");
-    REGISTER_FECORE_CLASS_ALIAS(FEFluidSolutesPressureBC, "fluid pressure", FECORE_SPEC(4, 0)); // deprecated name of "actual fluid pressure"
+    REGISTER_FECORE_CLASS(FEFluidSolutesPressureBC     , "fluid pressure"  );
     REGISTER_FECORE_CLASS(FEFluidSolutesResistanceBC   , "fluid resistance");
     REGISTER_FECORE_CLASS(FEFluidSolutesRCRBC          , "fluid RCR"       );
 

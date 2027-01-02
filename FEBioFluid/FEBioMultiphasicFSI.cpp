@@ -109,8 +109,7 @@ void FEBioMultiphasicFSI::InitModule()
     REGISTER_FECORE_CLASS(FEMultiphasicFSIPressure, "fluid pressure", 0x0300); // deprecated, use BC version
 
     // bcs
-    REGISTER_FECORE_CLASS(FEMultiphasicFSIPressureBC, "actual fluid pressure");
-    REGISTER_FECORE_CLASS_ALIAS(FEMultiphasicFSIPressureBC, "fluid pressure", FECORE_SPEC(4, 0)); // deprecated name of "actual fluid pressure"
+    REGISTER_FECORE_CLASS(FEMultiphasicFSIPressureBC, "fluid pressure");
 
     // initial conditions
     REGISTER_FECORE_CLASS(FEInitialMultiphasicFSIEffectivePressure, "initial fluid pressure");      // effective pressure
