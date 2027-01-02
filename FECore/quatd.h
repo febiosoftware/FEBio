@@ -71,20 +71,46 @@ public:
 	//! Constructor from two vectors - creates rotation from v1 to v2
 	quatd (const vec3d& v1, const vec3d& v2)
 	{
-		vec3d n = v1^v2;
+		vec3d e1 = v1.normalized();
+		vec3d e2 = v2.normalized();
+
+		vec3d n = e1 ^ e2;
+		double d = e1*e2;
+
+		if (n.x == 0.0 && n.y == 0.0 && n.z == 0.0)
+		{
+			if (d > 0.0)
+			{
+				x = y = z = 0.0;
+				w = 1.0;
+				return;
+			}
+			else
+			{
+				vec3d t(1, 0, 0);
+				n = e1 ^ t;
+				if (n.x == 0.0 && n.y == 0.0 && n.z == 0.0)
+				{
+					t = vec3d(0, 1, 0);
+					n = e1 ^ t;
+				}
+				n.unit();
+				w = 0.0;
+				x = n.x;
+				y = n.y;
+				z = n.z;
+				return;
+			}
+		}
+
 		n.unit();
-
-		double d = v1*v2;
-
 		double sina = (double) sqrt((1.0-d)*0.5);
 		double cosa = (double) sqrt((1.0+d)*0.5);
 
 		w = cosa;
-
 		x = n.x*sina;
 		y = n.y*sina;
 		z = n.z*sina;
-
 	}
 
 	//! Constructor from four components
@@ -256,8 +282,6 @@ public:
 	//! Rotate a vector using this quaternion (in-place, for unit quaternions only)
 	void RotateVector(vec3d& v) const
 	{
-		if ((w == 0) || ((x==0) && (y==0) && (z==0))) return;
-
 		// v*q^-1
 		double qw = v.x*x + v.y*y + v.z*z;
 		double qx = v.x*w - v.y*z + v.z*y;
