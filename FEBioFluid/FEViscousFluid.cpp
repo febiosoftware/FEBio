@@ -28,3 +28,12 @@ SOFTWARE.*/
 
 #include "stdafx.h"
 #include "FEViscousFluid.h"
+#include <FECore/log.h>
+
+bool FEViscousFluid::Init()
+{
+    // The viscous laws of the fluid module do not depend on temperature, so a temperature is not required here.
+    // Thermo-viscous fluids (FEBioThermoFluid) read and validate the global temperature in their own Init functions.
+    m_Tr = GetGlobalConstant("T");
+    return true;
+}

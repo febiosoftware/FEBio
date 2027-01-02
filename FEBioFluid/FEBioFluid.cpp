@@ -38,11 +38,15 @@ SOFTWARE.*/
 #include "FEQuemadaFluid.h"
 #include "FEFluidFSI.h"
 #include "FEBiphasicFSI.h"
-#include "FEIdealGasIsentropic.h"
-#include "FEIdealGasIsothermal.h"
 #include "FELinearElasticFluid.h"
 #include "FENonlinearElasticFluid.h"
 #include "FELogNonlinearElasticFluid.h"
+#include "FEIdealGasIsentropic.h"
+#include "FEIdealGasIsothermal.h"
+#include "FEViscConst.h"
+#include "FEViscBarus.h"
+#include "FEVisclnJ.h"
+
 #include "FEFluidSolver.h"
 #include "FEFluidDomain3D.h"
 
@@ -61,6 +65,7 @@ SOFTWARE.*/
 #include "FETangentialDamping.h"
 #include "FETangentialFlowStabilization.h"
 #include "FEBackFlowStabilization.h"
+#include "FEFluidNaturalFlux.h"
 #include "FEFluidRCBC.h"
 #include "FEFluidRCLoad.h"
 #include "FEPrescribedFluidPressure.h"
@@ -143,6 +148,11 @@ REGISTER_FECORE_CLASS(FEPowellEyringFluid , "Powell-Eyring" );
 REGISTER_FECORE_CLASS(FECrossFluid        , "Cross"         );
 REGISTER_FECORE_CLASS(FEQuemadaFluid      , "Quemada"       );
 
+// viscosity matrials
+REGISTER_FECORE_CLASS(FEViscConst, "constant viscosity");
+REGISTER_FECORE_CLASS(FEViscBarus, "Barus viscosity");
+REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
+
 // elastic fluids
 REGISTER_FECORE_CLASS(FEIdealGasIsentropic, "ideal gas isentropic");
 REGISTER_FECORE_CLASS_ALIAS(FEIdealGasIsentropic, "IG-isentropic");
@@ -169,6 +179,7 @@ REGISTER_FECORE_CLASS(FEFluidRCRLoad               , "fluid RCR"                
 REGISTER_FECORE_CLASS(FETangentialDamping          , "fluid tangential damping"      );
 REGISTER_FECORE_CLASS(FETangentialFlowStabilization, "fluid tangential stabilization");
 REGISTER_FECORE_CLASS(FEBackFlowStabilization      , "fluid backflow stabilization"  );
+REGISTER_FECORE_CLASS(FEFluidNaturalFlux           , "fluid natural flux"            );
 REGISTER_FECORE_CLASS(FEFluidRCLoad                , "fluid RC"                      , 0x0300);  // Deprecated, use the BC version.
 
 //-----------------------------------------------------------------------------
@@ -236,6 +247,8 @@ REGISTER_FECORE_CLASS(FEPlotFluidSurfacePressure       , "fluid surface pressure
 REGISTER_FECORE_CLASS(FEPlotFluidSurfaceTractionPower  , "fluid surface traction power");
 REGISTER_FECORE_CLASS(FEPlotFluidSurfaceEnergyFlux     , "fluid surface energy flux");
 REGISTER_FECORE_CLASS(FEPlotFluidShearViscosity        , "fluid shear viscosity"    );
+REGISTER_FECORE_CLASS(FEPlotFluidBulkViscosity         , "fluid bulk viscosity"     );
+REGISTER_FECORE_CLASS(FEPlotFluidMachNumber            , "fluid Mach number"        );
 REGISTER_FECORE_CLASS(FEPlotFluidMassFlowRate          , "fluid mass flow rate"     );
 REGISTER_FECORE_CLASS(FEPlotFluidWallShearStress       , "fluid wall shear stress"  );
 REGISTER_FECORE_CLASS(FEPlotFluidStrainEnergyDensity   , "fluid strain energy density");

@@ -66,6 +66,8 @@ bool FEFluid::Init()
     if (m_pElastic == nullptr) {
         m_pElastic = fecore_alloc(FELinearElasticFluid, GetFEModel());
     }
+    // the branches below return the Init of the elastic response only, so initialize the viscous response here
+    if (GetViscous() && (GetViscous()->Init() == false)) return false;
     FELinearElasticFluid* pLN = dynamic_cast<FELinearElasticFluid*>(m_pElastic);
     FENonlinearElasticFluid* pNL = dynamic_cast<FENonlinearElasticFluid*>(m_pElastic);
     FELogNonlinearElasticFluid* pLNL = dynamic_cast<FELogNonlinearElasticFluid*>(m_pElastic);
