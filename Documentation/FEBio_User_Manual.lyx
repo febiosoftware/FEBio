@@ -139030,7 +139030,10 @@ https://developer.apple.com/documentation/accelerate/sparseorder_t
 ).
  The default is METIS for the Cholesky,
  LDLT and LU factorizations and COLAMD for QR.
- MTMETIS is a multithreaded METIS that orders faster but may give somewhat more fill;
+ MTMETIS is a multithreaded METIS that orders faster but can give much more fill,
+ which increases the memory and time of the numeric factorization (in one large Cholesky benchmark it produced a 54 percent larger factor and a four times slower numeric factorization);
+ it is only worth trying when the symbolic factorization takes a significant share of the solver time,
+ and METIS is recommended for large problems;
  it requires macOS 26 or later,
  otherwise METIS is used,
  with a warning.
