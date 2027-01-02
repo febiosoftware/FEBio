@@ -155,12 +155,12 @@ REGISTER_FECORE_CLASS(FEViscBarus, "Barus viscosity");
 REGISTER_FECORE_CLASS(FEVisclnJ  , "lnJ viscosity");
 
 // elastic fluids
-REGISTER_FECORE_CLASS(FELinearElasticFluid      , "linear"       );
-REGISTER_FECORE_CLASS(FENonlinearElasticFluid   , "nonlinear"    );
-REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");
 REGISTER_FECORE_CLASS(FEIdealGasIsentropic, "ideal gas isentropic");
 REGISTER_FECORE_CLASS(FEIdealGasIsothermal, "ideal gas isothermal");
-REGISTER_FECORE_CLASS(FERealVaporIsentropic     , "real vapor isentropic");
+REGISTER_FECORE_CLASS(FELinearElasticFluid, "linear"        );
+REGISTER_FECORE_CLASS(FENonlinearElasticFluid, "nonlinear"  );
+REGISTER_FECORE_CLASS(FELogNonlinearElasticFluid, "log-nonlinear");
+REGISTER_FECORE_CLASS(FERealVaporIsentropic, "real vapor isentropic");
 
 //-----------------------------------------------------------------------------
 // Domain classes

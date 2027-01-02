@@ -32,9 +32,9 @@
 //=============================================================================
 BEGIN_FECORE_CLASS(FEMultiphasicFSIPressureBC, FEPrescribedSurface)
     ADD_PARAMETER(m_p, "pressure")->setUnits("P")->setLongName("actual fluid pressure");
-    ADD_PARAMETER(m_bshellb, "shell_bottom")->setLongName("surface is the bottom of a shell");
     ADD_PARAMETER(m_bbath, "bath")->setLongName("osmolarity from bath concentrations");
     ADD_PARAMETER(m_bathosmc, "bath_osmotic_coefficient")->setLongName("bath osmotic coefficient");
+    ADD_PARAMETER(m_bshellb, "shell_bottom")->setLongName("surface is the bottom of a shell");
 END_FECORE_CLASS();
 
 //-----------------------------------------------------------------------------
