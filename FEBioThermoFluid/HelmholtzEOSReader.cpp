@@ -73,6 +73,13 @@ void readTransport(XMLTag& tag, HelmholtzTransport& tr)
         if (tag == "molar_mass") tag.value(tr.M);
         else if (tag == "viscosity")
         {
+            // optional: type="IAPWS-2008" (water; the formulation is built in)
+            const char* szform = tag.AttributeValue("type", true);
+            if (szform) {
+                if (strcmp(szform, "IAPWS-2008") == 0) V.iapws = true;
+                else throw XMLReader::InvalidAttributeValue(tag, "type", szform);
+            }
+            if (tag.isleaf()) { ++tag; continue; }
             ++tag;
             while (tag.isend() == false)
             {
@@ -129,6 +136,13 @@ void readTransport(XMLTag& tag, HelmholtzTransport& tr)
         }
         else if (tag == "conductivity")
         {
+            // optional: type="IAPWS-2011" (water; the formulation is built in)
+            const char* szform = tag.AttributeValue("type", true);
+            if (szform) {
+                if (strcmp(szform, "IAPWS-2011") == 0) K.iapws = true;
+                else throw XMLReader::InvalidAttributeValue(tag, "type", szform);
+            }
+            if (tag.isleaf()) { ++tag; continue; }
             ++tag;
             while (tag.isend() == false)
             {

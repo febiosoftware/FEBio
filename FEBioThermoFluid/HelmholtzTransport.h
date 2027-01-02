@@ -37,6 +37,10 @@ class HelmholtzEOS;
 //!   mu  = mu0(T) [1 + B(T) rho/M] + mu_r(rho,T)
 //!   lam = lam0(T) + lam_r(rho,T) + lam_c(rho,T)
 //!
+//! Water can instead use the IAPWS formulations (IAPWS 2008 viscosity and IAPWS 2011
+//! thermal conductivity, both with their critical enhancement), which use the quantities
+//! of the fluid's equation of state (IAPWS-95).
+//!
 //! The critical enhancement lam_c of the conductivity is the simplified crossover model
 //! of Olchowy and Sengers; it uses the equation of state (compressibility, heat capacities)
 //! and the viscosity. Optional limits reproduce the implementation in REFPROP (NIST):
@@ -91,7 +95,9 @@ public:
         double  c1 = 0, c2 = 0, gamma = 0;      //!< Laesecke-Muzny residual
         double  Tt = 0, rhotL = 0;              //!< triple-point temperature and liquid density
 
-        bool empty() const { return (dilute == DV_NONE) && (residual == RV_NONE); }
+        bool    iapws = false;                  //!< IAPWS 2008 formulation for water (no other data)
+
+        bool empty() const { return !iapws && (dilute == DV_NONE) && (residual == RV_NONE); }
     };
 
     struct Conductivity {
@@ -111,7 +117,9 @@ public:
         bool    brefprop = false;               //!< limits of REFPROP: lam_c = 0 for T >= Tref, and the susceptibility
                                                 //!< difference is at least 0.01 for T < Tref and rho > 1.5 rhoc
 
-        bool empty() const { return (dilute == DC_NONE) && rp.empty() && !bcrit; }
+        bool    iapws = false;                  //!< IAPWS 2011 formulation for water (no other data)
+
+        bool empty() const { return !iapws && (dilute == DC_NONE) && rp.empty() && !bcrit; }
     };
 
 public:

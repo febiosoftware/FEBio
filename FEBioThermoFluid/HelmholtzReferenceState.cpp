@@ -27,7 +27,6 @@
 #include "HelmholtzEOS.h"
 #include "HelmholtzEOSReader.h"
 #include "HelmholtzTransport.h"
-#include "IAPWS95.h"
 #include <cstdio>
 
 bool HelmholtzReferenceState(const char* szfile, const char* szunits, double T, double P,
@@ -37,14 +36,10 @@ bool HelmholtzReferenceState(const char* szfile, const char* szunits, double T, 
     err.clear();
 
     // the equation of state
+    if ((szfile == nullptr) || (szfile[0] == 0)) { err = "no coefficient file"; return false; }
     HelmholtzEOS fileEOS;
-    const HelmholtzEOS* eos = nullptr;
-    const bool bwater = ((szfile == nullptr) || (szfile[0] == 0));
-    if (bwater) eos = &IAPWS95::Water();
-    else {
-        if (ReadHelmholtzEOSFile(szfile, fileEOS, err) == false) return false;
-        eos = &fileEOS;
-    }
+    if (ReadHelmholtzEOSFile(szfile, fileEOS, err) == false) return false;
+    const HelmholtzEOS* eos = &fileEOS;
     ref.name = eos->name;
 
     double L, M, t;
@@ -86,12 +81,7 @@ bool HelmholtzReferenceState(const char* szfile, const char* szunits, double T, 
 
     // transport properties
     double mu = 0, mu_r, mu_T, lam = 0, lam_r, lam_T;
-    if (bwater) {
-        IAPWS95::Viscosity(rho, T, mu, mu_r, mu_T);
-        IAPWS95::ThermalConductivity(rho, T, lam, lam_r, lam_T);
-        ref.bmu = ref.bK = true;
-    }
-    else if (eos->transport) {
+    if (eos->transport) {
         eos->transport->Evaluate(*eos, rho, T, mu, mu_r, mu_T, lam, lam_r, lam_T);
         ref.bmu = eos->transport->HasViscosity();
         ref.bK = eos->transport->HasConductivity();

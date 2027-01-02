@@ -118016,22 +118016,6 @@ nolink "false"
 
 \end_inset
 
-),
- 
-\family typewriter
-IAPWS-95
-\family default
- (Section 
-\begin_inset CommandInset ref
-LatexCommand ref
-reference "subsec:IAPWS-95"
-plural "false"
-caps "false"
-noprefix "false"
-nolink "false"
-
-\end_inset
-
 ) and 
 \family typewriter
 real vapor ln-virial
@@ -118071,9 +118055,9 @@ nolink "false"
 \end_inset
 
 ),
- or 
+ with the coefficient file 
 \family typewriter
-IAPWS-95
+water_helmholtz.xml
 \family default
  for water (Section 
 \begin_inset CommandInset ref
@@ -120041,9 +120025,9 @@ nolink "false"
 \end_inset
 
 ),
- or 
+ with the coefficient file 
 \family typewriter
-IAPWS-95
+water_helmholtz.xml
 \family default
  for water (Section 
 \begin_inset CommandInset ref
@@ -120561,6 +120545,11 @@ name of the coefficient file,
  <data_folder>
 \family default
  in the FEBio configuration file,
+ to the folder 
+\family typewriter
+fluids
+\family default
+ of the FEBio installation,
  or to the folders listed in the environment variable
 \family typewriter
  FEBIO_DATA_PATH
@@ -121067,7 +121056,26 @@ Coefficient files for nitrogen (R.
  Chem.
  Ref.
  Data 29:1361,
- 2000) and carbon dioxide (R.
+ 2000),
+ oxygen (R.
+ Schmidt and W.
+ Wagner,
+ Fluid Phase Equilib.
+ 19:175,
+ 1985),
+ water (IAPWS-95,
+ Section 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "subsec:IAPWS-95"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+) and carbon dioxide (R.
  Span and W.
  Wagner,
  J.
@@ -121075,22 +121083,32 @@ Coefficient files for nitrogen (R.
  Chem.
  Ref.
  Data 25:1509,
- 1996) were generated from the fluid library of CoolProp.
+ 1996) were generated from the fluid library of CoolProp;
+ they are distributed in the folder 
+\family typewriter
+fluids
+\family default
+ of the FEBio and FEBio Studio installations.
  They reproduce the density,
  heat capacities and speed of sound given by NIST within relative errors of about 
 \begin_inset Formula $10^{-11}$
 \end_inset
 
- and 
+ to 
+\begin_inset Formula $10^{-10}$
+\end_inset
+
+(
 \begin_inset Formula $10^{-9}$
 \end_inset
 
-,
- respectively,
+ for carbon dioxide),
  including the neighborhood of the critical point.
  Other fluids of that library can be converted in the same way when their equations of state use only the terms described above;
  each new file should be verified against NIST data.
- The files of nitrogen and carbon dioxide also contain an optional 
+ The files of nitrogen,
+ oxygen,
+ carbon dioxide and water also contain an optional 
 \family typewriter
 <transport>
 \family default
@@ -121244,11 +121262,7 @@ name "subsec:IAPWS-95"
 \end_layout
 
 \begin_layout Standard
-The elastic response type 
-\family typewriter
-IAPWS-95
-\family default
- is the 
+Water is described by the 
 \family typewriter
 Helmholtz
 \family default
@@ -121263,7 +121277,12 @@ nolink "false"
 
 \end_inset
 
-) with the built-in IAPWS-95 formulation of the International Association for the Properties of Water and Steam (W.
+) with the coefficient file 
+\family typewriter
+water_helmholtz.xml
+\family default
+ of the fluid library,
+ which holds the IAPWS-95 formulation of the International Association for the Properties of Water and Steam (W.
  Wagner and A.
  Pruss,
  J.
@@ -121272,8 +121291,7 @@ nolink "false"
  Ref.
  Data 31:387,
  2002),
- the international standard equation of state for ordinary water,
- so that no coefficient file is needed.
+ the international standard equation of state for ordinary water.
  In Eq.
  
 \begin_inset CommandInset ref
@@ -121337,7 +121355,7 @@ IAPWS-95 is valid for the stable fluid states of water from the melting curve up
 \end_inset
 
 ).
- It is the recommended elastic response for water (Section 
+ It is the recommended description of water (Section 
 \begin_inset CommandInset ref
 LatexCommand ref
 reference "subsec:General-Specification-Thermo-Fluid"
@@ -121367,13 +121385,14 @@ nolink "false"
 \end_inset
 
 ) and cannot be represented by those expansions.
- The viscosity and thermal conductivity of water are given by the IAPWS correlations with the normalized functions 
+ The transport section of the file selects the IAPWS correlations of the viscosity and thermal conductivity of water,
+ which are used with the normalized functions 
 \family typewriter
-IAPWS viscosity
+Helmholtz viscosity
 \family default
  and 
 \family typewriter
-IAPWS thermal conductivity
+Helmholtz thermal conductivity
 \family default
  (Section 
 \begin_inset CommandInset ref
@@ -121434,7 +121453,7 @@ nolink "false"
 \end_layout
 
 \begin_layout LyX-Code
-    <elastic type="IAPWS-95"/>
+    <elastic type="Helmholtz"><coefficients>water_helmholtz.xml</coefficients></elastic>
 \end_layout
 
 \begin_layout LyX-Code
@@ -121450,7 +121469,7 @@ nolink "false"
 \end_layout
 
 \begin_layout LyX-Code
-      <muhat type="IAPWS viscosity"/>
+      <muhat type="Helmholtz viscosity"/>
 \end_layout
 
 \begin_layout LyX-Code
@@ -121466,7 +121485,7 @@ nolink "false"
 \end_layout
 
 \begin_layout LyX-Code
-      <Khat type="IAPWS thermal conductivity"/>
+      <Khat type="Helmholtz thermal conductivity"/>
 \end_layout
 
 \begin_layout LyX-Code
@@ -122158,78 +122177,11 @@ Globals
 \end_layout
 
 \begin_layout Standard
-For water described by the 
+the 
 \family typewriter
-IAPWS-95
+Helmholtz
 \family default
- elastic response (Section 
-\begin_inset CommandInset ref
-LatexCommand ref
-reference "subsec:IAPWS-95"
-plural "false"
-caps "false"
-noprefix "false"
-nolink "false"
-
-\end_inset
-
-),
- the normalized shear viscosity and thermal conductivity may be of type 
-\family typewriter
-IAPWS viscosity
-\family default
- and 
-\family typewriter
-IAPWS thermal conductivity
-\family default
-,
- respectively.
- They evaluate the IAPWS 2008 correlation for the viscosity (M.
- L.
- Huber et al.,
- J.
- Phys.
- Chem.
- Ref.
- Data 38:101,
- 2009) and the IAPWS 2011 correlation for the thermal conductivity (M.
- L.
- Huber et al.,
- J.
- Phys.
- Chem.
- Ref.
- Data 41:033102,
- 2012) of water,
- including their enhancements near the critical point,
- from the density 
-\begin_inset Formula $\rho=\rho_{r}/J$
-\end_inset
-
- and the temperature,
- and normalize them by their values in the referential state,
- for example 
-\begin_inset Formula $\hat{\mu}=\mu\left(\rho,T\right)/\mu\left(\rho_{r},T_{r}\right)$
-\end_inset
-
-.
- Therefore 
-\begin_inset Formula $\mu_{r}$
-\end_inset
-
- and 
-\begin_inset Formula $K_{r}$
-\end_inset
-
- must be the viscosity and thermal conductivity of water in the referential state,
- in the units of the model;
- otherwise a warning is issued that gives these values.
- These properties have no parameters,
- and read the referential state and the unit system in the same way as 
-\family typewriter
-IAPWS-95
-\family default
-.
+ elastic response.
  The critical enhancement of the thermal conductivity is not negligible even far from the critical point,
  so it is always included.
 \end_layout
@@ -122272,7 +122224,11 @@ Helmholtz thermal conductivity
 
  and the temperature,
  and normalize them by their values in the referential state,
- as the IAPWS properties above;
+ for example 
+\begin_inset Formula $\hat{\mu}=\mu\left(\rho,T\right)/\mu\left(\rho_{r},T_{r}\right)$
+\end_inset
+
+;
  therefore 
 \begin_inset Formula $\mu_{r}$
 \end_inset
@@ -122284,28 +122240,43 @@ Helmholtz thermal conductivity
  must be the referential values,
  which are reported in a warning otherwise.
  An error is issued if the coefficient file has no correlation for the property.
- For the 
+ The coefficient file of water selects the IAPWS 2008 correlation for the viscosity (M.
+ L.
+ Huber et al.,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 38:101,
+ 2009) and the IAPWS 2011 correlation for the thermal conductivity (M.
+ L.
+ Huber et al.,
+ J.
+ Phys.
+ Chem.
+ Ref.
+ Data 41:033102,
+ 2012),
+ including their enhancements near the critical point,
+ with the tags 
 \family typewriter
-IAPWS-95
-\family default
- elastic response,
- these properties are identical to 
-\family typewriter
-IAPWS viscosity
+<viscosity type="IAPWS-2008">
 \family default
  and 
 \family typewriter
-IAPWS thermal conductivity
+<conductivity type="IAPWS-2011">
 \family default
-.
- The coefficient files of nitrogen and carbon dioxide contain the reference correlations of E.
+,
+ which take no other data and require the constants of IAPWS-95 in the equation of state.
+ The coefficient files of nitrogen,
+ oxygen and carbon dioxide contain the reference correlations of E.
  W.
  Lemmon and R.
  T Jacobsen (Int.
  J.
  Thermophys.
  25:21,
- 2004) for nitrogen,
+ 2004) for nitrogen and oxygen,
  and of A.
  Laesecke and C.
  D.
@@ -122328,7 +122299,7 @@ IAPWS thermal conductivity
 \begin_inset Formula $10^{-9}$
 \end_inset
 
- (nitrogen) and 
+ (nitrogen and oxygen) and 
 \begin_inset Formula $4\times10^{-5}$
 \end_inset
 

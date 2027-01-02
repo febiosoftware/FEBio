@@ -26,9 +26,20 @@
 #include "FEHelmholtzTransport.h"
 #include "FEHelmholtzFluid.h"
 #include "FEThermoFluid.h"
+#include "FEThermoFluidMaterialPoint.h"
+#include "HelmholtzEOS.h"
 #include "HelmholtzTransport.h"
-#include "IAPWS95.h"
+#include <FEBioFluid/FEFluidMaterialPoint.h>
+#include <FECore/FEModel.h>
 #include <FECore/log.h>
+
+//-----------------------------------------------------------------------------
+FEHelmholtzTransport::FEHelmholtzTransport(FEModel* pfem, const char* szparent) : FEThermoFluidProperty(pfem)
+{
+    m_szparent = szparent;
+    m_Tr = m_rhorSI = 0;
+    m_ref = 1;
+}
 
 //-----------------------------------------------------------------------------
 const HelmholtzEOS* FEHelmholtzTransport::FindEOS() const
@@ -45,14 +56,45 @@ const HelmholtzEOS* FEHelmholtzTransport::FindEOS() const
 bool FEHelmholtzTransport::Init()
 {
     const HelmholtzEOS* eos = FindEOS();
-    if (eos == nullptr) { feLogError("%s requires a thermo-fluid with a Helmholtz or IAPWS-95 elastic response", PropertyName()); return false; }
+    if (eos == nullptr) { feLogError("%s requires a thermo-fluid with a Helmholtz elastic response", PropertyName()); return false; }
     if (!Available(*eos)) { feLogError("%s: the coefficient file of %s has no such correlation", PropertyName(), eos->name.c_str()); return false; }
-    if (eos->transport) {
-        const HelmholtzTransport& tr = *eos->transport;
-        const std::string& ref = (dynamic_cast<FEHelmholtzViscosity*>(this) ? tr.viscosityReference : tr.conductivityReference);
-        if (!ref.empty()) feLog("%s of %s: %s\n", PropertyName(), eos->name.c_str(), ref.c_str());
+    const HelmholtzTransport& tr = *eos->transport;
+    const std::string& ref = (dynamic_cast<FEHelmholtzViscosity*>(this) ? tr.viscosityReference : tr.conductivityReference);
+    if (!ref.empty()) feLog("%s of %s: %s\n", PropertyName(), eos->name.c_str(), ref.c_str());
+
+    m_Tr = GetGlobalConstant("T");
+    if (m_Tr <= 0) { feLogError("A positive referential absolute temperature T must be defined in Globals section"); return false; }
+
+    // the thermo-fluid material is an ancestor of this property
+    FEThermoFluid* pMat = nullptr;
+    for (FECoreBase* p = GetParent(); p && (pMat == nullptr); p = p->GetParent()) pMat = dynamic_cast<FEThermoFluid*>(p);
+    if (pMat == nullptr) { feLogError("%s must belong to a thermo-fluid material", PropertyName()); return false; }
+
+    const char* szunits = GetFEModel()->GetUnits();
+    double L, M, t;
+    if (!HelmholtzUnitScales(szunits, L, M, t)) { feLogError("%s: unit system \"%s\" is not recognized", PropertyName(), szunits); return false; }
+    m_rhorSI = pMat->ReferentialDensity()*M/(L*L*L);
+    double fr, fT;
+    SIValue(m_rhorSI, m_Tr, m_ref, fr, fT);
+    if (!(m_ref > 0)) { feLogError("%s: invalid value at the referential state", PropertyName()); return false; }
+
+    // the parent's referential property should be the value at the referential state
+    const double refval = m_ref/SIUnit(L, M, t);
+    FEParam* pp = (GetParent() ? GetParent()->FindParameter(ParamString(m_szparent)) : nullptr);
+    if (pp && (pp->type() == FE_PARAM_DOUBLE)) {
+        double v = pp->value<double>();
+        if (fabs(v - refval) > 1e-6*refval)
+            feLogWarning("%s is normalized by its referential value: %s should be %.12g (it is %.12g)", PropertyName(), m_szparent, refval, v);
     }
-    return FEIAPWSTransport::Init();
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+void FEHelmholtzTransport::Serialize(DumpStream& ar)
+{
+    FEThermoFluidProperty::Serialize(ar);
+    if (ar.IsShallow()) return;
+    ar & m_Tr & m_rhorSI & m_ref;
 }
 
 //-----------------------------------------------------------------------------
@@ -60,12 +102,42 @@ void FEHelmholtzTransport::Transport(double rho, double T, double& mu, double& m
                                      double& lam, double& lam_rho, double& lam_T) const
 {
     const HelmholtzEOS& eos = *FindEOS();
-    if (eos.transport) eos.transport->Evaluate(eos, rho, T, mu, mu_rho, mu_T, lam, lam_rho, lam_T);
-    else {
-        // IAPWS-95 water
-        IAPWS95::Viscosity(rho, T, mu, mu_rho, mu_T);
-        IAPWS95::ThermalConductivity(rho, T, lam, lam_rho, lam_T);
-    }
+    eos.transport->Evaluate(eos, rho, T, mu, mu_rho, mu_T, lam, lam_rho, lam_T);
+}
+
+//-----------------------------------------------------------------------------
+void FEHelmholtzTransport::Value(FEMaterialPoint& mp, double& f, double& f_J, double& f_T)
+{
+    FEFluidMaterialPoint& fp = *mp.ExtractData<FEFluidMaterialPoint>();
+    FEThermoFluidMaterialPoint& tf = *mp.ExtractData<FEThermoFluidMaterialPoint>();
+    const double J = 1 + fp.m_ef;
+    const double rho = m_rhorSI/J;
+    double f_rho;
+    SIValue(rho, m_Tr + tf.m_T, f, f_rho, f_T);
+    f /= m_ref;
+    f_J = -rho/J*f_rho/m_ref;       // rho = rhor/J
+    f_T /= m_ref;
+}
+
+double FEHelmholtzTransport::NormalizedProperty(FEMaterialPoint& mp)
+{
+    double f, fJ, fT;
+    Value(mp, f, fJ, fT);
+    return f;
+}
+
+double FEHelmholtzTransport::Tangent_NormalizedProperty_Temperature(FEMaterialPoint& mp)
+{
+    double f, fJ, fT;
+    Value(mp, f, fJ, fT);
+    return fT;
+}
+
+double FEHelmholtzTransport::Tangent_NormalizedProperty_Strain(FEMaterialPoint& mp)
+{
+    double f, fJ, fT;
+    Value(mp, f, fJ, fT);
+    return fJ;
 }
 
 //=============================================================================
@@ -74,7 +146,7 @@ END_FECORE_CLASS();
 
 bool FEHelmholtzViscosity::Available(const HelmholtzEOS& eos) const
 {
-    return (eos.transport ? eos.transport->HasViscosity() : (&eos == &IAPWS95::Water()));
+    return (eos.transport && eos.transport->HasViscosity());
 }
 
 void FEHelmholtzViscosity::SIValue(double rho, double T, double& f, double& f_rho, double& f_T) const
@@ -89,7 +161,7 @@ END_FECORE_CLASS();
 
 bool FEHelmholtzThermalConductivity::Available(const HelmholtzEOS& eos) const
 {
-    return (eos.transport ? eos.transport->HasConductivity() : (&eos == &IAPWS95::Water()));
+    return (eos.transport && eos.transport->HasConductivity());
 }
 
 void FEHelmholtzThermalConductivity::SIValue(double rho, double T, double& f, double& f_rho, double& f_T) const

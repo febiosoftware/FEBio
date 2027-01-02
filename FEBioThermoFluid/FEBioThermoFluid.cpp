@@ -42,9 +42,7 @@ SOFTWARE.*/
 #include "FERealGas.h"
 #include "FERealVaporLnVirial.h"
 #include "FERealLiquid.h"
-#include "FEIAPWS95Fluid.h"
 #include "FEHelmholtzFluid.h"
-#include "FEIAPWSTransport.h"
 #include "FEHelmholtzTransport.h"
 #include "FELinearThermoElasticFluid.h"
 #include "FEThermoFluidPressureLoad.h"
@@ -139,7 +137,6 @@ void FEBioThermoFluid::InitModule()
     REGISTER_FECORE_CLASS(FERealVaporLnVirial, "real vapor ln-virial");
     REGISTER_FECORE_CLASS(FERealLiquid , "real liquid" );
     REGISTER_FECORE_CLASS(FEHelmholtzFluid, "Helmholtz"  );
-    REGISTER_FECORE_CLASS(FEIAPWS95Fluid, "IAPWS-95"   );
     REGISTER_FECORE_CLASS(FELinearThermoElasticFluid , "linear liquid" );
 
     // heat flux
@@ -149,8 +146,6 @@ void FEBioThermoFluid::InitModule()
     REGISTER_FECORE_CLASS(FEThermalPropConst, "constant");
     REGISTER_FECORE_CLASS(FEThermalPropLnJvirial, "virial T-lnJ");
     REGISTER_FECORE_CLASS(FEThermalPropTempDpndnt, "temperature dependent");
-    REGISTER_FECORE_CLASS(FEIAPWSViscosity, "IAPWS viscosity");
-    REGISTER_FECORE_CLASS(FEIAPWSThermalConductivity, "IAPWS thermal conductivity");
     REGISTER_FECORE_CLASS(FEHelmholtzViscosity, "Helmholtz viscosity");
     REGISTER_FECORE_CLASS(FEHelmholtzThermalConductivity, "Helmholtz thermal conductivity");
 

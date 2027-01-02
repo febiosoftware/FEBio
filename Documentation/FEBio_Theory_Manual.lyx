@@ -58643,22 +58643,6 @@ Helmholtz
 \emph default
  elastic response of thermo-fluid materials,
  which reads the coefficients of an equation of state from a file,
- the 
-\emph on
-IAPWS-95
-\emph default
- elastic response,
- which has the IAPWS-95 formulation built in,
- and the 
-\emph on
-IAPWS viscosity
-\emph default
- and 
-\emph on
-IAPWS thermal conductivity
-\emph default
- thermo-fluid properties,
- which apply only to water,
  and the 
 \emph on
 Helmholtz viscosity
@@ -58668,7 +58652,7 @@ Helmholtz viscosity
 Helmholtz thermal conductivity
 \emph default
  properties,
- which evaluate the correlations given in the coefficient file of the fluid (or the IAPWS correlations for IAPWS-95 water).
+ which evaluate the correlations given in the coefficient file of the fluid (or the IAPWS correlations that the coefficient file of water selects).
 \end_layout
 
 \begin_layout Subsection

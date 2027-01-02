@@ -31,6 +31,7 @@ SOFTWARE.*/
 #include "console.h"
 #include "CommandManager.h"
 #include <FECore/log.h>
+#include <FECore/FEModel.h>
 #include "console.h"
 #include "breakpoint.h"
 #include <FEBioLib/febio.h>
@@ -94,6 +95,16 @@ bool FEBioApp::Init(int argc, char* argv[])
     }
 
     if (m_config.m_noutput != 0) fprintf(stdout, "Default linear solver: %s\n", febio::GetFECoreKernel()->GetLinearSolverType());
+
+	// the fluid library of an installation (coefficient files of the Helmholtz fluids), searched
+	// after the data folders of the configuration file: <install>/fluids next to the bin folder,
+	// or Contents/Resources/fluids in a macOS application bundle
+	{
+		char szpath[1024] = { 0 };
+		febio::get_app_path(szpath, 1023);
+		FEModel::AddDataFolder(std::string(szpath) + "../fluids");
+		FEModel::AddDataFolder(std::string(szpath) + "../Resources/fluids");
+	}
 
 	// read command line plugin if specified
 	if (m_ops.szimp[0] != 0)

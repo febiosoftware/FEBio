@@ -30,7 +30,7 @@
 //-----------------------------------------------------------------------------
 //! Referential state of a Helmholtz fluid, in the units of a model. FEBio Studio
 //! uses it to fill in the referential density of a thermo-fluid with a Helmholtz
-//! (or IAPWS-95) elastic response, and the referential viscosity and thermal
+//! elastic response, and the referential viscosity and thermal
 //! conductivity of its Helmholtz transport properties.
 struct HelmholtzReference
 {
@@ -49,8 +49,8 @@ struct HelmholtzReference
 
 //-----------------------------------------------------------------------------
 //! Evaluate the referential state at absolute temperature T (K) and absolute
-//! pressure P (model units) of the fluid in the coefficient file szfile, or of
-//! IAPWS-95 water if szfile is null or empty. szunits is the model's unit system
+//! pressure P (model units) of the fluid in the coefficient file szfile.
+//! szunits is the model's unit system
 //! as written in <Module><units> (SI if null or empty). phase is AUTO (the stable
 //! phase: liquid if P > Psat(T)), LIQUID or VAPOR (possibly metastable); it is
 //! ignored above the critical temperature. Returns false and a message on failure.

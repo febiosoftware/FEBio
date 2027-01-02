@@ -24,23 +24,29 @@
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.*/
 #pragma once
-#include "FEIAPWSTransport.h"
+#include "FEThermoFluidProperty.h"
+#include "febiothermofluid_api.h"
 
 class HelmholtzEOS;
 
 //-----------------------------------------------------------------------------
-//! Base class for the transport properties of a fluid described by the Helmholtz or IAPWS-95
-//! elastic response. The correlations are those of the coefficient file of the Helmholtz fluid
-//! (or the IAPWS correlations for IAPWS-95 water). As for the IAPWS properties, the property is
-//! normalized by its value at the referential state, so the referential viscosity mu or
-//! conductivity Kr of the parent material should be set to that value.
+//! Base class for the transport properties of a fluid described by the Helmholtz elastic
+//! response, from the correlations of its coefficient file. The property is normalized by
+//! its value at the referential state (Tr, rhor), so the referential viscosity mu or
+//! conductivity Kr of the parent material should be set to that value. The density follows
+//! from the referential density of the thermo-fluid: rho = rhor/J.
 //!
-class FEBIOTHERMOFLUID_API FEHelmholtzTransport : public FEIAPWSTransport
+class FEBIOTHERMOFLUID_API FEHelmholtzTransport : public FEThermoFluidProperty
 {
 public:
-    FEHelmholtzTransport(FEModel* pfem, const char* szparent) : FEIAPWSTransport(pfem, szparent) {}
+    FEHelmholtzTransport(FEModel* pfem, const char* szparent);
 
     bool Init() override;
+    void Serialize(DumpStream& ar) override;
+
+    double NormalizedProperty(FEMaterialPoint& mp) override;
+    double Tangent_NormalizedProperty_Temperature(FEMaterialPoint& mp) override;
+    double Tangent_NormalizedProperty_Strain(FEMaterialPoint& mp) override;
 
 protected:
     //! equation of state of the Helmholtz fluid of the parent thermo-fluid
@@ -50,8 +56,27 @@ protected:
     void Transport(double rho, double T, double& mu, double& mu_rho, double& mu_T,
                    double& lam, double& lam_rho, double& lam_T) const;
 
+    //! property in SI units at density rho (kg/m^3) and absolute temperature T, with its derivatives
+    virtual void SIValue(double rho, double T, double& f, double& f_rho, double& f_T) const = 0;
+
+    //! SI value of the model unit of this property
+    virtual double SIUnit(double L, double M, double t) const = 0;
+
+    //! name of this property, for messages
+    virtual const char* PropertyName() const = 0;
+
     //! true if the fluid has a correlation for this property
     virtual bool Available(const HelmholtzEOS& eos) const = 0;
+
+private:
+    //! normalized property and its derivatives with respect to J and T
+    void Value(FEMaterialPoint& mp, double& f, double& f_J, double& f_T);
+
+protected:
+    const char* m_szparent; //!< name of the parent's referential property
+    double  m_Tr;           //!< referential absolute temperature
+    double  m_rhorSI;       //!< referential density (SI)
+    double  m_ref;          //!< property at the referential state (SI)
 
 private:
     mutable const HelmholtzEOS* m_eos = nullptr;

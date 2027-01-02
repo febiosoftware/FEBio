@@ -45,7 +45,10 @@ struct HelmholtzState {
     double p;                       //!< absolute pressure
     double p_rho, p_T;              //!< first derivatives of p
     double p_rhorho, p_rhoT, p_TT;  //!< second derivatives of p
-    double a, s, u, h;              //!< specific free energy, entropy, internal energy, enthalpy
+    double a, s, u, h;              //!< specific free energy, entropy, internal energy, enthalpy, as tabulated
+                                    //!< (NIST): a, u and h refer to the absolute pressure. The thermo-fluid
+                                    //!< material uses the gauge pressure p = P - Pr, so its free energy is
+                                    //!< a + Pr/rho and its internal energy is h - p/rho (see FEHelmholtzFluid).
     double cv, cp, w;               //!< heat capacities and speed of sound
     double cv_rho, cv_T;            //!< derivatives of cv
 };

@@ -407,8 +407,13 @@ bool HelmholtzEOS::Density(double T, double p, bool bliquid, double& rho) const
     const double rhomax = 1000*rhoc;
     double lo, hi;
     if (T >= Tc) {
-        hi = std::max(2*rhoc, 2*p/(R*T));
-        while (Pressure(hi, T) < p) { hi *= 1.5; if (hi > rhomax) return false; }
+        // grow the upper bound gradually from twice the critical density: an ideal-gas
+        // estimate can land beyond the range where the pressure increases with density
+        hi = 2*rhoc;
+        while (Pressure(hi, T) < p) {
+            if (dPressure_dRho(hi, T) <= 0) return false;
+            hi *= 1.1; if (hi > rhomax) return false;
+        }
         lo = std::min(1e-6*rhoc, 0.5*p/(R*T));
         while (Pressure(lo, T) > p) lo *= 0.5;
         return SolveBracket(T, p, lo, hi, rho);

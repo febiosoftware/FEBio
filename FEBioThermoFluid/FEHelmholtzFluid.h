@@ -74,8 +74,8 @@ public:
     const HelmholtzEOS* GetEOS();
 
 protected:
-    //! set m_eos; reads the coefficient file (derived classes may provide a built-in EOS)
-    virtual bool SetupEOS();
+    //! set m_eos; reads the coefficient file
+    bool SetupEOS();
 
 private:
     //! state at a material point

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Helmholtz equation of state of nitrogen for FEBio, SI units (kg/m^3, K, Pa, J/(kg K)).
+     Source: Span-JPCRD-2000, converted from the CoolProp fluid library (MIT license);
+     critical and reducing density 11.1839 mol/dm^3 as in the original publication and REFPROP. -->
+<helmholtz_eos>
+  <name>nitrogen</name>
+  <reference>R. Span, E. W. Lemmon, R. T. Jacobsen, W. Wagner and A. Yokozeki, J. Phys. Chem. Ref. Data 29:1361 (2000)</reference>
+  <R>296.80389583871766</R>
+  <Tc>126.19200000000001</Tc>
+  <rhoc>313.299958972</rhoc>
+  <pc>3395800.0</pc>
+  <T_reducing>126.192</T_reducing>
+  <rho_reducing>313.299958972</rho_reducing>
+  <Tmin>63.151</Tmin>
+  <Tmax>2000</Tmax>
+  <pmax>2200000000</pmax>
+  <ideal>
+    <lead>
+      <a1>-12.76952708</a1>
+      <a2>-0.00784163</a2>
+    </lead>
+    <log_tau>2.5</log_tau>
+    <power>
+      <n>-0.0001934819, -1.247742e-05, 6.678326e-08</n>
+      <t>-1.0, -2.0, -3.0</t>
+    </power>
+    <planck_einstein>
+      <n>1.012941</n>
+      <t>26.657878470901483</t>
+    </planck_einstein>
+  </ideal>
+  <residual>
+    <power>
+      <n>0.924803575275, -0.492448489428, 0.661883336938, -1.92902649201, -0.0622469309629, 0.349943957581, 0.564857472498, -1.61720005987, -0.481395031883, 0.421150636384, -0.0161962230825, 0.172100994165, 0.00735448924933, 0.0168077305479, -0.00107626664179, -0.0137318088513, 0.000635466899859, 0.00304432279419, -0.0435762336045, -0.0723174889316, 0.0389644315272, -0.021220136391, 0.00408822981509, -5.51990017984e-05, -0.0462016716479, -0.00300311716011, 0.0368825891208, -0.0025585684622, 0.00896915264558, -0.0044151337035, 0.00133722924858, 0.000264832491957</n>
+      <d>1, 1, 2, 2, 3, 3, 1, 1, 1, 3, 3, 4, 6, 6, 7, 7, 8, 8, 1, 2, 3, 4, 5, 8, 4, 5, 5, 8, 3, 5, 6, 9</d>
+      <t>0.25, 0.875, 0.5, 0.875, 0.375, 0.75, 0.5, 0.75, 2.0, 1.25, 3.5, 1.0, 0.5, 3.0, 0.0, 2.75, 0.75, 2.5, 4.0, 6.0, 6.0, 3.0, 3.0, 6.0, 16.0, 11.0, 15.0, 12.0, 12.0, 7.0, 4.0, 16.0</t>
+      <l>0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4</l>
+    </power>
+    <gaussian>
+      <n>19.6688194015, -20.911560073, 0.0167788306989, 2627.67566274</n>
+      <d>1, 1, 3, 2</d>
+      <t>0.0, 1.0, 2.0, 3.0</t>
+      <eta>20.0, 20.0, 15.0, 25.0</eta>
+      <epsilon>1.0, 1.0, 1.0, 1.0</epsilon>
+      <beta>325.0, 325.0, 300.0, 275.0</beta>
+      <gamma>1.16, 1.16, 1.13, 1.25</gamma>
+    </gaussian>
+  </residual>
+  <ancillary name="pS">
+    <exp>1</exp>
+    <tau_r>1</tau_r>
+    <T_r>126.192</T_r>
+    <reducing_value>3395800.0</reducing_value>
+    <n>7.557523110967278, -15.31423072093374, 2.530452363947435, -3.5464937257192077, 2.4443140451500853, -1.089727092432518</n>
+    <t>0.945, 0.976, 1.134, 4.43, 4.942, 6.222</t>
+  </ancillary>
+  <ancillary name="rhoL">
+    <exp>0</exp>
+    <tau_r>0</tau_r>
+    <T_r>126.192</T_r>
+    <reducing_value>313.3</reducing_value>
+    <n>3.423788275604014, -2.9664673074957677, 12.095926119341373, -13.681823050784574, 4.19110684294756, -0.6241396008655289</n>
+    <t>0.396, 0.549, 1.037, 1.209, 1.682, 2.819</t>
+  </ancillary>
+  <ancillary name="rhoV">
+    <exp>1</exp>
+    <tau_r>1</tau_r>
+    <T_r>126.192</T_r>
+    <reducing_value>313.3</reducing_value>
+    <n>-2.412387653165135, 1.2535963572601478, -6.375300212535008, 3.257106728291224, -3.263645679265735, 1.2673447905058262</n>
+    <t>0.369, 0.556, 0.878, 1.049, 4.174, 6.303</t>
+  </ancillary>
+  <transport>
+    <molar_mass>0.02801348</molar_mass>
+    <viscosity>
+      <reference>E. W. Lemmon and R. T Jacobsen, Int. J. Thermophys. 25:21 (2004)</reference>
+      <dilute type="collision_integral">
+        <C>2.66958e-08</C>
+        <sigma>3.656e-10</sigma>
+        <epsilon_over_k>98.94</epsilon_over_k>
+        <a>0.431, -0.4623, 0.08406, 0.005341, -0.00331</a>
+        <t>0.0, 1.0, 2.0, 3.0, 4.0</t>
+      </dilute>
+      <residual type="power">
+        <T_reducing>126.192</T_reducing>
+        <rho_reducing>313.299958972</rho_reducing>
+        <n>1.072e-05, 3.989e-08, 1.208e-09, -7.402e-06, 4.62e-06</n>
+        <t>0.1, 0.25, 3.2, 0.9, 0.3</t>
+        <d>2.0, 10.0, 12.0, 2.0, 1.0</d>
+        <g>0.0, 1.0, 1.0, 1.0, 1.0</g>
+        <l>0.0, 1.0, 1.0, 2.0, 3.0</l>
+      </residual>
+    </viscosity>
+    <conductivity>
+      <reference>E. W. Lemmon and R. T Jacobsen, Int. J. Thermophys. 25:21 (2004)</reference>
+      <dilute type="viscosity_and_power">
+        <T_reducing>126.192</T_reducing>
+        <a0>0.001511</a0>
+        <n>0.002117, -0.003332</n>
+        <t>-1.0, -0.7</t>
+      </dilute>
+      <residual type="power">
+        <n>0.008862, 0.03111, -0.07313, 0.02003, -0.0007096, 0.0002672</n>
+        <t>0.0, 0.03, 0.2, 0.8, 0.6, 1.9</t>
+        <d>1.0, 2.0, 3.0, 4.0, 8.0, 10.0</d>
+        <g>0.0, 0.0, 1.0, 1.0, 1.0, 1.0</g>
+        <l>0.0, 0.0, 1.0, 2.0, 2.0, 2.0</l>
+      </residual>
+      <critical type="Olchowy-Sengers">
+        <R0>1.01</R0>
+        <xi0>1.7e-10</xi0>
+        <Gamma>0.055</Gamma>
+        <gamma>1.2415</gamma>
+        <nu>0.63</nu>
+        <qD>2500000000.0</qD>
+        <T_ref>252.384</T_ref>
+        <refprop_limits>1</refprop_limits>
+      </critical>
+    </conductivity>
+  </transport>
+</helmholtz_eos>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Helmholtz equation of state of oxygen for FEBio, SI units (kg/m^3, K, Pa, J/(kg K)).
+     Source: Schmidt-FPE-1985,Stewart-JPCRD-1991, converted from the CoolProp fluid library (MIT license). -->
+<helmholtz_eos>
+  <name>oxygen</name>
+  <reference>R. Schmidt and W. Wagner, Fluid Phase Equilib. 19:175 (1985)</reference>
+  <R>259.8328687325775</R>
+  <Tc>154.58100000000002</Tc>
+  <rhoc>436.143644</rhoc>
+  <pc>5043000.0</pc>
+  <T_reducing>154.581</T_reducing>
+  <rho_reducing>436.143644</rho_reducing>
+  <Tmin>54.361</Tmin>
+  <Tmax>2000</Tmax>
+  <pmax>80000000</pmax>
+  <ideal>
+    <lead>
+      <a1>-14.716836666461498</a1>
+      <a2>-0.011083985429237124</a2>
+    </lead>
+    <log_tau>2.51808732</log_tau>
+    <planck_einstein>
+      <n>1.02323928, 0.784357918, 0.00337183363, -0.0170864084, 0.0463751562</n>
+      <t>14.5316979447668, 72.8419165356674, 7.7710849975094, 0.446425786480874, 34.4677188658373</t>
+    </planck_einstein>
+  </ideal>
+  <residual>
+    <power>
+      <n>0.3983768749, -1.846157454, 0.4183473197, 0.02370620711, 0.09771730573, 0.03017891294, 0.02273353212, 0.01357254086, -0.04052698943, 0.0005454628515, 0.0005113182277, 2.953466883e-07, -8.687645072e-05, -0.2127082589, 0.08735941958, 0.127550919, -0.09067701064, -0.03540084206, -0.03623278059, 0.0132769929, -0.0003254111865, -0.008313582932, 0.002124570559, -0.0008325206232, -2.626173276e-05, 0.002599581482, 0.009984649663, 0.002199923153, -0.02591350486, -0.1259630848, 0.1478355637, -0.01011251078</n>
+      <d>1, 1, 1, 2, 2, 2, 3, 3, 3, 6, 7, 7, 8, 1, 1, 2, 2, 3, 3, 5, 6, 7, 8, 10, 2, 3, 3, 4, 4, 5, 5, 5</d>
+      <t>0.0, 1.5, 2.5, -0.5, 1.5, 2.0, 0.0, 1.0, 2.5, 0.0, 2.0, 5.0, 2.0, 5.0, 6.0, 3.5, 5.5, 3.0, 7.0, 6.0, 8.5, 4.0, 6.5, 5.5, 22.0, 11.0, 18.0, 11.0, 23.0, 17.0, 18.0, 23.0</t>
+      <l>0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4</l>
+    </power>
+  </residual>
+  <ancillary name="pS">
+    <exp>1</exp>
+    <tau_r>1</tau_r>
+    <T_r>154.581</T_r>
+    <reducing_value>5043000.0</reducing_value>
+    <n>-7.645535357219451, 2.4214288702883655, 9.642620060548747, -10.094822869854763, -1.6856689587691926, 1.2776407609527567</n>
+    <t>1.019, 1.177, 2.44, 2.493, 5.646, 10.887</t>
+  </ancillary>
+  <ancillary name="rhoL">
+    <exp>0</exp>
+    <tau_r>0</tau_r>
+    <T_r>154.581</T_r>
+    <reducing_value>436.143644</reducing_value>
+    <n>2.398534228348317, -0.9602489731250617, 4.608521959548032, -4.459907685966375, 1.4756239105744295, -71.13005503778817</n>
+    <t>0.398, 0.86, 1.704, 2.122, 4.266, 18.786</t>
+  </ancillary>
+  <ancillary name="rhoV">
+    <exp>1</exp>
+    <tau_r>1</tau_r>
+    <T_r>154.581</T_r>
+    <reducing_value>436.143644</reducing_value>
+    <n>-4.045898237284726, 13.351580368749335, -13.257394903986311, -0.5839929431960236, -2.395023810536666, -4.561062605120816</n>
+    <t>0.311, 0.407, 0.472, 1.701, 4.684, 16.677</t>
+  </ancillary>
+  <transport>
+    <molar_mass>0.0319988</molar_mass>
+    <viscosity>
+      <reference>E. W. Lemmon and R. T Jacobsen, Int. J. Thermophys. 25:21 (2004)</reference>
+      <dilute type="collision_integral">
+        <C>2.66958e-08</C>
+        <sigma>3.428e-10</sigma>
+        <epsilon_over_k>118.5</epsilon_over_k>
+        <a>0.431, -0.4623, 0.08406, 0.005341, -0.00331</a>
+        <t>0.0, 1.0, 2.0, 3.0, 4.0</t>
+      </dilute>
+      <residual type="power">
+        <T_reducing>154.581</T_reducing>
+        <rho_reducing>436.143644</rho_reducing>
+        <n>1.767e-05, 4.042e-07, 1.077e-10, 3.51e-07, -1.367e-05</n>
+        <t>0.05, 0.0, 2.1, 0.0, 0.5</t>
+        <d>1.0, 5.0, 12.0, 8.0, 1.0</d>
+        <g>0.0, 0.0, 0.0, 1.0, 1.0</g>
+        <l>0.0, 0.0, 0.0, 1.0, 2.0</l>
+      </residual>
+    </viscosity>
+    <conductivity>
+      <reference>E. W. Lemmon and R. T Jacobsen, Int. J. Thermophys. 25:21 (2004)</reference>
+      <dilute type="viscosity_and_power">
+        <T_reducing>154.581</T_reducing>
+        <a0>0.001036</a0>
+        <n>0.006283, -0.004262</n>
+        <t>-0.9, -0.6</t>
+      </dilute>
+      <residual type="power">
+        <n>0.01531, 0.008898, -0.0007336, 0.006728, -0.004374, -0.0004747</n>
+        <t>0.0, 0.0, 0.3, 4.3, 0.5, 1.8</t>
+        <d>1.0, 3.0, 4.0, 5.0, 7.0, 10.0</d>
+        <g>0.0, 0.0, 0.0, 1.0, 1.0, 1.0</g>
+        <l>0.0, 0.0, 0.0, 2.0, 2.0, 2.0</l>
+      </residual>
+      <critical type="Olchowy-Sengers">
+        <R0>1.01</R0>
+        <xi0>2.4e-10</xi0>
+        <Gamma>0.055</Gamma>
+        <gamma>1.2415</gamma>
+        <nu>0.63</nu>
+        <qD>1960784313.7</qD>
+        <T_ref>309.162</T_ref>
+        <refprop_limits>1</refprop_limits>
+      </critical>
+    </conductivity>
+  </transport>
+</helmholtz_eos>

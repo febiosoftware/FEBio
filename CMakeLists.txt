@@ -531,3 +531,8 @@ install(DIRECTORY
 install(FILES FEBioConfig.cmake 
     DESTINATION lib/cmake/FEBio
 )
+
+# fluid library: coefficient files of the Helmholtz thermo-fluids
+install(DIRECTORY fluids/
+    DESTINATION fluids
+)
